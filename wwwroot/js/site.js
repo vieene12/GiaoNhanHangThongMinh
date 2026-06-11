@@ -2,35 +2,126 @@
    ✨ PREMIUM ACTIONS & CALCULATORS BY ANTIGRAVITY (2026)
    ========================================================================== */
 
+// --- 1. GLOBAL HELPER FUNCTIONS FOR SHIPPING FEE CALCULATION ---
+window.getProvinceRegion = function(province) {
+    if (!province) return "South";
+    province = province.trim().toLowerCase();
+    
+    const northProvinces = [
+        "hà nội", "hải phòng", "hải dương", "hưng yên", "bắc ninh", "hà nam", "nam định", "ninh bình",
+        "thái bình", "vĩnh phúc", "vĩnh phước", "hòa bình", "thái nguyên", "lạng sơn", "quảng ninh", 
+        "bắc giang", "phú thọ", "hà giang", "cao bằng", "bắc kạn", "bắc cạn", "tuyên quang", "lào cai", 
+        "yên bái", "điện biên", "lai châu", "sơn la", "thanh hóa", "nghệ an", "hà tĩnh"
+    ];
+    
+    const centralProvinces = [
+        "quảng bình", "quảng trị", "thừa thiên huế", "thừa thiên-huế", "đà nẵng", "quảng nam", "quảng ngãi", 
+        "kon tum", "gia lai", "khánh hòa", "phú yên", "bình định"
+    ];
+    
+    const southProvinces = [
+        "bình thuận", "ninh thuận", "đắk lắk", "đak lak", "dak lak", "lâm đồng", "đắk nông", "đak nông", "dak nong",
+        "bình dương", "bình phước", "bến tre", "đồng nai", "long an", "tiền giang", "tây ninh", 
+        "bà rịa - vũng tàu", "bà rịa-vũng tàu", "tp. hồ chí minh", "tp. hcm", "hồ chí minh", "trà vinh", 
+        "vĩnh long", "an giang", "bạc liêu", "cà mau", "cần thơ", "đồng tháp", "hậu giang", "kiên giang", "sóc trăng"
+    ];
+
+    if (northProvinces.includes(province)) return "North";
+    if (centralProvinces.includes(province)) return "Central";
+    if (southProvinces.includes(province)) return "South";
+
+    // Fallback checks
+    if (province.includes("hồ chí minh") || province.includes("hcm")) return "South";
+    if (province.includes("hà nội") || province.includes("phòng") || province.includes("ninh")) return "North";
+    if (province.includes("huế") || province.includes("đà nẵng")) return "Central";
+
+    return "South"; // default fallback
+};
+
+window.getRouteType = function(senderProv, receiverProv) {
+    const r1 = window.getProvinceRegion(senderProv);
+    const r2 = window.getProvinceRegion(receiverProv);
+    
+    if (r1 === r2) return "Nội miền";
+    if ((r1 === "North" && r2 === "South") || (r1 === "South" && r2 === "North")) return "Liên miền";
+    return "Cận miền";
+};
+
+window.calculateViettelPostFee = function(weight, routeType) {
+    if (weight <= 2.0) {
+        let price = 30000;
+        if (weight <= 0.1) price = 8000;
+        else if (weight <= 0.25) price = 9600;
+        else if (weight <= 0.5) price = 13200;
+        else if (weight <= 1.0) price = 16800;
+        else if (weight <= 1.5) price = 25500;
+        
+        return {
+            baseFee: price,
+            surcharge: 0,
+            totalFee: price
+        };
+    } else {
+        const basePriceAt2kg = 30000;
+        let rate3to100 = 2800;
+        let rate101plus = 1300;
+        
+        if (routeType === "Cận miền") {
+            rate3to100 = 3900;
+            rate101plus = 2000;
+        } else if (routeType === "Liên miền") {
+            rate3to100 = 5000;
+            rate101plus = 3200;
+        }
+        
+        let surcharge = 0;
+        if (weight <= 100.0) {
+            surcharge = Math.ceil(weight - 2.0) * rate3to100;
+        } else {
+            surcharge = (98 * rate3to100) + Math.ceil(weight - 100.0) * rate101plus;
+        }
+        
+        return {
+            baseFee: basePriceAt2kg,
+            surcharge: surcharge,
+            totalFee: basePriceAt2kg + surcharge
+        };
+    }
+};
+
 document.addEventListener('DOMContentLoaded', function () {
     // --- 2. DYNAMIC HOMEPAGE ESTIMATOR (COUNT-UP) ---
+    const homeSenderProv = document.getElementById('home-sender-prov');
+    const homeReceiverProv = document.getElementById('home-receiver-prov');
     const homeWeightSlider = document.getElementById('home-weight-slider');
+    const homeWeightNum = document.getElementById('home-weight-num');
     const homeWeightVal = document.getElementById('home-weight-val');
-    const routeBtns = document.querySelectorAll('.route-btn');
+    const btnCalculate = document.getElementById('btn-home-calculate');
+    
     const resultPrice = document.getElementById('home-result-price');
     const basePriceDisp = document.getElementById('home-base-price');
     const overweightPriceDisp = document.getElementById('home-overweight-price');
+    const routeTypeDisp = document.getElementById('home-route-type');
+    const resultWeightDisp = document.getElementById('home-result-weight');
 
-    let selectedRoute = 'hcm-hn';
-    let currentPriceValue = 25000;
+    let currentPriceValue = 0;
 
-    // Route button toggles
-    routeBtns.forEach(btn => {
-        btn.addEventListener('click', function () {
-            routeBtns.forEach(b => b.classList.remove('active'));
-            this.classList.add('active');
-            selectedRoute = this.dataset.route;
-            calculateHomeFee();
-        });
-    });
-
-    // Slider input handler
-    if (homeWeightSlider) {
+    // Sync Slider and Number Input
+    if (homeWeightSlider && homeWeightNum) {
         homeWeightSlider.addEventListener('input', function () {
+            homeWeightNum.value = parseFloat(this.value);
             if (homeWeightVal) {
-                homeWeightVal.innerText = parseFloat(this.value).toFixed(1);
+                homeWeightVal.innerText = parseFloat(this.value).toFixed(2);
             }
-            calculateHomeFee();
+        });
+
+        homeWeightNum.addEventListener('input', function () {
+            let val = parseFloat(this.value);
+            if (isNaN(val) || val <= 0) val = 0.01;
+            homeWeightSlider.value = val;
+            if (homeWeightVal) {
+                homeWeightVal.innerText = val.toFixed(2);
+            }
         });
     }
 
@@ -57,32 +148,52 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function calculateHomeFee() {
-        if (!homeWeightSlider) return;
-        const weight = parseFloat(homeWeightSlider.value);
-        
-        let baseFee = selectedRoute === 'hcm-hn' ? 25000 : 29000;
-        let extraFee = 0;
+        if (!homeWeightNum || !homeSenderProv || !homeReceiverProv) return;
+        const weight = parseFloat(homeWeightNum.value) || 0.1;
+        const sender = homeSenderProv.value;
+        const receiver = homeReceiverProv.value;
 
-        if (weight > 3.0) {
-            const extraWeight = weight - 3.0;
-            const segments = Math.ceil(extraWeight / 0.5);
-            extraFee = segments * 5000;
-        }
+        const routeType = window.getRouteType(sender, receiver);
+        const feeObj = window.calculateViettelPostFee(weight, routeType);
 
-        const totalFee = baseFee + extraFee;
+        // Update displays
+        if (routeTypeDisp) routeTypeDisp.innerText = routeType;
+        if (resultWeightDisp) resultWeightDisp.innerText = weight.toFixed(2) + ' kg';
 
         // Animate total price count up
-        animateCount(resultPrice, currentPriceValue, totalFee, 250);
-        currentPriceValue = totalFee;
+        animateCount(resultPrice, currentPriceValue, feeObj.totalFee, 250);
+        currentPriceValue = feeObj.totalFee;
 
         // Standard labels
         const formatter = new Intl.NumberFormat('vi-VN');
-        if (basePriceDisp) basePriceDisp.innerText = formatter.format(baseFee) + 'đ';
-        if (overweightPriceDisp) overweightPriceDisp.innerText = formatter.format(extraFee) + 'đ';
+        if (basePriceDisp) basePriceDisp.innerText = formatter.format(feeObj.baseFee) + 'đ';
+        if (overweightPriceDisp) overweightPriceDisp.innerText = formatter.format(feeObj.surcharge) + 'đ';
+    }
+
+    // Calculate when clicking "Tính cước"
+    if (btnCalculate) {
+        btnCalculate.addEventListener('click', function (e) {
+            e.preventDefault();
+            calculateHomeFee();
+        });
+    }
+
+    // Also calculate automatically on input changes for instant feedback
+    [homeSenderProv, homeReceiverProv].forEach(elem => {
+        if (elem) {
+            elem.addEventListener('change', calculateHomeFee);
+        }
+    });
+
+    if (homeWeightSlider) {
+        homeWeightSlider.addEventListener('change', calculateHomeFee);
+    }
+    if (homeWeightNum) {
+        homeWeightNum.addEventListener('change', calculateHomeFee);
     }
 
     // Initial estimation run
-    if (homeWeightSlider) {
+    if (homeWeightNum) {
         calculateHomeFee();
     }
 
@@ -109,89 +220,140 @@ document.addEventListener('DOMContentLoaded', function () {
     function triggerTracking() {
         const trackingCode = searchInput.value.trim().toUpperCase();
         if (!trackingCode) {
-            alert('Vui lòng nhập mã vận đơn để thực hiện tra cứu.');
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nhập thông tin',
+                    text: 'Vui lòng nhập mã vận đơn để thực hiện tra cứu.',
+                    confirmButtonColor: '#2563eb'
+                });
+            } else {
+                alert('Vui lòng nhập mã vận đơn để thực hiện tra cứu.');
+            }
             return;
         }
 
-        // Display shipping card container
-        resultContainer.style.display = 'block';
-        resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-        // Let's generate tracking information dynamically
-        const codeDisplay = document.getElementById('track-code-disp');
-        if (codeDisplay) codeDisplay.innerText = trackingCode;
-
-        // Mock state configurations depending on the input code
-        let completedSteps = 2; // Default to processed
-        let progressPercent = 66; // Stepper path length
-        let truckPosition = 66; // Truck progress bar width
-        let statusText = "Đang vận chuyển liên tỉnh";
-        let statusBadgeClass = "badge-info";
-
-        if (trackingCode.includes('8291') || trackingCode.includes('DELIVERED')) {
-            completedSteps = 4;
-            progressPercent = 100;
-            truckPosition = 100;
-            statusText = "Đã giao hàng thành công";
-            statusBadgeClass = "badge-success";
-        } else if (trackingCode.includes('NEW') || trackingCode.includes('8290') || trackingCode.length < 5) {
-            completedSteps = 1;
-            progressPercent = 0;
-            truckPosition = 0;
-            statusText = "Đã tiếp nhận yêu cầu";
-            statusBadgeClass = "badge-warning";
-        }
-
-        // Update overall status badge
-        const badgeElement = document.getElementById('track-status-badge');
-        if (badgeElement) {
-            badgeElement.className = `badge ${statusBadgeClass}`;
-            badgeElement.innerHTML = `<i class="fas fa-circle-notch fa-spin"></i> ${statusText}`;
-            if (completedSteps === 4) {
-                badgeElement.innerHTML = `<i class="fas fa-check-circle"></i> ${statusText}`;
-            }
-        }
-
-        // Animate Timeline progress
-        const progressBar = document.querySelector('.stepper-progress-line');
-        const truckProgressBar = document.querySelector('.truck-line-progress');
-        const truckIcon = document.querySelector('.truck-icon-anim');
-        const steps = document.querySelectorAll('.step-item');
-
-        // Reset first to allow re-trigger animation
-        if (progressBar) progressBar.style.height = '0%';
-        if (truckProgressBar) truckProgressBar.style.width = '0%';
-        if (truckIcon) truckIcon.style.left = '0%';
-        
-        steps.forEach(step => {
-            step.classList.remove('completed', 'active');
-            const pulse = step.querySelector('.step-marker-pulse');
-            if (pulse) pulse.remove();
-        });
-
-        // Trigger reflow to restart transition
-        setTimeout(() => {
-            // Animate progress line heights
-            if (progressBar) progressBar.style.height = `${progressPercent}%`;
-            if (truckProgressBar) truckProgressBar.style.width = `${truckPosition}%`;
-            if (truckIcon) truckIcon.style.left = `${truckPosition}%`;
-
-            // Active step logic
-            steps.forEach((step, idx) => {
-                const stepNum = idx + 1;
-                if (stepNum < completedSteps) {
-                    step.classList.add('completed');
-                } else if (stepNum === completedSteps) {
-                    step.classList.add('active');
-                    // Inject heartbeat radar ripple ring
-                    const marker = step.querySelector('.step-marker');
-                    if (marker && !marker.querySelector('.step-marker-pulse')) {
-                        const pulseDiv = document.createElement('div');
-                        pulseDiv.className = 'step-marker-pulse';
-                        marker.appendChild(pulseDiv);
+        // Fetch tracking status from server database
+        fetch(`/Home/GetTrackingStatus?id=${encodeURIComponent(trackingCode)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (!data.success) {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Không tìm thấy đơn hàng',
+                            text: data.message || 'Mã vận đơn không tồn tại trên hệ thống.',
+                            confirmButtonColor: '#2563eb'
+                        });
+                    } else {
+                        alert(data.message || 'Mã vận đơn không tồn tại trên hệ thống.');
                     }
+                    resultContainer.style.display = 'none';
+                    return;
                 }
+
+                // Display shipping card container
+                resultContainer.style.display = 'block';
+                resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                // Update code display
+                const codeDisplay = document.getElementById('track-code-disp');
+                if (codeDisplay) codeDisplay.innerText = data.maDonHang;
+
+                // Update status badge
+                const badgeElement = document.getElementById('track-status-badge');
+                let badgeClass = "badge-info";
+                let badgeIcon = "fa-circle-notch fa-spin";
+                let friendlyStatus = data.trangThai;
+                
+                if (data.trangThai === "Đã giao" || data.trangThai === "Giao thành công") {
+                    badgeClass = "badge-success";
+                    badgeIcon = "fa-check-circle";
+                    friendlyStatus = "Giao hàng thành công";
+                } else if (data.trangThai === "Giao thất bại" || data.trangThai === "Giao hàng thất bại") {
+                    badgeClass = "badge-danger";
+                    badgeIcon = "fa-times-circle";
+                    friendlyStatus = "Giao hàng thất bại";
+                } else if (data.trangThai === "Mới tạo") {
+                    badgeClass = "badge-warning";
+                    badgeIcon = "fa-spinner";
+                    friendlyStatus = "Đã tiếp nhận";
+                } else if (data.trangThai === "Đã phân công" || data.trangThai === "Đang giao" || data.trangThai === "Đang đi giao") {
+                    badgeClass = "badge-info";
+                    badgeIcon = "fa-truck-fast";
+                    friendlyStatus = "Đang vận chuyển";
+                }
+
+                if (badgeElement) {
+                    badgeElement.className = `badge ${badgeClass}`;
+                    badgeElement.innerHTML = `<i class="fas ${badgeIcon}"></i> ${friendlyStatus}`;
+                }
+
+                // Render steps
+                const timelineContainer = document.querySelector('.stepper-timeline');
+                if (timelineContainer) {
+                    // We need to render steps dynamically based on the returned data
+                    const progressLine = timelineContainer.querySelector('.stepper-progress-line');
+                    timelineContainer.innerHTML = '';
+                    if (progressLine) timelineContainer.appendChild(progressLine);
+
+                    let completedCount = 0;
+                    data.steps.forEach((step, idx) => {
+                        if (step.completed) completedCount++;
+
+                        const stepItem = document.createElement('div');
+                        stepItem.className = 'step-item';
+                        if (step.completed) {
+                            stepItem.classList.add('completed');
+                        }
+                        
+                        stepItem.innerHTML = `
+                            <div class="step-marker"></div>
+                            <span class="step-title">${step.title}</span>
+                            <span class="step-desc">${step.desc}</span>
+                            <span class="step-time">${step.time}</span>
+                        `;
+                        timelineContainer.appendChild(stepItem);
+                    });
+
+                    // Set progress line and truck position
+                    let progressPercent = 0;
+                    if (completedCount === 1) progressPercent = 0;
+                    else if (completedCount === 2) progressPercent = 33;
+                    else if (completedCount === 3) progressPercent = 66;
+                    else if (completedCount === 4) progressPercent = 100;
+
+                    const progressBar = document.querySelector('.stepper-progress-line');
+                    const truckProgressBar = document.querySelector('.truck-line-progress');
+                    const truckIcon = document.querySelector('.truck-icon-anim');
+
+                    if (progressBar) progressBar.style.height = '0%';
+                    if (truckProgressBar) truckProgressBar.style.width = '0%';
+                    if (truckIcon) truckIcon.style.left = '0%';
+
+                    setTimeout(() => {
+                        if (progressBar) progressBar.style.height = `${progressPercent}%`;
+                        if (truckProgressBar) truckProgressBar.style.width = `${progressPercent}%`;
+                        if (truckIcon) truckIcon.style.left = `${progressPercent}%`;
+
+                        // Add pulse ripple to the active step
+                        const stepItems = timelineContainer.querySelectorAll('.step-item');
+                        const activeIndex = completedCount - 1;
+                        if (activeIndex >= 0 && activeIndex < stepItems.length) {
+                            stepItems[activeIndex].classList.add('active');
+                            const marker = stepItems[activeIndex].querySelector('.step-marker');
+                            if (marker) {
+                                const pulseDiv = document.createElement('div');
+                                pulseDiv.className = 'step-marker-pulse';
+                                marker.appendChild(pulseDiv);
+                            }
+                        }
+                    }, 150);
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                alert('Có lỗi xảy ra khi thực hiện tra cứu mã vận đơn.');
             });
-        }, 150);
     }
 });

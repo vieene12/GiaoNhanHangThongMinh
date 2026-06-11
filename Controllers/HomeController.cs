@@ -122,6 +122,72 @@ namespace SDMS.Controllers
             return RedirectToAction(nameof(Profile));
         }
 
+        [HttpGet]
+        public async Task<IActionResult> GetTrackingStatus(string id)
+        {
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                return Json(new { success = false, message = "Vui lòng nhập mã vận đơn." });
+            }
+
+            var order = await _context.DonHangs
+                .Include(d => d.HanhTrinhDonHangs)
+                .FirstOrDefaultAsync(d => d.MaDonHang == id);
+
+            if (order == null)
+            {
+                return Json(new { success = false, message = "Mã vận đơn không tồn tại trên hệ thống." });
+            }
+
+            var steps = new List<object>();
+            
+            // Step 1: Đã tiếp nhận yêu cầu
+            steps.Add(new {
+                title = "Đã tiếp nhận yêu cầu",
+                desc = "Hệ thống ghi nhận bưu gửi mới thành công.",
+                time = order.ThoiGianTao.ToString("dd/MM/yyyy HH:mm"),
+                completed = true
+            });
+
+            // Step 2: Nhập kho
+            var isAtWarehouse = order.TrangThaiDonHang != "Mới tạo";
+            steps.Add(new {
+                title = "Đang xử lý tại kho bãi",
+                desc = isAtWarehouse ? "Đã kiểm đếm trọng lượng và đóng gói bưu kiện hoàn tất." : "Đang chờ nhập kho bãi.",
+                time = isAtWarehouse ? order.ThoiGianTao.AddMinutes(30).ToString("dd/MM/yyyy HH:mm") : "Đang chờ...",
+                completed = isAtWarehouse
+            });
+
+            // Step 3: Đang vận chuyển
+            var isShipping = order.TrangThaiDonHang == "Đang giao" || order.TrangThaiDonHang == "Đã giao" || order.TrangThaiDonHang == "Giao thất bại" || order.TrangThaiDonHang == "Đã phân công";
+            steps.Add(new {
+                title = "Đang vận chuyển",
+                desc = isShipping ? "Bưu gửi đang được shipper vận chuyển trực tiếp." : "Chờ điều phối vận chuyển.",
+                time = isShipping ? order.ThoiGianTao.AddHours(2).ToString("dd/MM/yyyy HH:mm") : "Đang chờ...",
+                completed = isShipping
+            });
+
+            // Step 4: Hoàn thành
+            var isCompleted = order.TrangThaiDonHang == "Đã giao" || order.TrangThaiDonHang == "Giao thất bại";
+            var statusDesc = "Đang giao tới người nhận.";
+            if (order.TrangThaiDonHang == "Đã giao") statusDesc = "Người nhận đã xác nhận ký nhận đơn hàng an toàn.";
+            else if (order.TrangThaiDonHang == "Giao thất bại") statusDesc = $"Giao hàng thất bại. Lý do: {order.HanhTrinhDonHangs.LastOrDefault()?.LyDoThatBai ?? "Không rõ"}";
+
+            steps.Add(new {
+                title = order.TrangThaiDonHang == "Giao thất bại" ? "Giao hàng thất bại" : "Giao hàng thành công",
+                desc = statusDesc,
+                time = isCompleted ? (order.NgayHoanThanh?.ToString("dd/MM/yyyy HH:mm") ?? "Đã hoàn thành") : "Đang đợi...",
+                completed = isCompleted
+            });
+
+            return Json(new { 
+                success = true, 
+                maDonHang = order.MaDonHang, 
+                trangThai = order.TrangThaiDonHang,
+                steps = steps
+            });
+        }
+
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
         public IActionResult Error()
         {

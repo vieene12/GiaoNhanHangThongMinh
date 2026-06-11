@@ -286,4 +286,21 @@ public class ShipperController : Controller
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(MyDeliveries));
     }
+
+    public async Task<IActionResult> DeliveryHistory()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var shipper = await _context.NhanViens.FirstOrDefaultAsync(n => n.UserId == userId);
+        
+        if (shipper == null) return NotFound("Shipper profile not found.");
+
+        var history = await _context.HanhTrinhDonHangs
+            .Include(p => p.DonHang)
+                .ThenInclude(d => d.KhachHang)
+            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == "Giao hàng thành công" || p.TrangThai == "Giao hàng thất bại"))
+            .OrderByDescending(p => p.ThoiGianHoanThanh)
+            .ToListAsync();
+
+        return View(history);
+    }
 }

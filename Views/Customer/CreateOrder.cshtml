@@ -920,7 +920,7 @@
                     <div class="form-group-custom">
                         <div class="form-label-custom">Địa chỉ*</div>
                         <div class="input-wrapper-custom" style="margin-bottom: 0.75rem;">
-                            <input type="text" id="addr-house" class="input-field-custom" placeholder="Nhập địa chỉ (Số nhà, Tòa nhà, Hẻm, Ngách, Ngõ)" required oninput="updateCombinedAddress()" />
+                            <input type="text" id="addr-house" class="input-field-custom" placeholder="Nhập số nhà, tên đường, thôn, xóm, hẻm, tòa nhà..." required oninput="updateCombinedAddress()" />
                         </div>
 
                         <!-- Dropdown selects matching exactly 2x2 row -->
@@ -1007,17 +1007,10 @@
                             </div>
                         </div>
 
-                        <div class="dropdown-grid">
+                        <div style="margin-bottom: 0.75rem;">
                             <div class="select-custom-wrapper">
                                 <select id="addr-ward" required disabled onchange="onWardChange()">
                                     <option value="" disabled selected>Xã/Phường *</option>
-                                </select>
-                            </div>
-                            <div class="select-custom-wrapper">
-                                <select id="addr-street" onchange="updateCombinedAddress()">
-                                    <option value="" selected>Đường/Thôn/Xóm</option>
-                                    <option value="Đường Trục Chính">Đường Trục Chính</option>
-                                    <option value="Khu Dân Cư Mới">Khu Dân Cư Mới</option>
                                 </select>
                             </div>
                         </div>
@@ -1278,7 +1271,7 @@
 
                 <!-- Middle: delivery estimation -->
                 <div style="font-size: 0.85rem; font-weight: 600; color: var(--vp-text-muted);">
-                    Thời gian dự kiến: <span style="color: var(--vp-text-dark); font-weight: 700;">1 - 2 ngày (Nội tỉnh)</span>
+                    Thời gian dự kiến: <span id="delivery-time-estimate" style="color: var(--vp-text-dark); font-weight: 700;">1 - 2 ngày (Nội tỉnh)</span>
                 </div>
 
                 <!-- Right: actions & agreement -->
@@ -1861,6 +1854,7 @@
             districtSelect.disabled = true;
         }
         updateCombinedAddress();
+        calculateAllTotals();
     }
 
     function onDistrictChange() {
@@ -1914,7 +1908,6 @@
 
     function updateCombinedAddress() {
         const house = document.getElementById("addr-house").value.trim();
-        const street = document.getElementById("addr-street").value;
 
         let province = document.getElementById("addr-province").value;
         if (province === "Tỉnh/Thành phố *") province = "";
@@ -1935,7 +1928,6 @@
 
         let parts = [];
         if (house) parts.push(house);
-        if (street && street !== "") parts.push(street);
         if (ward) parts.push(ward);
         if (district) parts.push(district);
         if (province) parts.push(province);
@@ -2164,13 +2156,35 @@
         let totalWeightKg = provisional.totalWeightKg;
         let totalValue = provisional.totalValue;
 
-        // Volumetric weight calculation removed
-
         // Set hidden forms fields for ASP.NET MVC binding
         document.getElementById("total-weight-hidden").value = totalWeightKg.toFixed(3);
 
-        // Core business fee formula from CustomerController: Base 20k + 5k/kg
-        const shippingFee = 20000 + (totalWeightKg * 5000);
+        // Get sender province from select
+        let senderProvince = "TP. Hồ Chí Minh";
+        const senderSelect = document.getElementById("sender-info-select");
+        if (senderSelect && senderSelect.selectedIndex >= 0) {
+            const selectedOpt = senderSelect.options[senderSelect.selectedIndex].text;
+            if (selectedOpt.includes("Hà Nội")) {
+                senderProvince = "Hà Nội";
+            } else if (selectedOpt.includes("Hải Phòng")) {
+                senderProvince = "Hải Phòng";
+            } else if (selectedOpt.includes("Đà Nẵng")) {
+                senderProvince = "Đà Nẵng";
+            } else if (selectedOpt.includes("Cần Thơ")) {
+                senderProvince = "Cần Thơ";
+            }
+        }
+
+        // Get receiver province
+        let receiverProvince = document.getElementById("addr-province").value;
+        if (!receiverProvince || receiverProvince === "Tỉnh/Thành phố *") {
+            receiverProvince = "TP. Hồ Chí Minh"; // fallback for default price
+        }
+
+        // Calculate Viettel Post 3-route fee
+        const routeType = window.getRouteType(senderProvince, receiverProvince);
+        const feeObj = window.calculateViettelPostFee(totalWeightKg, routeType);
+        const shippingFee = feeObj.totalFee;
 
         const formatter = new Intl.NumberFormat('vi-VN');
 
@@ -2180,6 +2194,18 @@
         
         document.getElementById("pricing-express-fee").innerText = formatter.format(shippingFee) + " đ";
         document.getElementById("sticky-val-total").innerText = formatter.format(shippingFee) + " đ";
+
+        // Update estimate time
+        const estSpan = document.getElementById("delivery-time-estimate");
+        if (estSpan) {
+            if (routeType === "Nội miền") {
+                estSpan.innerText = "1 - 2 ngày (Nội miền)";
+            } else if (routeType === "Cận miền") {
+                estSpan.innerText = "2 - 3 ngày (Cận miền)";
+            } else {
+                estSpan.innerText = "3 - 4 ngày (Liên miền)";
+            }
+        }
 
         // Update COD if sync is checked
         if (document.getElementById("cod-sync-checkbox").checked) {
@@ -2237,6 +2263,10 @@
 
     // Initialize triggers
     document.addEventListener("DOMContentLoaded", () => {
+        const senderSelect = document.getElementById("sender-info-select");
+        if (senderSelect) {
+            senderSelect.addEventListener("change", calculateAllTotals);
+        }
         calculateAllTotals();
     });
 </script>

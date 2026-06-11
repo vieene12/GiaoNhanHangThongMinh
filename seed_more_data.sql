@@ -53,23 +53,23 @@ IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'YT')
 -- ============================
 IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_Q7')
     INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_Q7', N'Quận 7 - Phú Mỹ Hưng', N'TP. Hồ Chí Minh', N'Khu đô thị Phú Mỹ Hưng, đường Nguyễn Lương Bằng, Nguyễn Văn Linh');
+    VALUES (N'TG_Q7', N'Quận 7', N'TP. Hồ Chí Minh', N'Khu đô thị Phú Mỹ Hưng, đường Nguyễn Lương Bằng, Nguyễn Văn Linh');
 
 IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_Q5')
     INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_Q5', N'Quận 5 - Chợ Lớn', N'TP. Hồ Chí Minh', N'Khu vực Chợ Lớn, Trần Hưng Đạo, Nguyễn Trãi');
+    VALUES (N'TG_Q5', N'Quận 5', N'TP. Hồ Chí Minh', N'Khu vực Chợ Lớn, Trần Hưng Đạo, Nguyễn Trãi');
 
 IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_BD')
     INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_BD', N'Bình Dương - Thuận An', N'Bình Dương', N'KCN Việt Hương, các phường Thuận An, Dĩ An');
+    VALUES (N'TG_BD', N'Bình Dương', N'Bình Dương', N'KCN Việt Hương, các phường Thuận An, Dĩ An');
 
 IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_DN')
     INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_DN', N'Đà Nẵng - Hải Châu', N'Đà Nẵng', N'Trung tâm thành phố Đà Nẵng, quận Hải Châu và Thanh Khê');
+    VALUES (N'TG_DN', N'Đà Nẵng', N'Đà Nẵng', N'Trung tâm thành phố Đà Nẵng, quận Hải Châu và Thanh Khê');
 
 IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_HN_HK')
     INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_HN_HK', N'Hà Nội - Hoàn Kiếm', N'Hà Nội', N'Quận Hoàn Kiếm, phố cổ Hà Nội, khu vực trung tâm');
+    VALUES (N'TG_HN_HK', N'Hoàn Kiếm', N'Hà Nội', N'Quận Hoàn Kiếm, phố cổ Hà Nội, khu vực trung tâm');
 
 -- ============================
 -- BƯỚC 4: BỔ SUNG CA LÀM VIỆC

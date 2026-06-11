@@ -157,9 +157,9 @@ public static class DbInitializer
 
         // 8. Seed Delivery Routes (TuyenGiao)
         context.TuyenGiaos.AddRange(
-            new TuyenGiao { MaTuyen = "TG01", TenTuyen = "Tuyến Giao Nội Thành Q1 TP.HCM", KhuVuc = "Quận 1, TP. HCM", MoTa = "Các tuyến đường chính tại Quận 1, bao gồm Lê Lợi, Nguyễn Huệ, Đồng Khởi" },
-            new TuyenGiao { MaTuyen = "TG02", TenTuyen = "Tuyến Giao Cầu Giấy Hà Nội", KhuVuc = "Cầu Giấy, Hà Nội", MoTa = "Tuyến giao chính tại khu vực Cầu Giấy, Hà Nội" },
-            new TuyenGiao { MaTuyen = "TG03", TenTuyen = "Tuyến Liên Tỉnh Bắc Nam", KhuVuc = "Hà Nội - TP. HCM", MoTa = "Tuyến vận chuyển đường dài dọc Quốc lộ 1A kết nối hai kho tổng" }
+            new TuyenGiao { MaTuyen = "TG01", TenTuyen = "Quận 1", KhuVuc = "Quận 1, TP. HCM", MoTa = "Các tuyến đường chính tại Quận 1, bao gồm Lê Lợi, Nguyễn Huệ, Đồng Khởi" },
+            new TuyenGiao { MaTuyen = "TG02", TenTuyen = "Cầu Giấy", KhuVuc = "Cầu Giấy, Hà Nội", MoTa = "Tuyến giao chính tại khu vực Cầu Giấy, Hà Nội" },
+            new TuyenGiao { MaTuyen = "TG03", TenTuyen = "Hà Nội - TP. HCM", KhuVuc = "Hà Nội - TP. HCM", MoTa = "Tuyến vận chuyển đường dài dọc Quốc lộ 1A kết nối hai kho tổng" }
         );
         await context.SaveChangesAsync();
 
@@ -217,10 +217,10 @@ public static class DbInitializer
             new DonHang { MaDonHang = "DH10026", MaKhachHang = "KH_005", TenNguoiNhan = "Lê Hải Yến", SoDienThoaiNguoiNhan = "0982554433", DiaChiNguoiNhan = "77 Xuân Thủy, Cầu Giấy, Hà Nội", TongKhoiLuong = 3.50m, PhiGiaoHang = 35000, HinhThucThanhToan = "Chuyển khoản", TrangThaiDonHang = "Đang giao", ThoiGianTao = baseDate.AddDays(-2), NgayGiaoDuKien = baseDate.AddDays(1) },
 
             // --- In Stock / Warehoused Orders (4) ---
-            new DonHang { MaDonHang = "DH10009", MaKhachHang = "KH_TEST_01", TenNguoiNhan = "Ngô Văn I", SoDienThoaiNguoiNhan = "0990123456", DiaChiNguoiNhan = "88 Lý Tự Trọng, Quận 1, TP. HCM", TongKhoiLuong = 1.96m, PhiGiaoHang = 29800, HinhThucThanhToan = "Chuyển khoản", TrangThaiDonHang = "Đã nhập kho", ThoiGianTao = baseDate.AddDays(-2) },
-            new DonHang { MaDonHang = "DH10010", MaKhachHang = "KH_TEST_01", TenNguoiNhan = "Lý Văn J", SoDienThoaiNguoiNhan = "0909988776", DiaChiNguoiNhan = "145 Đề Thám, Quận 1, TP. HCM", TongKhoiLuong = 0.80m, PhiGiaoHang = 24000, HinhThucThanhToan = "COD", TrangThaiDonHang = "Đã nhập kho", ThoiGianTao = baseDate.AddDays(-1) },
-            new DonHang { MaDonHang = "DH10027", MaKhachHang = "KH_002", TenNguoiNhan = "Vũ Đình Phong", SoDienThoaiNguoiNhan = "0907111222", DiaChiNguoiNhan = "150 Nguyễn Trãi, Quận 5, TP. HCM", TongKhoiLuong = 15.00m, PhiGiaoHang = 135000, HinhThucThanhToan = "COD", TrangThaiDonHang = "Đã nhập kho", ThoiGianTao = baseDate.AddDays(-2) },
-            new DonHang { MaDonHang = "DH10028", MaKhachHang = "KH_003", TenNguoiNhan = "Hoàng Bách", SoDienThoaiNguoiNhan = "0935888999", DiaChiNguoiNhan = "115 Nguyễn Huệ, Quận 1, TP. HCM", TongKhoiLuong = 0.46m, PhiGiaoHang = 21000, HinhThucThanhToan = "Chuyển khoản", TrangThaiDonHang = "Đã nhập kho", ThoiGianTao = baseDate.AddDays(-1) },
+            new DonHang { MaDonHang = "DH10009", MaKhachHang = "KH_TEST_01", TenNguoiNhan = "Ngô Văn I", SoDienThoaiNguoiNhan = "0990123456", DiaChiNguoiNhan = "88 Lý Tự Trọng, Quận 1, TP. HCM", TongKhoiLuong = 1.96m, PhiGiaoHang = 29800, HinhThucThanhToan = "Chuyển khoản", TrangThaiDonHang = "Đã phân công", ThoiGianTao = baseDate.AddDays(-2) },
+            new DonHang { MaDonHang = "DH10010", MaKhachHang = "KH_TEST_01", TenNguoiNhan = "Lý Văn J", SoDienThoaiNguoiNhan = "0909988776", DiaChiNguoiNhan = "145 Đề Thám, Quận 1, TP. HCM", TongKhoiLuong = 0.80m, PhiGiaoHang = 24000, HinhThucThanhToan = "COD", TrangThaiDonHang = "Đã phân công", ThoiGianTao = baseDate.AddDays(-1) },
+            new DonHang { MaDonHang = "DH10027", MaKhachHang = "KH_002", TenNguoiNhan = "Vũ Đình Phong", SoDienThoaiNguoiNhan = "0907111222", DiaChiNguoiNhan = "150 Xuân Thủy, Cầu Giấy, Hà Nội", TongKhoiLuong = 15.00m, PhiGiaoHang = 135000, HinhThucThanhToan = "COD", TrangThaiDonHang = "Đã phân công", ThoiGianTao = baseDate.AddDays(-2) },
+            new DonHang { MaDonHang = "DH10028", MaKhachHang = "KH_003", TenNguoiNhan = "Hoàng Bách", SoDienThoaiNguoiNhan = "0935888999", DiaChiNguoiNhan = "115 Nguyễn Huệ, Quận 1, TP. HCM", TongKhoiLuong = 0.46m, PhiGiaoHang = 21000, HinhThucThanhToan = "Chuyển khoản", TrangThaiDonHang = "Đã phân công", ThoiGianTao = baseDate.AddDays(-1) },
 
             // --- Failed / Returned Orders (2) ---
             new DonHang { MaDonHang = "DH10029", MaKhachHang = "KH_004", TenNguoiNhan = "Đỗ Hoàng Long", SoDienThoaiNguoiNhan = "0984000111", DiaChiNguoiNhan = "105 Hàm Nghi, Quận 1, TP. HCM", TongKhoiLuong = 1.20m, PhiGiaoHang = 26000, HinhThucThanhToan = "COD", TrangThaiDonHang = "Giao hàng thất bại", ThoiGianTao = baseDate.AddDays(-6), NgayGiaoDuKien = baseDate.AddDays(-4), NgayHoanThanh = baseDate.AddDays(-4) },
@@ -352,7 +352,13 @@ public static class DbInitializer
 
             // --- Failed / Returned Journeys (2) ---
             new HanhTrinhDonHang { MaHanhTrinh = "HT10047", MaDonHang = "DH10029", MaNhanVien = "NV_SHIPPER_TEST", ThoiGianTiepNhan = baseDate.AddDays(-6), ThoiGianHoanThanh = baseDate.AddDays(-4), TrangThai = "Giao hàng thất bại", ViTriHienTai = "105 Hàm Nghi, Quận 1, TP. HCM", LyDoThatBai = "Khách từ chối nhận do bao bì móp nhẹ" },
-            new HanhTrinhDonHang { MaHanhTrinh = "HT10048", MaDonHang = "DH10030", MaNhanVien = "NV004", ThoiGianTiepNhan = baseDate.AddDays(-5), ThoiGianHoanThanh = baseDate.AddDays(-3), TrangThai = "Giao hàng thất bại", ViTriHienTai = "88 Cầu Giấy, Cầu Giấy, Hà Nội", LyDoThatBai = "Khách thay đổi ý định không nhận hàng" }
+            new HanhTrinhDonHang { MaHanhTrinh = "HT10048", MaDonHang = "DH10030", MaNhanVien = "NV004", ThoiGianTiepNhan = baseDate.AddDays(-5), ThoiGianHoanThanh = baseDate.AddDays(-3), TrangThai = "Giao hàng thất bại", ViTriHienTai = "88 Cầu Giấy, Cầu Giấy, Hà Nội", LyDoThatBai = "Khách thay đổi ý định không nhận hàng" },
+
+            // --- Pending Pickups (4) ---
+            new HanhTrinhDonHang { MaHanhTrinh = "HT10049", MaDonHang = "DH10009", MaNhanVien = "NV_SHIPPER_TEST", ThoiGianTiepNhan = baseDate.AddDays(-1), TrangThai = "Chờ shipper lấy hàng", ViTriHienTai = "Kho Quận 1" },
+            new HanhTrinhDonHang { MaHanhTrinh = "HT10050", MaDonHang = "DH10010", MaNhanVien = "NV_SHIPPER_TEST", ThoiGianTiepNhan = baseDate.AddDays(-1), TrangThai = "Chờ shipper lấy hàng", ViTriHienTai = "Kho Quận 1" },
+            new HanhTrinhDonHang { MaHanhTrinh = "HT10051", MaDonHang = "DH10027", MaNhanVien = "NV004", ThoiGianTiepNhan = baseDate.AddDays(-1), TrangThai = "Chờ shipper lấy hàng", ViTriHienTai = "Kho Quận 1" },
+            new HanhTrinhDonHang { MaHanhTrinh = "HT10052", MaDonHang = "DH10028", MaNhanVien = "NV_SHIPPER_TEST", ThoiGianTiepNhan = baseDate.AddDays(-1), TrangThai = "Chờ shipper lấy hàng", ViTriHienTai = "Kho Quận 1" }
         );
         await context.SaveChangesAsync();
 

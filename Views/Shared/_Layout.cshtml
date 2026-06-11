@@ -202,6 +202,10 @@
                     <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries">
                         <i class="fas fa-truck-loading" style="width: 20px; font-size: 0.95rem;"></i> Vận chuyển
                     </a>
+
+                    <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory">
+                        <i class="fas fa-history" style="width: 20px; font-size: 0.95rem;"></i> Lịch sử giao hàng
+                    </a>
                 }
             </div>
 
@@ -276,12 +280,12 @@
                         Bảng giá <i class="fas fa-caret-down" style="font-size: 0.8rem; margin-left: 0.2rem;"></i>
                     </a>
                     <div class="dropdown-menu">
-                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="hcm-hn">
-                            🏢 Hà Nội – Thành phố Hồ Chí Minh
+                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban">
+                            📦 Biểu phí cơ bản (Dưới 2kg)
                         </a>
                         <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="others">
-                            🗺️ Tỉnh – Thành phố còn lại
+                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can">
+                            ⚖️ Hàng trên 2kg (Vượt cân)
                         </a>
                     </div>
                 </div>
@@ -370,19 +374,19 @@
                 <p>Vui lòng lựa chọn tuyến giao nhận bên dưới để xem bảng giá cước chi tiết.</p>
             </div>
             <div class="pricing-modal-options">
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="hcm-hn" class="pricing-modal-option-card opt-red" id="btnPricingHcmHn">
-                    <div class="opt-icon"><i class="fas fa-city"></i></div>
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="pricing-modal-option-card opt-red" id="btnPricingCoBan">
+                    <div class="opt-icon"><i class="fas fa-box-open"></i></div>
                     <div class="opt-details">
-                        <h4>Hà Nội ↔ TP. Hồ Chí Minh</h4>
-                        <p>Tuyến kết nối liên vùng huyết mạch</p>
+                        <h4>Biểu phí cơ bản</h4>
+                        <p>Cước chính áp dụng cho hàng dưới 2kg</p>
                     </div>
                     <div class="opt-arrow"><i class="fas fa-chevron-right"></i></div>
                 </a>
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="others" class="pricing-modal-option-card opt-blue" id="btnPricingOthers">
-                    <div class="opt-icon"><i class="fas fa-map-marked-alt"></i></div>
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="pricing-modal-option-card opt-blue" id="btnPricingVuotCan">
+                    <div class="opt-icon"><i class="fas fa-weight-hanging"></i></div>
                     <div class="opt-details">
-                        <h4>Tỉnh & Thành Phố Khác</h4>
-                        <p>Hành trình liên tỉnh toàn quốc</p>
+                        <h4>Hàng trên 2kg</h4>
+                        <p>Phụ phí vượt cân tính lũy tiến theo kg</p>
                     </div>
                     <div class="opt-arrow"><i class="fas fa-chevron-right"></i></div>
                 </a>

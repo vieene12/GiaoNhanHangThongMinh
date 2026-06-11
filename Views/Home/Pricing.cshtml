@@ -1,6 +1,6 @@
 @{
     ViewData["Title"] = "Bảng Giá Dịch Vụ";
-    var activeTab = ViewBag.ActiveTab as string ?? "hcm-hn";
+    var activeTab = ViewBag.ActiveTab as string ?? "co-ban";
 }
 
 <div class="pricing-hero" style="text-align: center; padding: 5rem 1.5rem 3.5rem; background: var(--accent-secondary); border-radius: var(--radius-lg); margin-bottom: 2rem;">
@@ -22,37 +22,178 @@
         </div>
     </div>
 
-    <div class="responsive-grid-2" style="margin-bottom: 2.5rem;">
+    <div class="responsive-grid-2" style="margin-bottom: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
         <div>
-            <label style="display: block; font-weight: 750; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; letter-spacing: 0.04em;">Khu vực giao nhận</label>
-            <select id="calc-region" style="width: 100%; padding: 0.95rem 1.2rem; border-radius: 12px; border: 1.5px solid var(--border-color); background: var(--card-bg, white); font-weight: 700; color: var(--text-main); outline: none; transition: var(--transition-fast); box-shadow: var(--shadow-sm);" onchange="calculateFee()">
-                <option value="hcm-hn">🏢 Hà Nội ↔ TP. Hồ Chí Minh</option>
-                <option value="others">🗺️ Các Tỉnh - Thành phố khác</option>
-            </select>
+            <label style="display: block; font-weight: 750; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; letter-spacing: 0.04em;">Tỉnh/thành gửi</label>
+            <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--card-bg, white);">
+                <select id="calc-sender-prov" style="width: 100%; padding: 0.95rem 1.2rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;" onchange="calculateFee()">
+                    <option value="Hà Nội" selected>Hà Nội</option>
+                    <option value="An Giang">An Giang</option>
+                    <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
+                    <option value="Bạc Liêu">Bạc Liêu</option>
+                    <option value="Bắc Giang">Bắc Giang</option>
+                    <option value="Bắc Kạn">Bắc Kạn</option>
+                    <option value="Bắc Ninh">Bắc Ninh</option>
+                    <option value="Bến Tre">Bến Tre</option>
+                    <option value="Bình Dương">Bình Dương</option>
+                    <option value="Bình Định">Bình Định</option>
+                    <option value="Bình Phước">Bình Phước</option>
+                    <option value="Bình Thuận">Bình Thuận</option>
+                    <option value="Cà Mau">Cà Mau</option>
+                    <option value="Cao Bằng">Cao Bằng</option>
+                    <option value="Cần Thơ">Cần Thơ</option>
+                    <option value="Đà Nẵng">Đà Nẵng</option>
+                    <option value="Đắk Lắk">Đắk Lắk</option>
+                    <option value="Đắk Nông">Đắk Nông</option>
+                    <option value="Điện Biên">Điện Biên</option>
+                    <option value="Đồng Nai">Đồng Nai</option>
+                    <option value="Đồng Tháp">Đồng Tháp</option>
+                    <option value="Gia Lai">Gia Lai</option>
+                    <option value="Hà Giang">Hà Giang</option>
+                    <option value="Hà Nam">Hà Nam</option>
+                    <option value="Hà Tĩnh">Hà Tĩnh</option>
+                    <option value="Hải Dương">Hải Dương</option>
+                    <option value="Hải Phòng">Hải Phòng</option>
+                    <option value="Hậu Giang">Hậu Giang</option>
+                    <option value="Hòa Bình">Hòa Bình</option>
+                    <option value="Hưng Yên">Hưng Yên</option>
+                    <option value="Khánh Hòa">Khánh Hòa</option>
+                    <option value="Kiên Giang">Kiên Giang</option>
+                    <option value="Kon Tum">Kon Tum</option>
+                    <option value="Lai Châu">Lai Châu</option>
+                    <option value="Lạng Sơn">Lạng Sơn</option>
+                    <option value="Lào Cai">Lào Cai</option>
+                    <option value="Lâm Đồng">Lâm Đồng</option>
+                    <option value="Long An">Long An</option>
+                    <option value="Nam Định">Nam Định</option>
+                    <option value="Nghệ An">Nghệ An</option>
+                    <option value="Ninh Bình">Ninh Bình</option>
+                    <option value="Ninh Thuận">Ninh Thuận</option>
+                    <option value="Phú Thọ">Phú Thọ</option>
+                    <option value="Phú Yên">Phú Yên</option>
+                    <option value="Quảng Bình">Quảng Bình</option>
+                    <option value="Quảng Nam">Quảng Nam</option>
+                    <option value="Quảng Ngãi">Quảng Ngãi</option>
+                    <option value="Quảng Ninh">Quảng Ninh</option>
+                    <option value="Quảng Trị">Quảng Trị</option>
+                    <option value="Sóc Trăng">Sóc Trăng</option>
+                    <option value="Sơn La">Sơn La</option>
+                    <option value="Tây Ninh">Tây Ninh</option>
+                    <option value="Thái Bình">Thái Bình</option>
+                    <option value="Thái Nguyên">Thái Nguyên</option>
+                    <option value="Thanh Hóa">Thanh Hóa</option>
+                    <option value="Thừa Thiên Huế">Thừa Thiên Huế</option>
+                    <option value="Tiền Giang">Tiền Giang</option>
+                    <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                    <option value="Trà Vinh">Trà Vinh</option>
+                    <option value="Tuyên Quang">Tuyên Quang</option>
+                    <option value="Vĩnh Long">Vĩnh Long</option>
+                    <option value="Vĩnh Phúc">Vĩnh Phúc</option>
+                    <option value="Yên Bái">Yên Bái</option>
+                </select>
+            </div>
         </div>
         <div>
-            <label style="display: block; font-weight: 750; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; letter-spacing: 0.04em;">Trọng lượng thực tế (kg)</label>
-            <div style="display: flex; gap: 0.75rem; align-items: center;">
-                <input id="calc-weight" type="number" step="0.1" min="0.1" max="100" value="1.5" style="width: 100%; padding: 0.95rem 1.2rem; border-radius: 12px; border: 1.5px solid var(--border-color); font-weight: 800; color: var(--text-main); outline: none; transition: var(--transition-fast); box-shadow: var(--shadow-sm);" oninput="calculateFee()" />
-                <span style="font-weight: 800; color: var(--text-muted); font-size: 1rem;">kg</span>
+            <label style="display: block; font-weight: 750; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; letter-spacing: 0.04em;">Tỉnh/thành nhận</label>
+            <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--card-bg, white);">
+                <select id="calc-receiver-prov" style="width: 100%; padding: 0.95rem 1.2rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;" onchange="calculateFee()">
+                    <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
+                    <option value="An Giang">An Giang</option>
+                    <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
+                    <option value="Bạc Liêu">Bạc Liêu</option>
+                    <option value="Bắc Giang">Bắc Giang</option>
+                    <option value="Bắc Kạn">Bắc Kạn</option>
+                    <option value="Bắc Ninh">Bắc Ninh</option>
+                    <option value="Bến Tre">Bến Tre</option>
+                    <option value="Bình Dương">Bình Dương</option>
+                    <option value="Bình Định">Bình Định</option>
+                    <option value="Bình Phước">Bình Phước</option>
+                    <option value="Bình Thuận">Bình Thuận</option>
+                    <option value="Cà Mau">Cà Mau</option>
+                    <option value="Cao Bằng">Cao Bằng</option>
+                    <option value="Cần Thơ">Cần Thơ</option>
+                    <option value="Đà Nẵng">Đà Nẵng</option>
+                    <option value="Đắk Lắk">Đắk Lắk</option>
+                    <option value="Đắk Nông">Đắk Nông</option>
+                    <option value="Điện Biên">Điện Biên</option>
+                    <option value="Đồng Nai">Đồng Nai</option>
+                    <option value="Đồng Tháp">Đồng Tháp</option>
+                    <option value="Gia Lai">Gia Lai</option>
+                    <option value="Hà Giang">Hà Giang</option>
+                    <option value="Hà Nam">Hà Nam</option>
+                    <option value="Hà Nội">Hà Nội</option>
+                    <option value="Hà Tĩnh">Hà Tĩnh</option>
+                    <option value="Hải Dương">Hải Dương</option>
+                    <option value="Hải Phòng">Hải Phòng</option>
+                    <option value="Hậu Giang">Hậu Giang</option>
+                    <option value="Hòa Bình">Hòa Bình</option>
+                    <option value="Hưng Yên">Hưng Yên</option>
+                    <option value="Khánh Hòa">Khánh Hòa</option>
+                    <option value="Kiên Giang">Kiên Giang</option>
+                    <option value="Kon Tum">Kon Tum</option>
+                    <option value="Lai Châu">Lai Châu</option>
+                    <option value="Lạng Sơn">Lạng Sơn</option>
+                    <option value="Lào Cai">Lào Cai</option>
+                    <option value="Lâm Đồng">Lâm Đồng</option>
+                    <option value="Long An">Long An</option>
+                    <option value="Nam Định">Nam Định</option>
+                    <option value="Nghệ An">Nghệ An</option>
+                    <option value="Ninh Bình">Ninh Bình</option>
+                    <option value="Ninh Thuận">Ninh Thuận</option>
+                    <option value="Phú Thọ">Phú Thọ</option>
+                    <option value="Phú Yên">Phú Yên</option>
+                    <option value="Quảng Bình">Quảng Bình</option>
+                    <option value="Quảng Nam">Quảng Nam</option>
+                    <option value="Quảng Ngãi">Quảng Ngãi</option>
+                    <option value="Quảng Ninh">Quảng Ninh</option>
+                    <option value="Quảng Trị">Quảng Trị</option>
+                    <option value="Sóc Trăng">Sóc Trăng</option>
+                    <option value="Sơn La">Sơn La</option>
+                    <option value="Tây Ninh">Tây Ninh</option>
+                    <option value="Thái Bình">Thái Bình</option>
+                    <option value="Thái Nguyên">Thái Nguyên</option>
+                    <option value="Thanh Hóa">Thanh Hóa</option>
+                    <option value="Thừa Thiên Huế">Thừa Thiên Huế</option>
+                    <option value="Tiền Giang">Tiền Giang</option>
+                    <option value="Trà Vinh">Trà Vinh</option>
+                    <option value="Tuyên Quang">Tuyên Quang</option>
+                    <option value="Vĩnh Long">Vĩnh Long</option>
+                    <option value="Vĩnh Phúc">Vĩnh Phúc</option>
+                    <option value="Yên Bái">Yên Bái</option>
+                </select>
             </div>
         </div>
     </div>
 
-    <div class="result-banner" style="background: #0f172a; color: white; padding: 2rem; border-radius: 16px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 12px 28px rgba(15,23,42,0.15), inset 0 1px 0 rgba(255,255,255,0.1); flex-wrap: wrap; gap: 1.5rem;">
+    <div style="margin-bottom: 2rem;">
+        <label style="display: block; font-weight: 750; font-size: 0.85rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.6rem; letter-spacing: 0.04em;">Trọng lượng bưu gửi thực tế (kg)</label>
+        <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <input id="calc-weight" type="number" step="0.01" min="0.01" max="5000" value="1.5" style="width: 100%; padding: 0.95rem 1.2rem; border-radius: 12px; border: 1.5px solid var(--border-color); font-weight: 800; color: var(--text-main); outline: none; transition: var(--transition-fast); box-shadow: var(--shadow-sm); background: var(--card-bg, white);" oninput="calculateFee()" />
+            <span style="font-weight: 800; color: var(--text-muted); font-size: 1.15rem;">kg</span>
+        </div>
+    </div>
+
+    <!-- Pricing Details result block -->
+    <div class="result-banner" style="background: #0f172a; color: white; padding: 2rem; border-radius: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; align-items: center; box-shadow: 0 12px 28px rgba(15,23,42,0.15), inset 0 1px 0 rgba(255,255,255,0.1);">
         <div>
-            <span style="font-size: 0.75rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">Tổng cước ước tính</span>
+            <span style="font-size: 0.75rem; font-weight: 750; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8;">Tổng cước dự tính</span>
             <div style="display: flex; align-items: baseline; gap: 0.35rem; margin-top: 0.35rem;">
-                <span id="calc-result-price" style="font-size: 2.5rem; font-weight: 900; color: #38bdf8; letter-spacing: -0.02em; line-height: 1;">25.000</span>
-                <span style="font-size: 1.25rem; font-weight: 800; color: #38bdf8;">VND</span>
+                <span id="calc-result-price" style="font-size: 2.5rem; font-weight: 900; color: #38bdf8; letter-spacing: -0.02em; line-height: 1;">0</span>
+                <span style="font-size: 1.25rem; font-weight: 800; color: #38bdf8;">đ</span>
             </div>
         </div>
-        <div style="text-align: right; border-left: 1px solid rgba(255,255,255,0.12); padding-left: 2.5rem;">
-            <div style="font-size: 0.9rem; opacity: 0.95; margin-bottom: 0.4rem; font-weight: 600; color: #f8fafc;">
-                <i class="fas fa-info-circle" style="color: #38bdf8; margin-right: 0.35rem;"></i> Cước cơ bản: <span id="calc-base-price">25.000đ</span>
+        <div style="border-left: 1px solid rgba(255,255,255,0.12); padding-left: 2rem; display: flex; flex-direction: column; gap: 0.45rem;">
+            <div style="font-size: 0.9rem; opacity: 0.95; font-weight: 600; color: #f8fafc;">
+                <i class="fas fa-route" style="color: #38bdf8; margin-right: 0.5rem; width: 14px;"></i> Tuyến đường: <span id="calc-route-type" style="color: #38bdf8; font-weight: 800;">--</span>
             </div>
             <div style="font-size: 0.9rem; opacity: 0.95; font-weight: 600; color: #f8fafc;">
-                <i class="fas fa-weight-hanging" style="color: #ff8a5b; margin-right: 0.35rem;"></i> Phụ trội segment: <span id="calc-overweight-price">0đ</span>
+                <i class="fas fa-weight-scale" style="color: #38bdf8; margin-right: 0.5rem; width: 14px;"></i> Trọng lượng: <span id="calc-result-weight" style="font-weight: 700;">-- kg</span>
+            </div>
+            <div style="font-size: 0.9rem; opacity: 0.95; font-weight: 600; color: #f8fafc;">
+                <i class="fas fa-info-circle" style="color: #10b981; margin-right: 0.5rem; width: 14px;"></i> Cước cơ bản: <span id="calc-base-price">--đ</span>
+            </div>
+            <div style="font-size: 0.9rem; opacity: 0.95; font-weight: 600; color: #f8fafc;">
+                <i class="fas fa-weight-hanging" style="color: #ff8a5b; margin-right: 0.5rem; width: 14px;"></i> Phụ phí vượt: <span id="calc-overweight-price">--đ</span>
             </div>
         </div>
     </div>
@@ -61,250 +202,251 @@
 <!-- Detailed Pricing Section -->
 <div id="pricing-detail-section" style="margin-top: 2rem;">
     <div class="pricing-tabs">
-        <button class="tab-btn active" onclick="switchTab('hcm-hn')">
-            🏢 Hà Nội – TP. Hồ Chí Minh
+        <button class="tab-btn active" onclick="switchTab('co-ban')">
+            📦 Biểu phí cơ bản (Dưới 2kg)
         </button>
-        <button class="tab-btn" onclick="switchTab('others')">
-            🗺️ Tỉnh – Thành phố còn lại
+        <button class="tab-btn" onclick="switchTab('vuot-can')">
+            ⚖️ Hàng trên 2kg (Vượt cân)
         </button>
     </div>
 
     <div class="pricing-content">
-        <!-- Tab HN - HCM -->
-        <div id="tab-hcm-hn" class="pricing-pane active">
-            <div class="price-card-red">
-                <div class="price-header">
-                    <div class="price-header-icon">
-                        <i class="fas fa-city"></i>
+        <!-- Tab 1: Cước cơ bản dưới 2kg -->
+        <div id="tab-co-ban" class="pricing-pane active">
+            <div class="price-card-red" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: white;">
+                <div class="price-header" style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; padding: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="price-header-icon" style="font-size: 2rem; background: rgba(255,255,255,0.18); width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-box-open"></i>
+                        </div>
+                        <div>
+                            <h3 style="margin: 0; font-size: 1.5rem; font-weight: 850;">Bảng Giá Cước Chính (Khối lượng ≤ 2kg)</h3>
+                            <p style="margin: 0.35rem 0 0; opacity: 0.9; font-size: 0.9rem;">Áp dụng cho bưu gửi nhẹ từ 0g đến 2kg trên toàn quốc</p>
+                        </div>
                     </div>
-                    <div class="price-header-content">
-                        <h3>Bảng Giá Giao Hàng Hà Nội ↔ TP. Hồ Chí Minh</h3>
-                        <p>Tuyến kết nối kinh tế huyết mạch | Giá cước theo trọng lượng thực tế</p>
+                </div>
+
+                <div style="padding: 2rem;">
+                    <div class="note-banner" style="background-color: rgba(239,68,68,0.05); border-left: 4px solid #ef4444; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem; font-size: 0.9rem; font-weight: 600; color: #b91c1c;">
+                        <span>📌 Tuyến đường được tự động phân loại dựa trên tỉnh gửi và tỉnh nhận: Nội miền (cùng miền), Cận miền (Bắc↔Trung hoặc Trung↔Nam) và Liên miền (Bắc↔Nam).</span>
                     </div>
-                </div>
 
-                <div class="note-banner">
-                    <span>📌 <strong>Lưu ý:</strong> Giá cước khởi điểm cực kỳ rẻ áp dụng cho bưu gửi từ <strong>0 – 3 kg</strong>. Mỗi <strong>0,5 kg</strong> vượt hạn mức tiếp theo sẽ cộng thêm <strong>5.000 VND</strong>. Báo giá chưa bao gồm phụ phí xa trung tâm (nếu có).</span>
-                </div>
-
-                <div class="price-table-title">
-                    <i class="fas fa-box-open" style="margin-right: 0.5rem;"></i> Chi tiết bảng cước phí liên vùng đặc biệt
-                </div>
-
-                <div class="pricing-table-container">
-                    <table class="price-table">
-                        <thead>
-                            <tr>
-                                <th>Trọng lượng bưu gửi</th>
-                                <th>Cước phí (VND)</th>
-                                <th>Chi tiết phụ trội</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>0 - 3 kg</td>
-                                <td class="price-val">25.000</td>
-                                <td><span class="price-badge-red">Giá khởi điểm siêu rẻ</span></td>
-                            </tr>
-                            <tr>
-                                <td>3 - 3,5 kg</td>
-                                <td class="price-val">30.000</td>
-                                <td>+5.000đ (0.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>3,5 - 4 kg</td>
-                                <td class="price-val">35.000</td>
-                                <td>+10.000đ (1 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>4 - 4,5 kg</td>
-                                <td class="price-val">40.000</td>
-                                <td>+15.000đ (1.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>4,5 - 5 kg</td>
-                                <td class="price-val">45.000</td>
-                                <td>+20.000đ (2 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>5 - 5,5 kg</td>
-                                <td class="price-val">50.000</td>
-                                <td>+25.000đ (2.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>5,5 - 6 kg</td>
-                                <td class="price-val">55.000</td>
-                                <td>+30.000đ (3 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>6 - 6,5 kg</td>
-                                <td class="price-val">60.000</td>
-                                <td>+35.000đ (3.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>6,5 - 7 kg</td>
-                                <td class="price-val">65.000</td>
-                                <td>+40.000đ (4 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>7 - 7,5 kg</td>
-                                <td class="price-val">70.000</td>
-                                <td>+45.000đ (4.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>7,5 - 8 kg</td>
-                                <td class="price-val">75.000</td>
-                                <td>+50.000đ (5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>8 - 8,5 kg</td>
-                                <td class="price-val">80.000</td>
-                                <td>+55.000đ (5.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>8,5 - 9 kg</td>
-                                <td class="price-val">85.000</td>
-                                <td>+60.000đ (6 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>9 - 9,5 kg</td>
-                                <td class="price-val">90.000</td>
-                                <td>+65.000đ (6.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>9,5 - 10 kg</td>
-                                <td class="price-val">95.000</td>
-                                <td>+70.000đ (7 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td style="font-weight: 700;">Trên 10 kg</td>
-                                <td class="price-val">95.000 + 5.000/0,5 kg</td>
-                                <td>Tính theo block 0.5kg vượt mức</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="pricing-table-container" style="overflow-x: auto;">
+                        <table class="price-table" style="width: 100%; border-collapse: collapse; border: 1.5px solid var(--border-color);">
+                            <thead>
+                                <tr style="background: #f8fafc; border-bottom: 2px solid var(--border-color);">
+                                    <th style="padding: 1rem; text-align: left; font-weight: 800; color: var(--text-main);">Khối lượng bưu gửi</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Nội miền (VND)</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Cận miền (VND)</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Liên miền (VND)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">0 - 100g</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">8.000</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">8.000</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">8.000</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">100g - 250g</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">9.600</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">9.600</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">9.600</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">250g - 500g</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">13.200</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">13.200</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">13.200</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">500g - 1kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">16.800</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">16.800</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">16.800</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">1kg - 1.5kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">25.500</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">25.500</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">25.500</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">1.5kg - 2kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">30.000</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">30.000</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">30.000</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Tab Tỉnh Khác -->
-        <div id="tab-others" class="pricing-pane">
-            <div class="price-card-blue">
-                <div class="price-header">
-                    <div class="price-header-icon">
-                        <i class="fas fa-map-marked-alt"></i>
+        <!-- Tab 2: Hàng vượt cân trên 2kg -->
+        <div id="tab-vuot-can" class="pricing-pane">
+            <div class="price-card-blue" style="border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; background: white;">
+                <div class="price-header" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 2rem;">
+                    <div style="display: flex; align-items: center; gap: 1rem;">
+                        <div class="price-header-icon" style="font-size: 2rem; background: rgba(255,255,255,0.18); width: 60px; height: 60px; border-radius: 15px; display: flex; align-items: center; justify-content: center;">
+                            <i class="fas fa-weight-hanging"></i>
+                        </div>
+                        <div>
+                            <h3 style="margin: 0; font-size: 1.5rem; font-weight: 850;">Phụ Phí Vượt Cân (Khối lượng > 2kg)</h3>
+                            <p style="margin: 0.35rem 0 0; opacity: 0.9; font-size: 0.9rem;">Cước lũy tiến tính theo mỗi kg tiếp theo vượt mức</p>
+                        </div>
                     </div>
-                    <div class="price-header-content">
-                        <h3>Bảng Giá Giao Hàng các Tỉnh – Thành Phố Còn Lại</h3>
-                        <p>Mạng lưới phủ rộng 63 tỉnh thành | Giá cước theo trọng lượng thực tế</p>
+                </div>
+
+                <div style="padding: 2rem;">
+                    <div class="note-banner" style="background-color: rgba(37,99,235,0.05); border-left: 4px solid #2563eb; padding: 1rem; border-radius: 4px; margin-bottom: 1.5rem; font-size: 0.9rem; font-weight: 600; color: #1d4ed8;">
+                        <span>📋 <strong>Công thức tính cước phí:</strong><br/>
+                        - Nếu Khối lượng ≤ 2kg: Lấy giá theo bảng giá cước chính.<br/>
+                        - Nếu 2kg &lt; Khối lượng ≤ 100kg: Phí = 30.000 + CEIL(Khối lượng - 2) * Đơn giá kg thứ 3 đến 100kg.<br/>
+                        - Nếu Khối lượng &gt; 100kg: Phí = 30.000 + 98 * Đơn giá từ 3-100kg + CEIL(Khối lượng - 100) * Đơn giá từ kg thứ 101 trở lên.
+                        </span>
                     </div>
-                </div>
 
-                <div class="note-banner" style="background-color: rgba(37,99,235,0.05); border-color: rgba(37,99,235,0.2); color: var(--primary-dark);">
-                    <span>📌 <strong>Lưu ý:</strong> Giá cước khởi điểm cực kỳ rẻ áp dụng cho bưu gửi từ <strong>0 – 3 kg</strong>. Mỗi <strong>0,5 kg</strong> vượt hạn mức tiếp theo sẽ cộng thêm <strong>5.000 VND</strong>. Báo giá chưa bao gồm phụ phí xa trung tâm (nếu có).</span>
-                </div>
-
-                <div class="price-table-title">
-                    <i class="fas fa-box-open" style="margin-right: 0.5rem;"></i> Chi tiết bảng cước phí toàn quốc
-                </div>
-
-                <div class="pricing-table-container">
-                    <table class="price-table">
-                        <thead>
-                            <tr>
-                                <th>Trọng lượng bưu gửi</th>
-                                <th>Cước phí (VND)</th>
-                                <th>Chi tiết phụ trội</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>0 - 3 kg</td>
-                                <td class="price-val">29.000</td>
-                                <td><span class="price-badge-blue">Giá khởi điểm tiết kiệm</span></td>
-                            </tr>
-                            <tr>
-                                <td>3 - 3,5 kg</td>
-                                <td class="price-val">34.000</td>
-                                <td>+5.000đ (0.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>3,5 - 4 kg</td>
-                                <td class="price-val">39.000</td>
-                                <td>+10.000đ (1 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>4 - 4,5 kg</td>
-                                <td class="price-val">44.000</td>
-                                <td>+15.000đ (1.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>4,5 - 5 kg</td>
-                                <td class="price-val">49.000</td>
-                                <td>+20.000đ (2 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>5 - 5,5 kg</td>
-                                <td class="price-val">54.000</td>
-                                <td>+25.000đ (2.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>5,5 - 6 kg</td>
-                                <td class="price-val">59.000</td>
-                                <td>+30.000đ (3 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>6 - 6,5 kg</td>
-                                <td class="price-val">64.000</td>
-                                <td>+35.000đ (3.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>6,5 - 7 kg</td>
-                                <td class="price-val">69.000</td>
-                                <td>+40.000đ (4 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>7 - 7,5 kg</td>
-                                <td class="price-val">74.000</td>
-                                <td>+45.000đ (4.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>7,5 - 8 kg</td>
-                                <td class="price-val">79.000</td>
-                                <td>+50.000đ (5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>8 - 8,5 kg</td>
-                                <td class="price-val">84.000</td>
-                                <td>+55.000đ (5.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>8,5 - 9 kg</td>
-                                <td class="price-val">89.000</td>
-                                <td>+60.000đ (6 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>9 - 9,5 kg</td>
-                                <td class="price-val">94.000</td>
-                                <td>+65.000đ (6.5 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td>9,5 - 10 kg</td>
-                                <td class="price-val">99.000</td>
-                                <td>+70.000đ (7 kg vượt)</td>
-                            </tr>
-                            <tr>
-                                <td style="font-weight: 700;">Trên 10 kg</td>
-                                <td class="price-val">99.000 + 5.000/0,5 kg</td>
-                                <td>Tính theo block 0.5kg vượt mức</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div class="pricing-table-container" style="overflow-x: auto;">
+                        <table class="price-table" style="width: 100%; border-collapse: collapse; border: 1.5px solid var(--border-color);">
+                            <thead>
+                                <tr style="background: #f8fafc; border-bottom: 2px solid var(--border-color);">
+                                    <th style="padding: 1rem; text-align: left; font-weight: 800; color: var(--text-main);">Phân loại mức vượt</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Nội miền (VND)</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Cận miền (VND)</th>
+                                    <th style="padding: 1rem; text-align: right; font-weight: 800; color: var(--text-main);">Liên miền (VND)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">Từ kg thứ 3 đến 100kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+2.800 / kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+3.900 / kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+5.000 / kg</td>
+                                </tr>
+                                <tr style="border-bottom: 1px solid var(--border-color);">
+                                    <td style="padding: 1rem; font-weight: 600;">Từ kg thứ 101 trở lên</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+1.300 / kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+2.000 / kg</td>
+                                    <td style="padding: 1rem; text-align: right; font-weight: 750; color: var(--primary);">+3.200 / kg</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Detailed Region & Route Explanation (Chú thích) -->
+<div class="glass" style="max-width: 1200px; margin: 4rem auto 0; padding: 3rem 2.5rem; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); border: 1.5px solid rgba(226, 232, 240, 0.8); background: var(--card-bg, white); position: relative; overflow: hidden;">
+    <div style="position: absolute; top: 0; left: 0; width: 100%; height: 5px; background: linear-gradient(90deg, #ef4444, #2563eb, #10b981);"></div>
+    
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 2.5rem;">
+        <div style="width: 44px; height: 44px; background: rgba(37, 99, 235, 0.08); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem;">
+            <i class="fas fa-info-circle"></i>
+        </div>
+        <div>
+            <h2 style="font-size: 1.5rem; font-weight: 850; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Chú Thích Địa Danh Giao Nhận</h2>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin: 0.25rem 0 0; font-weight: 550;">Thông tin chi tiết về cách phân loại tuyến đường và danh sách tỉnh thành theo miền</p>
+        </div>
+    </div>
+
+    <!-- Grid Layout -->
+    <div class="responsive-grid-2" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem;">
+        <!-- Left: Route Classification Definitions -->
+        <div>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin-top: 0; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fas fa-route" style="color: var(--primary);"></i> Quy định phân loại tuyến đường
+            </h3>
+            
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <!-- Nội miền -->
+                <div style="padding: 1.25rem; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border-color); transition: transform 0.2s, box-shadow 0.2s;" class="legend-card">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 0.25rem 0.75rem; border-radius: 50px; font-weight: 800; font-size: 0.75rem; text-transform: uppercase;">Nội miền</span>
+                    </div>
+                    <p style="margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--text-main); font-weight: 550;">
+                        Là tuyến gửi và nhận thuộc hai tỉnh khác nhau nhưng <strong>cùng trong một miền</strong> (cùng miền Bắc, cùng miền Trung, hoặc cùng miền Nam).
+                    </p>
+                </div>
+
+                <!-- Cận miền -->
+                <div style="padding: 1.25rem; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border-color); transition: transform 0.2s, box-shadow 0.2s;" class="legend-card">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="background: rgba(245, 158, 11, 0.1); color: #f59e0b; padding: 0.25rem 0.75rem; border-radius: 50px; font-weight: 800; font-size: 0.75rem; text-transform: uppercase;">Cận miền</span>
+                    </div>
+                    <p style="margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--text-main); font-weight: 550;">
+                        Là tuyến gửi nhận giữa <strong>miền Bắc và miền Trung</strong> (và ngược lại), hoặc giữa <strong>miền Trung và miền Nam</strong> (và ngược lại).
+                    </p>
+                </div>
+
+                <!-- Liên miền -->
+                <div style="padding: 1.25rem; border-radius: 12px; background: #f8fafc; border: 1px solid var(--border-color); transition: transform 0.2s, box-shadow 0.2s;" class="legend-card">
+                    <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.5rem;">
+                        <span style="background: rgba(37, 99, 235, 0.1); color: var(--primary); padding: 0.25rem 0.75rem; border-radius: 50px; font-weight: 800; font-size: 0.75rem; text-transform: uppercase;">Liên miền</span>
+                    </div>
+                    <p style="margin: 0; font-size: 0.9rem; line-height: 1.6; color: var(--text-main); font-weight: 550;">
+                        Là tuyến gửi nhận có điểm đầu và điểm cuối nằm ở hai miền xa nhất của đất nước: giữa <strong>miền Bắc và miền Nam</strong> (và ngược lại).
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Regions and provinces detail -->
+        <div>
+            <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-main); margin-top: 0; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid var(--border-color); padding-bottom: 0.75rem;">
+                <i class="fas fa-map-marked-alt" style="color: var(--primary);"></i> Phân chia tỉnh thành theo miền
+            </h3>
+
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                <!-- Miền Bắc -->
+                <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
+                    <div style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; padding: 0.85rem 1.25rem; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.95rem;">
+                        <span><i class="fas fa-mountain"></i> Miền Bắc</span>
+                        <span style="background: rgba(255,255,255,0.2); padding: 0.1rem 0.6rem; border-radius: 6px; font-size: 0.8rem;">28 Tỉnh/Thành</span>
+                    </div>
+                    <div style="padding: 1.25rem; font-size: 0.875rem; line-height: 1.6; color: var(--text-main); font-weight: 550; background: #fff;">
+                        Bắc Kạn, Cao Bằng, Hà Giang, Lạng Sơn, Tuyên Quang, Điện Biên, Lào Cai, Lai Châu, Phú Thọ, Sơn La, Yên Bái, Bắc Giang, Thái Nguyên, Vĩnh Phúc, Bắc Ninh, Hòa Bình, Hải Dương, Hà Nam, Hải Phòng, Hưng Yên, Nam Định, Ninh Bình, Quảng Ninh, Thái Bình, Hà Nội, Hà Tĩnh, Nghệ An, Thanh Hóa.
+                    </div>
+                </div>
+
+                <!-- Miền Trung -->
+                <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
+                    <div style="background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 0.85rem 1.25rem; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.95rem;">
+                        <span><i class="fas fa-umbrella-beach"></i> Miền Trung</span>
+                        <span style="background: rgba(255,255,255,0.2); padding: 0.1rem 0.6rem; border-radius: 6px; font-size: 0.8rem;">11 Tỉnh/Thành</span>
+                    </div>
+                    <div style="padding: 1.25rem; font-size: 0.875rem; line-height: 1.6; color: var(--text-main); font-weight: 550; background: #fff;">
+                        Quảng Bình, Quảng Trị, Thừa Thiên Huế, Đà Nẵng, Quảng Nam, Quảng Ngãi, Kon Tum, Gia Lai, Khánh Hòa, Phú Yên, Bình Định.
+                    </div>
+                </div>
+
+                <!-- Miền Nam -->
+                <div style="border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden;">
+                    <div style="background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; padding: 0.85rem 1.25rem; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 0.95rem;">
+                        <span><i class="fas fa-water"></i> Miền Nam</span>
+                        <span style="background: rgba(255,255,255,0.2); padding: 0.1rem 0.6rem; border-radius: 6px; font-size: 0.8rem;">24 Tỉnh/Thành</span>
+                    </div>
+                    <div style="padding: 1.25rem; font-size: 0.875rem; line-height: 1.6; color: var(--text-main); font-weight: 550; background: #fff;">
+                        Bình Thuận, Ninh Thuận, Đắk Lắk, Lâm Đồng, Bình Dương, Bình Phước, Bến Tre, Đắk Nông, Đồng Nai, Long An, Tiền Giang, Tây Ninh, Bà Rịa - Vũng Tàu, Hồ Chí Minh, Trà Vinh, Vĩnh Long, An Giang, Bạc Liêu, Cà Mau, Cần Thơ, Đồng Tháp, Hậu Giang, Kiên Giang, Sóc Trăng.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .legend-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+        border-color: rgba(37, 99, 235, 0.2) !important;
+    }
+</style>
 
 <div style="text-align: center; margin-top: 5rem; padding: 3.5rem 2.5rem; background: var(--accent-secondary); border-radius: var(--radius-lg); border: 1.5px dashed rgba(37,99,235,0.25); position: relative;">
     <div style="position: absolute; top: -16px; left: 50%; transform: translateX(-50%); background: var(--primary); color: white; padding: 0.35rem 1.25rem; border-radius: 50px; font-weight: 800; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;">Ưu đãi đặc biệt</div>
@@ -332,28 +474,22 @@
             });
             
             // Add active class to selected tab button & pane
-            if (tabId === 'hcm-hn') {
-                const btn = document.querySelector('.tab-btn[onclick*="hcm-hn"]');
+            if (tabId === 'co-ban' || tabId === 'hcm-hn') {
+                const btn = document.querySelector('.tab-btn[onclick*="co-ban"]');
                 if (btn) btn.classList.add('active');
-                const pane = document.getElementById('tab-hcm-hn');
+                const pane = document.getElementById('tab-co-ban');
                 if (pane) pane.classList.add('active');
-            } else if (tabId === 'others') {
-                const btn = document.querySelector('.tab-btn[onclick*="others"]');
+            } else if (tabId === 'vuot-can' || tabId === 'others') {
+                const btn = document.querySelector('.tab-btn[onclick*="vuot-can"]');
                 if (btn) btn.classList.add('active');
-                const pane = document.getElementById('tab-others');
+                const pane = document.getElementById('tab-vuot-can');
                 if (pane) pane.classList.add('active');
-            }
-
-            // Sync calculator selector with active tab
-            const regionSelect = document.getElementById('calc-region');
-            if (regionSelect && regionSelect.value !== tabId) {
-                regionSelect.value = tabId;
-                calculateFee();
             }
         }
 
         function calculateFee() {
-            const region = document.getElementById('calc-region').value;
+            const sender = document.getElementById('calc-sender-prov').value;
+            const receiver = document.getElementById('calc-receiver-prov').value;
             const weightInput = document.getElementById('calc-weight');
             let weight = parseFloat(weightInput.value);
             
@@ -361,27 +497,17 @@
                 weight = 0.1;
             }
 
-            // Pricing rules:
-            // hcm-hn: base 25,000 for <= 3kg. Each 0.5kg extra is +5,000
-            // others: base 29,000 for <= 3kg. Each 0.5kg extra is +5,000
-            let basePrice = region === 'hcm-hn' ? 25000 : 29000;
-            let overweightPrice = 0;
-
-            if (weight > 3.0) {
-                const extraWeight = weight - 3.0;
-                // Calculate number of 0.5kg segments, rounded up
-                const segments = Math.ceil(extraWeight / 0.5);
-                overweightPrice = segments * 5000;
-            }
-
-            const totalPrice = basePrice + overweightPrice;
+            const routeType = window.getRouteType(sender, receiver);
+            const feeObj = window.calculateViettelPostFee(weight, routeType);
 
             // Formatter helper
             const formatter = new Intl.NumberFormat('vi-VN');
 
-            document.getElementById('calc-result-price').innerText = formatter.format(totalPrice);
-            document.getElementById('calc-base-price').innerText = formatter.format(basePrice) + 'đ';
-            document.getElementById('calc-overweight-price').innerText = formatter.format(overweightPrice) + 'đ';
+            document.getElementById('calc-route-type').innerText = routeType;
+            document.getElementById('calc-result-weight').innerText = weight.toFixed(2) + ' kg';
+            document.getElementById('calc-result-price').innerText = formatter.format(feeObj.totalFee);
+            document.getElementById('calc-base-price').innerText = formatter.format(feeObj.baseFee) + 'đ';
+            document.getElementById('calc-overweight-price').innerText = formatter.format(feeObj.surcharge) + 'đ';
         }
 
         document.addEventListener('DOMContentLoaded', function() {
@@ -389,10 +515,10 @@
             switchTab(initialTab);
             calculateFee();
 
-            // Handle dropdown or hash navigation inside the page if any
+            // Handle dropdown or hash navigation inside the page
             window.addEventListener('hashchange', function() {
                 const hash = window.location.hash;
-                if (hash === '#hcm-hn' || hash === '#others') {
+                if (hash === '#co-ban' || hash === '#vuot-can') {
                     switchTab(hash.substring(1));
                 }
             });
