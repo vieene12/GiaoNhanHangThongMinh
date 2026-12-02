@@ -1,0 +1,52 @@
+@model IEnumerable<SDMS.Models.ThanhToan>
+@using SDMS.Models
+@using SDMS.Services
+@{
+    ViewData["Title"] = "Ca làm việc và COD của tôi";
+    var warehouses = ViewBag.Warehouses as IEnumerable<PhanCongKho> ?? Enumerable.Empty<PhanCongKho>();
+    var shifts = ViewBag.Shifts as IEnumerable<PhanCongCa> ?? Enumerable.Empty<PhanCongCa>();
+    var returns = ViewBag.Returns as IEnumerable<HanhTrinhDonHang> ?? Enumerable.Empty<HanhTrinhDonHang>();
+}
+<h1>Ca làm việc và COD của tôi</h1>
+<p>Mỗi đợt tối đa 20 đơn. Hoàn tất giao hàng, bàn giao đơn thất bại về kho và liên hệ Admin đóng đợt trước khi nhận đợt mới.</p>
+<div class="glass" style="padding:1.5rem;margin-bottom:1rem;">
+    <h2>Kho được phân công</h2>
+    @foreach (var assignment in warehouses) { <p>@assignment.KhoHang?.TenKho (@assignment.MaKhoHang)</p> }
+    @if (!warehouses.Any()) { <p>Chưa được phân công kho đang hiệu lực. Liên hệ Admin.</p> }
+    <a asp-controller="Warehouse" asp-action="Index">Nhập hàng và hoàn kho</a> |
+    <a asp-controller="Warehouse" asp-action="Inventory">Tồn kho</a> |
+    <a asp-controller="Warehouse" asp-action="Transfers">Nhập xuất liên kho</a> |
+    <a asp-action="MyDeliveries">Giao khách</a>
+</div>
+<div class="glass" style="padding:1.5rem;margin-bottom:1rem;overflow-x:auto;">
+    <h2>Ca và đợt giao</h2>
+    @foreach (var shift in shifts)
+    {
+        <h3>@shift.NgayLam.ToString("dd/MM/yyyy") — @shift.CaLamViec?.TenCa</h3>
+        <p>@shift.CaLamViec?.GioBatDau.ToString("HH:mm")–@shift.CaLamViec?.GioKetThuc.ToString("HH:mm") · @shift.TrangThai</p>
+        @foreach (var batch in shift.DotGiaoHangs.OrderBy(d => d.SoThuTu))
+        {
+            <p>Đợt @batch.SoThuTu (@batch.MaDotGiaoHang): @batch.HanhTrinhDonHangs.Count/20 đơn · @batch.TrangThai</p>
+        }
+    }
+    @if (!shifts.Any()) { <p>Chưa có lịch phân công ca.</p> }
+</div>
+<div class="glass" style="padding:1.5rem;margin-bottom:1rem;">
+    <h2>Đơn thất bại cần hoàn kho</h2>
+    @foreach (var journey in returns) { <p>@journey.MaDonHang · @journey.LyDoThatBai · @journey.TrangThaiXuLyThatBai</p> }
+    @if (!returns.Any()) { <p>Không có đơn chờ hoàn kho.</p> }
+</div>
+<div class="glass" style="padding:1.5rem;overflow-x:auto;">
+    <h2>COD của tôi</h2>
+    <p>Đang giữ: <strong>@Model.Where(t => t.TrangThaiThanhToan == CodPaymentState.Collected).Sum(t => t.SoTienThanhToan).ToString("N0") đ</strong>. Bàn giao tiền cho Admin để xác nhận đã nộp; COD được theo dõi riêng với phí vận chuyển.</p>
+    <table class="premium-table">
+        <thead><tr><th>Đơn</th><th>COD</th><th>Trạng thái</th><th>Ngày nộp</th><th>Ngày đối soát</th></tr></thead>
+        <tbody>
+        @foreach (var payment in Model)
+        {
+            <tr><td>@payment.MaDonHang</td><td>@payment.SoTienThanhToan.ToString("N0") đ</td><td>@payment.TrangThaiThanhToan</td><td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td><td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td></tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="5">Chưa có COD đã thu.</td></tr> }
+        </tbody>
+    </table>
+</div>

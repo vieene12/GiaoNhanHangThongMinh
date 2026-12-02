@@ -1,0 +1,18 @@
+@model IEnumerable<SDMS.Models.PhanCongKho>
+@{
+    ViewData["Title"] = "Phân công kho";
+    var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
+    var staff = ViewBag.WarehouseShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+}
+<h2>Phân công Shipper tại kho</h2>
+<p>Shipper tại kho chỉ được nhập, xuất và quản lý hàng tại các kho được phân công còn hiệu lực.</p>
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+<form asp-action="AssignWarehouse" method="post" class="glass" style="padding:1.5rem;display:flex;gap:1rem;margin-bottom:1.5rem;">
+    <select name="maNhanVien" required><option value="">-- Chọn Shipper tại kho --</option>@foreach (var employee in staff) { <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option> }</select>
+    <select name="maKhoHang" required><option value="">-- Chọn kho --</option>@foreach (var warehouse in warehouses) { <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option> }</select>
+    <button type="submit" class="btn-premium">Phân công</button>
+</form>
+<div class="glass" style="padding:1.5rem;"><table class="premium-table"><thead><tr><th>Nhân viên</th><th>Kho</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead><tbody>
+@foreach (var item in Model) { <tr><td>@item.NhanVien?.HoTen</td><td>@item.KhoHang?.TenKho</td><td>@item.NgayBatDau.ToString("dd/MM/yyyy HH:mm")</td><td>@item.NgayKetThuc?.ToString("dd/MM/yyyy HH:mm")</td><td>@item.TrangThai</td></tr> }
+</tbody></table></div>

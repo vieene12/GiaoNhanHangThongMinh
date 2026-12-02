@@ -4,19 +4,33 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;
+using SDMS.Services;
+using System.Data;
+using System.Security.Claims;
 
 namespace SDMS.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = RoleNames.Admin)]
+[AutoValidateAntiforgeryToken]
 public class AdminController : Controller
 {
+    private static readonly HashSet<string> AllowedStaffRoles = new(StringComparer.Ordinal)
+    {
+        RoleNames.Admin, RoleNames.WarehouseShipper, RoleNames.InterWarehouseShipper
+    };
+
     private readonly ApplicationDbContext _context;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly DeliveryShiftService _deliveryShiftService;
 
-    public AdminController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+    public AdminController(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        DeliveryShiftService deliveryShiftService)
     {
         _context = context;
         _userManager = userManager;
+        _deliveryShiftService = deliveryShiftService;
     }
 
     public async Task<IActionResult> Index()
@@ -24,8 +38,10 @@ public class AdminController : Controller
         // High-level reports
         var stats = new
         {
-            TotalRevenue = await _context.ThanhToans.SumAsync(t => t.SoTienThanhToan),
-            ActiveShippers = await _context.NhanViens.CountAsync(n => n.ChucVu == "Shipper" && n.TrangThaiLamViec == "Đang làm việc"),
+            TotalRevenue = await _context.DonHangs
+                .Where(d => d.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong)
+                .SumAsync(d => d.PhiGiaoHang),
+            ActiveShippers = await _context.NhanViens.CountAsync(n => n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc"),
             SuccessRate = await GetDeliverySuccessRate(),
             PendingBacklog = await _context.DonHangs.CountAsync(d => d.TrangThaiDonHang == "Đã nhập kho" || d.TrangThaiDonHang == "Mới tạo")
         };
@@ -58,13 +74,20 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> CreateStaff(string hoTen, string soDienThoai, string email, string chucVu, string password)
     {
-        if (string.IsNullOrWhiteSpace(soDienThoai))
+        if (string.IsNullOrWhiteSpace(hoTen) || string.IsNullOrWhiteSpace(soDienThoai) || string.IsNullOrWhiteSpace(password))
         {
-            TempData["Error"] = "Số điện thoại nhân viên không được để trống.";
+            TempData["Error"] = "Họ tên, số điện thoại và mật khẩu không được để trống.";
+            return RedirectToAction(nameof(Staff));
+        }
+
+        if (!AllowedStaffRoles.Contains(chucVu))
+        {
+            TempData["Error"] = "Vai trò nhân viên không hợp lệ.";
             return RedirectToAction(nameof(Staff));
         }
 
         // Validate that this phone number is unique
+        soDienThoai = soDienThoai.Trim();
         var phoneExists = await _context.NhanViens.AnyAsync(n => n.SoDienThoai == soDienThoai) || 
                             await _context.KhachHangs.AnyAsync(k => k.SoDienThoai == soDienThoai);
         if (phoneExists)
@@ -73,39 +96,53 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Staff));
         }
 
-        var dummyEmail = string.IsNullOrWhiteSpace(email) ? $"{soDienThoai}@sdms.com" : email;
-        var user = new ApplicationUser 
-        { 
-            UserName = soDienThoai, 
-            PhoneNumber = soDienThoai,
-            Email = dummyEmail, 
-            FullName = hoTen 
-        };
-        var result = await _userManager.CreateAsync(user, password);
-
-        if (result.Succeeded)
+        var dummyEmail = string.IsNullOrWhiteSpace(email) ? $"{soDienThoai}@sdms.com" : email.Trim();
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            await _userManager.AddToRoleAsync(user, chucVu);
-            
-            var nhanVien = new NhanVien
+            var user = new ApplicationUser
             {
-                MaNhanVien = "NV" + DateTime.Now.Ticks.ToString().Substring(12),
-                HoTen = hoTen,
+                UserName = soDienThoai,
+                PhoneNumber = soDienThoai,
+                Email = dummyEmail,
+                FullName = hoTen.Trim()
+            };
+            var result = await _userManager.CreateAsync(user, password);
+            if (!result.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Staff));
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(user, chucVu);
+            if (!roleResult.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Staff));
+            }
+
+            _context.NhanViens.Add(new NhanVien
+            {
+                MaNhanVien = "NV" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
+                HoTen = hoTen.Trim(),
                 ChucVu = chucVu,
                 SoDienThoai = soDienThoai,
                 Email = dummyEmail,
-                MatKhau = password,
                 UserId = user.Id,
                 TrangThaiLamViec = "Đang làm việc",
-                NgaySinh = DateTime.Now.AddYears(-25) // Default
-            };
-            _context.NhanViens.Add(nhanVien);
+                NgaySinh = DateTime.Today.AddYears(-25)
+            });
+            await AddAdminAuditAsync("Tạo tài khoản nhân viên", $"Nhân viên: {soDienThoai}; Vai trò: {chucVu}");
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             TempData["Success"] = $"Thêm nhân viên mới thành công! Số điện thoại đăng nhập: {soDienThoai}";
         }
-        else
+        catch (DbUpdateException)
         {
-            TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể tạo nhân viên vì tài khoản hoặc số điện thoại đã tồn tại.";
         }
 
         return RedirectToAction(nameof(Staff));
@@ -114,12 +151,51 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> ToggleStaffStatus(string id)
     {
-        var staff = await _context.NhanViens.FindAsync(id);
-        if (staff != null)
+        var staff = await _context.NhanViens
+            .Include(n => n.User)
+            .FirstOrDefaultAsync(n => n.MaNhanVien == id);
+        if (staff == null)
         {
-            staff.TrangThaiLamViec = staff.TrangThaiLamViec == "Đang làm việc" ? "Đã khóa / Nghỉ việc" : "Đang làm việc";
-            await _context.SaveChangesAsync();
+            TempData["Error"] = "Không tìm thấy nhân viên.";
+            return RedirectToAction(nameof(Staff));
         }
+
+        if (staff.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+        {
+            TempData["Error"] = "Bạn không thể tự khóa tài khoản đang đăng nhập.";
+            return RedirectToAction(nameof(Staff));
+        }
+
+        if (staff.User == null)
+        {
+            TempData["Error"] = "Nhân viên chưa có tài khoản đăng nhập.";
+            return RedirectToAction(nameof(Staff));
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var isActive = staff.TrangThaiLamViec == "Đang làm việc";
+        var lockoutEnabledResult = await _userManager.SetLockoutEnabledAsync(staff.User, true);
+        var lockoutEndResult = lockoutEnabledResult.Succeeded
+            ? await _userManager.SetLockoutEndDateAsync(
+                staff.User,
+                isActive ? DateTimeOffset.UtcNow.AddYears(100) : null)
+            : lockoutEnabledResult;
+
+        if (!lockoutEnabledResult.Succeeded || !lockoutEndResult.Succeeded)
+        {
+            await transaction.RollbackAsync();
+            var errors = lockoutEnabledResult.Errors.Concat(lockoutEndResult.Errors);
+            TempData["Error"] = string.Join(", ", errors.Select(e => e.Description));
+            return RedirectToAction(nameof(Staff));
+        }
+
+        staff.TrangThaiLamViec = isActive ? "Đã khóa / Nghỉ việc" : "Đang làm việc";
+        await AddAdminAuditAsync(
+            isActive ? "Khóa tài khoản nhân viên" : "Mở khóa tài khoản nhân viên",
+            $"Nhân viên: {staff.MaNhanVien}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = isActive ? "Đã khóa tài khoản nhân viên." : "Đã mở khóa tài khoản nhân viên.";
         return RedirectToAction(nameof(Staff));
     }
 
@@ -128,6 +204,513 @@ public class AdminController : Controller
     {
         var warehouses = await _context.KhoHangs.ToListAsync();
         return View(warehouses);
+    }
+
+    public async Task<IActionResult> WarehouseAssignments()
+    {
+        ViewBag.Warehouses = await _context.KhoHangs.OrderBy(k => k.TenKho).ToListAsync();
+        ViewBag.WarehouseShippers = await _context.NhanViens
+            .Where(n => n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc")
+            .OrderBy(n => n.HoTen)
+            .ToListAsync();
+
+        var assignments = await _context.PhanCongKhos
+            .Include(p => p.NhanVien)
+            .Include(p => p.KhoHang)
+            .OrderByDescending(p => p.NgayBatDau)
+            .ToListAsync();
+        return View(assignments);
+    }
+
+    public async Task<IActionResult> WarehouseTransfers()
+    {
+        ViewBag.Inventory = await _context.TonKhos
+            .Include(t => t.DonHang)
+            .Include(t => t.KhoHang)
+            .Where(t => t.TrangThai == "Trong kho"
+                && t.DonHang != null
+                && t.DonHang.TrangThaiDonHang == OrderStateMachine.DaNhapKho)
+            .OrderBy(t => t.MaDonHang)
+            .ToListAsync();
+        ViewBag.Warehouses = await _context.KhoHangs
+            .Where(k => k.TrangThai == "Hoạt động")
+            .OrderBy(k => k.TenKho)
+            .ToListAsync();
+        ViewBag.InterWarehouseShippers = await _context.NhanViens
+            .Where(n => n.ChucVu == RoleNames.InterWarehouseShipper && n.TrangThaiLamViec == "Đang làm việc")
+            .OrderBy(n => n.HoTen)
+            .ToListAsync();
+
+        var transfers = await _context.LenhChuyenKhos
+            .Include(l => l.DonHang)
+            .Include(l => l.KhoNguon)
+            .Include(l => l.KhoDich)
+            .Include(l => l.ShipperLienKho)
+            .Include(l => l.SaiLechBanGiao)
+            .OrderByDescending(l => l.ThoiGianTao)
+            .ToListAsync();
+        return View(transfers);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateWarehouseTransfer(
+        string maDonHang,
+        string maKhoDich,
+        string maShipperLienKho,
+        string? ghiChu)
+    {
+        if (string.IsNullOrWhiteSpace(maDonHang)
+            || string.IsNullOrWhiteSpace(maKhoDich)
+            || string.IsNullOrWhiteSpace(maShipperLienKho)
+            || ghiChu?.Length > 255)
+        {
+            TempData["Error"] = "Thông tin lệnh chuyển kho không hợp lệ.";
+            return RedirectToAction(nameof(WarehouseTransfers));
+        }
+
+        maDonHang = maDonHang.Trim();
+        maKhoDich = maKhoDich.Trim();
+        maShipperLienKho = maShipperLienKho.Trim();
+
+        var adminId = await _context.NhanViens
+            .Where(n => n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+            .Select(n => n.MaNhanVien)
+            .FirstOrDefaultAsync();
+        if (adminId == null) return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var stock = await _context.TonKhos
+            .Include(t => t.DonHang)
+            .FirstOrDefaultAsync(t => t.MaDonHang == maDonHang && t.TrangThai == "Trong kho");
+        var destinationExists = await _context.KhoHangs.AnyAsync(k =>
+            k.MaKhoHang == maKhoDich && k.TrangThai == "Hoạt động");
+        var shipperExists = await _context.NhanViens.AnyAsync(n =>
+            n.MaNhanVien == maShipperLienKho
+            && n.ChucVu == RoleNames.InterWarehouseShipper
+            && n.TrangThaiLamViec == "Đang làm việc");
+        var activeTransferExists = await _context.LenhChuyenKhos.AnyAsync(l =>
+            l.MaDonHang == maDonHang && WarehouseTransferState.ActiveStates.Contains(l.TrangThai));
+        var activeDeliveryExists = await _context.HanhTrinhDonHangs.AnyAsync(h =>
+            h.MaDonHang == maDonHang
+            && DeliveryJourneyState.ActiveStates.Contains(h.TrangThai));
+        var previousTransfer = await _context.LenhChuyenKhos
+            .Where(l => l.MaDonHang == maDonHang)
+            .OrderByDescending(l => l.SoThuTuChang)
+            .FirstOrDefaultAsync();
+
+        if (stock == null
+            || stock.DonHang?.TrangThaiDonHang != OrderStateMachine.DaNhapKho
+            || !destinationExists
+            || !shipperExists
+            || stock.MaKhoHang == maKhoDich
+            || activeTransferExists
+            || activeDeliveryExists
+            || (previousTransfer != null
+                && (previousTransfer.TrangThai != WarehouseTransferState.Completed
+                    || previousTransfer.MaKhoDich != stock.MaKhoHang)))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể tạo lệnh: kiểm tra tồn kho, kho đích, Shipper liên kho và lệnh đang hoạt động.";
+            return RedirectToAction(nameof(WarehouseTransfers));
+        }
+
+        var transfer = new LenhChuyenKho
+        {
+            MaLenhChuyen = "LCK" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+            MaDonHang = maDonHang,
+            MaKhoNguon = stock.MaKhoHang,
+            MaKhoDich = maKhoDich,
+            MaShipperLienKho = maShipperLienKho,
+            MaNguoiTao = adminId,
+            SoThuTuChang = (previousTransfer?.SoThuTuChang ?? 0) + 1,
+            MaLenhTruoc = previousTransfer?.MaLenhChuyen,
+            ThoiGianTao = DateTime.Now,
+            TrangThai = WarehouseTransferState.WaitingForSourceExport,
+            GhiChu = ghiChu?.Trim()
+        };
+        OrderStateMachine.EnsureTransition(stock.DonHang!.TrangThaiDonHang, OrderStateMachine.ChoChuyenKho);
+        stock.DonHang.TrangThaiDonHang = OrderStateMachine.ChoChuyenKho;
+        _context.LenhChuyenKhos.Add(transfer);
+        await AddAdminAuditAsync(
+            "Tạo lệnh chuyển kho",
+            $"Lệnh: {transfer.MaLenhChuyen}; Đơn: {maDonHang}; {stock.MaKhoHang} -> {maKhoDich}");
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = "Tạo và phân công lệnh chuyển kho thành công.";
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Đơn hàng vừa được tạo lệnh chuyển bởi thao tác khác.";
+        }
+
+        return RedirectToAction(nameof(WarehouseTransfers));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ResolveTransferDiscrepancy(string maLenhChuyen, string huongXuLy)
+    {
+        if (string.IsNullOrWhiteSpace(maLenhChuyen)
+            || string.IsNullOrWhiteSpace(huongXuLy)
+            || huongXuLy.Trim().Length > 255)
+        {
+            TempData["Error"] = "Hướng xử lý sai lệch không hợp lệ.";
+            return RedirectToAction(nameof(WarehouseTransfers));
+        }
+
+        var adminId = await _context.NhanViens
+            .Where(n => n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+            .Select(n => n.MaNhanVien)
+            .FirstOrDefaultAsync();
+        if (adminId == null) return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var transfer = await _context.LenhChuyenKhos
+            .Include(l => l.SaiLechBanGiao)
+            .Include(l => l.DonHang)
+            .FirstOrDefaultAsync(l => l.MaLenhChuyen == maLenhChuyen
+                && l.TrangThai == WarehouseTransferState.AwaitingDiscrepancyResolution);
+        if (transfer?.SaiLechBanGiao == null)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không tìm thấy sai lệch đang chờ xử lý.";
+            return RedirectToAction(nameof(WarehouseTransfers));
+        }
+
+        transfer.SaiLechBanGiao.HuongXuLy = huongXuLy.Trim();
+        transfer.SaiLechBanGiao.TrangThai = "Đã xử lý";
+        transfer.SaiLechBanGiao.MaNguoiXuLy = adminId;
+        transfer.SaiLechBanGiao.ThoiGianXuLy = DateTime.Now;
+        if (transfer.SaiLechBanGiao.SoKienThucNhan == 0)
+        {
+            if (transfer.DonHang == null
+                || !OrderStateMachine.CanTransition(
+                    transfer.DonHang.TrangThaiDonHang,
+                    OrderStateMachine.SuCoChuyenKho))
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Trạng thái đơn không cho phép kết thúc sự cố chuyển kho.";
+                return RedirectToAction(nameof(WarehouseTransfers));
+            }
+            transfer.DonHang.TrangThaiDonHang = OrderStateMachine.SuCoChuyenKho;
+            transfer.TrangThai = WarehouseTransferState.CompletedWithLoss;
+        }
+        else
+        {
+            transfer.TrangThai = WarehouseTransferState.WaitingForDestinationReceipt;
+        }
+        await AddAdminAuditAsync("Xử lý sai lệch liên kho", $"Lệnh: {maLenhChuyen}");
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = "Đã xử lý sai lệch; kho đích có thể nhập hàng.";
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Sai lệch vừa được xử lý bởi thao tác khác.";
+        }
+        return RedirectToAction(nameof(WarehouseTransfers));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AssignWarehouse(string maNhanVien, string maKhoHang)
+    {
+        var employee = await _context.NhanViens.FirstOrDefaultAsync(n =>
+            n.MaNhanVien == maNhanVien && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc");
+        var warehouseExists = await _context.KhoHangs.AnyAsync(k => k.MaKhoHang == maKhoHang);
+        if (employee == null || !warehouseExists)
+        {
+            TempData["Error"] = "Nhân viên hoặc kho không hợp lệ.";
+            return RedirectToAction(nameof(WarehouseAssignments));
+        }
+
+        var now = DateTime.Now;
+        var exists = await _context.PhanCongKhos.AnyAsync(p =>
+            p.MaNhanVien == maNhanVien && p.MaKhoHang == maKhoHang
+            && p.TrangThai == "Hoạt động"
+            && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
+        if (exists)
+        {
+            TempData["Error"] = "Nhân viên đã được phân công tại kho này.";
+            return RedirectToAction(nameof(WarehouseAssignments));
+        }
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        _context.PhanCongKhos.Add(new PhanCongKho
+        {
+            MaPhanCongKho = "PCK" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+            MaNhanVien = maNhanVien,
+            MaKhoHang = maKhoHang,
+            NgayBatDau = now,
+            TrangThai = "Hoạt động"
+        });
+        await AddAdminAuditAsync("Phân công kho", $"Nhân viên: {maNhanVien}; Kho: {maKhoHang}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = "Phân công kho thành công.";
+        return RedirectToAction(nameof(WarehouseAssignments));
+    }
+
+    public async Task<IActionResult> DeliveryAssignments()
+    {
+        ViewBag.Routes = await _context.TuyenGiaos.OrderBy(t => t.TenTuyen).ToListAsync();
+        ViewBag.MissingRouteJourneys = await _context.HanhTrinhDonHangs
+            .Where(h => h.MaTuyen == null && (h.TrangThai == DeliveryJourneyState.WaitingForPickup
+                || h.TrangThai == DeliveryJourneyState.LegacyWaitingForPickup))
+            .ToListAsync();
+        var orders = await _context.DonHangs
+            .Include(d => d.TonKhos.Where(t => t.TrangThai == "Trong kho"))
+                .ThenInclude(t => t.KhoHang)
+            .Where(d => d.TrangThaiDonHang == OrderStateMachine.DaNhapKho)
+            .OrderBy(d => d.ThoiGianTao)
+            .ToListAsync();
+        ViewBag.Shippers = await _context.NhanViens
+            .Where(n => n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc")
+            .OrderBy(n => n.HoTen)
+            .ToListAsync();
+        ViewBag.OpenBatches = await _context.DotGiaoHangs
+            .Include(d => d.PhanCongCa)
+                .ThenInclude(p => p!.NhanVien)
+            .Include(d => d.HanhTrinhDonHangs)
+            .Where(d => DeliveryBatchState.ActiveStates.Contains(d.TrangThai))
+            .OrderBy(d => d.ThoiGianMo)
+            .ToListAsync();
+        return View(orders);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AssignDelivery(string maDonHang, string maNhanVien, string maTuyen)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var order = await _context.DonHangs.FirstOrDefaultAsync(d => d.MaDonHang == maDonHang);
+        var shipper = await _context.NhanViens.FirstOrDefaultAsync(n =>
+            n.MaNhanVien == maNhanVien && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc");
+        var stock = await _context.TonKhos.FirstOrDefaultAsync(t =>
+            t.MaDonHang == maDonHang && t.TrangThai == "Trong kho");
+        var now = DateTime.Now;
+        var validRoute = await _context.PhanCongTuyens.AnyAsync(p =>
+            p.MaNhanVien == maNhanVien && p.MaTuyen == maTuyen
+            && p.NgayBatDau <= now && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
+        var shipperAssignedToWarehouse = stock != null && shipper != null
+            && await _context.PhanCongKhos.AnyAsync(p =>
+                p.MaNhanVien == shipper.MaNhanVien
+                && p.MaKhoHang == stock.MaKhoHang
+                && p.TrangThai == "Hoạt động"
+                && p.NgayBatDau <= now
+                && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
+        var alreadyAssigned = await _context.HanhTrinhDonHangs.AnyAsync(h => h.MaDonHang == maDonHang
+            && DeliveryJourneyState.ActiveStates.Contains(h.TrangThai));
+        var transferInProgress = await _context.LenhChuyenKhos.AnyAsync(l =>
+            l.MaDonHang == maDonHang && WarehouseTransferState.ActiveStates.Contains(l.TrangThai));
+        var shiftAssignment = shipper == null
+            ? null
+            : await _deliveryShiftService.FindActiveAssignmentAsync(shipper.MaNhanVien, now);
+        var unfinishedPreviousShift = shiftAssignment != null && await _context.DotGiaoHangs.AnyAsync(d =>
+            d.PhanCongCa!.MaNhanVien == maNhanVien
+            && d.MaPhanCongCa != shiftAssignment.MaPhanCongCa
+            && d.TrangThai != DeliveryBatchState.Completed);
+
+        if (order == null || shipper == null || stock == null || !shipperAssignedToWarehouse || alreadyAssigned
+            || transferInProgress || shiftAssignment == null || !validRoute || unfinishedPreviousShift
+            || !OrderStateMachine.CanTransition(order.TrangThaiDonHang, OrderStateMachine.DaPhanCong))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể phân công: kiểm tra trạng thái đơn, kho, tuyến được phân công và ca đang hiệu lực của Shipper.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+
+        var batch = await _context.DotGiaoHangs
+            .Include(d => d.HanhTrinhDonHangs)
+            .FirstOrDefaultAsync(d => d.MaPhanCongCa == shiftAssignment.MaPhanCongCa
+                && DeliveryBatchState.ActiveStates.Contains(d.TrangThai));
+        if (batch != null && batch.TrangThai != DeliveryBatchState.Open)
+        {
+            TempData["Error"] = "Đợt đã bắt đầu giao, không được phân công thêm đơn.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+        if (batch == null)
+        {
+            var previousBatch = await _context.DotGiaoHangs
+                .Where(d => d.MaPhanCongCa == shiftAssignment.MaPhanCongCa)
+                .OrderByDescending(d => d.SoThuTu)
+                .FirstOrDefaultAsync();
+            if (previousBatch != null && previousBatch.TrangThai != DeliveryBatchState.Completed)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Đợt giao trước chưa hoàn thành nên chưa thể mở đợt mới.";
+                return RedirectToAction(nameof(DeliveryAssignments));
+            }
+
+            batch = new DotGiaoHang
+            {
+                MaDotGiaoHang = "DGH" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+                MaPhanCongCa = shiftAssignment.MaPhanCongCa,
+                SoThuTu = (previousBatch?.SoThuTu ?? 0) + 1,
+                TrangThai = DeliveryBatchState.Open,
+                ThoiGianMo = now
+            };
+            _context.DotGiaoHangs.Add(batch);
+        }
+
+        if (batch.HanhTrinhDonHangs.Any(h => h.MaDonHang == maDonHang))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Đơn đã thuộc đợt hiện tại. Hãy hoàn tất và đóng đợt trước khi phân công giao lại.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+
+        if (!DeliveryBatchState.CanAcceptOrder(batch.HanhTrinhDonHangs.Count, batch.TrangThai))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = $"Đợt giao đã đủ {DeliveryBatchState.MaximumOrders} đơn. Hãy hoàn thành và đóng đợt trước khi mở đợt mới.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+
+        OrderStateMachine.EnsureTransition(order.TrangThaiDonHang, OrderStateMachine.DaPhanCong);
+        order.TrangThaiDonHang = OrderStateMachine.DaPhanCong;
+        _context.HanhTrinhDonHangs.Add(new HanhTrinhDonHang
+        {
+            MaHanhTrinh = "HT" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
+            MaDonHang = maDonHang,
+            MaNhanVien = maNhanVien,
+            MaDotGiaoHang = batch.MaDotGiaoHang,
+            MaTuyen = maTuyen,
+            ThoiGianTiepNhan = DateTime.Now,
+            TrangThai = DeliveryJourneyState.WaitingForPickup
+        });
+        await AddAdminAuditAsync("Phân công giao hàng", $"Đơn: {maDonHang}; Shipper: {maNhanVien}; Đợt: {batch.MaDotGiaoHang}");
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = "Phân công giao hàng thành công.";
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Đơn hàng vừa được phân công bởi một thao tác khác.";
+        }
+        return RedirectToAction(nameof(DeliveryAssignments));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AssignDeliveryRoute(string maNhanVien, string maTuyen)
+    {
+        var exists = await _context.TuyenGiaos.AnyAsync(t => t.MaTuyen == maTuyen);
+        var employeeExists = await _context.NhanViens.AnyAsync(n => n.MaNhanVien == maNhanVien
+            && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc");
+        if (!exists || !employeeExists)
+        {
+            TempData["Error"] = "Tuyến hoặc WarehouseShipper không hợp lệ.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+        var now = DateTime.Now;
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        if (!await _context.PhanCongTuyens.AnyAsync(p => p.MaNhanVien == maNhanVien && p.MaTuyen == maTuyen
+            && p.NgayBatDau <= now && (p.NgayKetThuc == null || p.NgayKetThuc >= now)))
+        {
+            _context.PhanCongTuyens.Add(new PhanCongTuyen
+            {
+                MaPhanCongTuyen = "PCT" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+                MaNhanVien = maNhanVien, MaTuyen = maTuyen, NgayBatDau = now
+            });
+            await AddAdminAuditAsync("Phân công tuyến giao", $"Shipper: {maNhanVien}; Tuyến: {maTuyen}");
+            await _context.SaveChangesAsync();
+        }
+        await transaction.CommitAsync();
+        TempData["Success"] = "Đã phân công tuyến giao.";
+        return RedirectToAction(nameof(DeliveryAssignments));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> SetLegacyJourneyRoute(string maHanhTrinh, string maTuyen)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var journey = await _context.HanhTrinhDonHangs.FirstOrDefaultAsync(h => h.MaHanhTrinh == maHanhTrinh
+            && h.MaTuyen == null && (h.TrangThai == DeliveryJourneyState.WaitingForPickup
+                || h.TrangThai == DeliveryJourneyState.LegacyWaitingForPickup));
+        var now = DateTime.Now;
+        if (journey == null || !await _context.PhanCongTuyens.AnyAsync(p =>
+            p.MaNhanVien == journey.MaNhanVien && p.MaTuyen == maTuyen
+            && p.NgayBatDau <= now && (p.NgayKetThuc == null || p.NgayKetThuc >= now)))
+        {
+            TempData["Error"] = "Hành trình hoặc tuyến được phân công không hợp lệ.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+        journey.MaTuyen = maTuyen;
+        await AddAdminAuditAsync("Bổ sung tuyến hành trình cũ", $"Hành trình: {maHanhTrinh}; Tuyến: {maTuyen}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = "Đã bổ sung tuyến cho hành trình chờ nhận hàng.";
+        return RedirectToAction(nameof(DeliveryAssignments));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CloseDeliveryBatch(string maDotGiaoHang)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var batch = await _context.DotGiaoHangs
+            .Include(d => d.HanhTrinhDonHangs)
+                .ThenInclude(h => h.DonHang)
+                    .ThenInclude(o => o!.TonKhos)
+            .FirstOrDefaultAsync(d => d.MaDotGiaoHang == maDotGiaoHang
+                && d.TrangThai == DeliveryBatchState.Delivering);
+        if (batch == null || batch.HanhTrinhDonHangs.Count == 0)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không tìm thấy đợt đang giao có đơn hàng để đóng.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+
+        var journeyIds = batch.HanhTrinhDonHangs.Select(h => h.MaHanhTrinh).ToList();
+        var exportedJourneyIds = (await _context.XuatKhos
+            .Where(x => x.MaHanhTrinh != null && journeyIds.Contains(x.MaHanhTrinh))
+            .Select(x => x.MaHanhTrinh!)
+            .ToListAsync())
+            .ToHashSet(StringComparer.Ordinal);
+        var isConsistent = batch.HanhTrinhDonHangs.All(h =>
+            exportedJourneyIds.Contains(h.MaHanhTrinh)
+            && DeliveryBatchState.IsJourneyReadyToClose(h));
+        if (!isConsistent)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Chưa thể đóng đợt: hành trình, trạng thái đơn và tồn kho chưa đồng bộ hoặc đơn thất bại chưa hoàn kho.";
+            return RedirectToAction(nameof(DeliveryAssignments));
+        }
+
+        batch.TrangThai = DeliveryBatchState.Completed;
+        batch.ThoiGianDong = DateTime.Now;
+        await AddAdminAuditAsync("Đóng đợt giao hàng", $"Đợt: {batch.MaDotGiaoHang}; Số đơn: {batch.HanhTrinhDonHangs.Count}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = "Đã đóng đợt giao hàng.";
+        return RedirectToAction(nameof(DeliveryAssignments));
+    }
+
+    private async Task AddAdminAuditAsync(string action, string affectedData)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var employeeId = await _context.NhanViens
+            .Where(n => n.UserId == userId)
+            .Select(n => n.MaNhanVien)
+            .FirstOrDefaultAsync();
+        if (employeeId == null) throw new InvalidOperationException("Admin chưa có hồ sơ nhân viên.");
+
+        _context.NhatKyHeThongs.Add(new NhatKyHeThong
+        {
+            MaNhatKy = "LOG" + Guid.NewGuid().ToString("N")[..17].ToUpperInvariant(),
+            MaNhanVien = employeeId,
+            HanhDong = action,
+            DuLieuTacDong = affectedData,
+            ThoiGian = DateTime.Now
+        });
     }
 
     [HttpPost]
@@ -234,7 +817,18 @@ public class AdminController : Controller
     // --- Work Shifts Management ---
     public async Task<IActionResult> Shifts()
     {
-        var shifts = await _context.CaLamViecs.ToListAsync();
+        var shifts = await _context.CaLamViecs.OrderBy(c => c.GioBatDau).ToListAsync();
+        ViewBag.WarehouseShippers = await _context.NhanViens
+            .Where(n => n.ChucVu == RoleNames.WarehouseShipper
+                && n.TrangThaiLamViec == "Đang làm việc")
+            .OrderBy(n => n.HoTen)
+            .ToListAsync();
+        ViewBag.ShiftAssignments = await _context.PhanCongCas
+            .Include(p => p.CaLamViec)
+            .Include(p => p.NhanVien)
+            .OrderByDescending(p => p.NgayLam)
+            .ThenBy(p => p.CaLamViec!.GioBatDau)
+            .ToListAsync();
         return View(shifts);
     }
 
@@ -260,6 +854,12 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Shifts));
         }
 
+        if (parsedStart.TimeOfDay == parsedEnd.TimeOfDay)
+        {
+            TempData["Error"] = "Giờ bắt đầu và kết thúc ca không được trùng nhau.";
+            return RedirectToAction(nameof(Shifts));
+        }
+
         var shift = new CaLamViec
         {
             MaCa = maCa.Trim(),
@@ -270,6 +870,55 @@ public class AdminController : Controller
         _context.CaLamViecs.Add(shift);
         await _context.SaveChangesAsync();
         TempData["Success"] = "Thêm ca làm việc mới thành công!";
+        return RedirectToAction(nameof(Shifts));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AssignShift(string maCa, string maNhanVien, DateTime ngayLam)
+    {
+        var workDate = ngayLam.Date;
+        var shift = await _context.CaLamViecs.FirstOrDefaultAsync(c => c.MaCa == maCa);
+        var shipper = await _context.NhanViens.FirstOrDefaultAsync(n =>
+            n.MaNhanVien == maNhanVien
+            && n.ChucVu == RoleNames.WarehouseShipper
+            && n.TrangThaiLamViec == "Đang làm việc");
+        if (shift == null || shipper == null || workDate == default)
+        {
+            TempData["Error"] = "Ca làm việc hoặc WarehouseShipper không hợp lệ.";
+            return RedirectToAction(nameof(Shifts));
+        }
+
+        var nearbyAssignments = await _context.PhanCongCas
+            .Include(p => p.CaLamViec)
+            .Where(p => p.MaNhanVien == maNhanVien
+                && p.NgayLam >= workDate.AddDays(-1)
+                && p.NgayLam <= workDate.AddDays(1))
+            .ToListAsync();
+        if (nearbyAssignments.Any(p => p.CaLamViec != null
+            && DeliveryShiftService.Overlaps(shift, workDate, p.CaLamViec, p.NgayLam)))
+        {
+            TempData["Error"] = "WarehouseShipper đã có ca làm việc trùng thời gian.";
+            return RedirectToAction(nameof(Shifts));
+        }
+
+        _context.PhanCongCas.Add(new PhanCongCa
+        {
+            MaPhanCongCa = "PCC" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+            MaCa = shift.MaCa,
+            MaNhanVien = shipper.MaNhanVien,
+            NgayLam = workDate,
+            TrangThai = ShiftAssignmentState.Scheduled
+        });
+        await AddAdminAuditAsync("Phân công ca", $"Shipper: {shipper.MaNhanVien}; Ca: {shift.MaCa}; Ngày: {workDate:yyyy-MM-dd}");
+        try
+        {
+            await _context.SaveChangesAsync();
+            TempData["Success"] = "Phân công ca thành công.";
+        }
+        catch (DbUpdateException)
+        {
+            TempData["Error"] = "Phân công ca đã tồn tại hoặc vừa được tạo bởi thao tác khác.";
+        }
         return RedirectToAction(nameof(Shifts));
     }
 
@@ -311,8 +960,8 @@ public class AdminController : Controller
                 MaNhanVien = g.Key,
                 TenNhanVien = g.First().NhanVien != null ? g.First().NhanVien!.HoTen : "N/A",
                 TongDon = g.Count(),
-                ThanhCong = g.Count(h => h.TrangThai == "Giao hàng thành công"),
-                ThatBai = g.Count(h => h.TrangThai == "Giao hàng thất bại")
+                ThanhCong = g.Count(h => h.TrangThai == DeliveryJourneyState.Succeeded),
+                ThatBai = g.Count(h => h.TrangThai == DeliveryJourneyState.Failed)
             })
             .OrderByDescending(g => g.TongDon)
             .Take(10)
@@ -320,10 +969,19 @@ public class AdminController : Controller
 
         // Tổng hợp chung
         var tongDonHang = await _context.DonHangs.CountAsync();
-        var tongDoanhThu = await _context.ThanhToans.SumAsync(t => t.SoTienThanhToan);
+        var tongDoanhThu = await _context.DonHangs
+            .Where(d => d.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong)
+            .SumAsync(d => d.PhiGiaoHang);
         var tongPhiGiao = await _context.DonHangs.SumAsync(d => d.PhiGiaoHang);
-        var donThanhCong = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == "Giao hàng thành công");
-        var donThatBai = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == "Giao hàng thất bại");
+        var donThanhCong = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == DeliveryJourneyState.Succeeded);
+        var donThatBai = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == DeliveryJourneyState.Failed);
+        var codPayments = await _context.ThanhToans
+            .Include(t => t.DonHang)
+            .Include(t => t.NguoiNhanNop)
+            .Include(t => t.NguoiDoiSoat)
+            .Where(t => t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)")
+            .OrderByDescending(t => t.ThoiGianThanhToan)
+            .ToListAsync();
 
         ViewBag.ByStatus = byStatus.Select(x => new { x.TrangThai, x.SoLuong, x.TongPhi }).ToList<dynamic>();
         ViewBag.ByMonth = byMonth.Select(x => new { x.Year, x.Month, x.SoLuong, x.TongPhi }).ToList<dynamic>();
@@ -331,11 +989,86 @@ public class AdminController : Controller
         ViewBag.TongDonHang = tongDonHang;
         ViewBag.TongDoanhThu = tongDoanhThu;
         ViewBag.TongPhiGiao = tongPhiGiao;
+        ViewBag.TongCodDaThu = codPayments.Sum(t => t.SoTienThanhToan);
+        ViewBag.TongCodChoNop = codPayments
+            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Collected)
+            .Sum(t => t.SoTienThanhToan);
+        ViewBag.TongCodDaNop = codPayments
+            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Submitted)
+            .Sum(t => t.SoTienThanhToan);
+        ViewBag.TongCodDaDoiSoat = codPayments
+            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Reconciled)
+            .Sum(t => t.SoTienThanhToan);
+        ViewBag.CodPayments = codPayments;
         ViewBag.DonThanhCong = donThanhCong;
         ViewBag.DonThatBai = donThatBai;
         ViewBag.NgayXuatBaoCao = DateTime.Now;
 
         return View();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ConfirmCodRemittance(string maThanhToan)
+    {
+        return await AdvanceCodPaymentAsync(
+            maThanhToan,
+            CodPaymentState.Collected,
+            CodPaymentState.Submitted,
+            "Xác nhận Shipper nộp COD");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ReconcileCod(string maThanhToan)
+    {
+        return await AdvanceCodPaymentAsync(
+            maThanhToan,
+            CodPaymentState.Submitted,
+            CodPaymentState.Reconciled,
+            "Đối soát COD");
+    }
+
+    private async Task<IActionResult> AdvanceCodPaymentAsync(
+        string maThanhToan,
+        string expectedState,
+        string nextState,
+        string auditAction)
+    {
+        var adminId = await _context.NhanViens
+            .Where(n => n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
+            .Select(n => n.MaNhanVien)
+            .FirstOrDefaultAsync();
+        if (adminId == null) return Forbid();
+
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var payment = await _context.ThanhToans.FirstOrDefaultAsync(t =>
+            t.MaThanhToan == maThanhToan
+            && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"));
+        if (payment == null
+            || payment.TrangThaiThanhToan != expectedState
+            || !CodPaymentState.CanTransition(payment.TrangThaiThanhToan, nextState))
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Khoản COD không tồn tại hoặc không còn ở trạng thái phù hợp.";
+            return RedirectToAction(nameof(OrderReport));
+        }
+
+        var now = DateTime.Now;
+        payment.TrangThaiThanhToan = nextState;
+        if (nextState == CodPaymentState.Submitted)
+        {
+            payment.MaNguoiNhanNop = adminId;
+            payment.ThoiGianNop = now;
+        }
+        else
+        {
+            payment.MaNguoiDoiSoat = adminId;
+            payment.ThoiGianDoiSoat = now;
+        }
+        await AddAdminAuditAsync(auditAction, $"Thanh toán: {payment.MaThanhToan}; Đơn: {payment.MaDonHang}; Số tiền: {payment.SoTienThanhToan:0}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = $"Đã chuyển khoản COD sang trạng thái '{nextState}'.";
+        return RedirectToAction(nameof(OrderReport));
     }
 
     [HttpPost]
@@ -348,12 +1081,19 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Staff));
         }
 
-        if (string.IsNullOrWhiteSpace(soDienThoai))
+        if (string.IsNullOrWhiteSpace(hoTen) || string.IsNullOrWhiteSpace(soDienThoai))
         {
-            TempData["Error"] = "Số điện thoại không được để trống.";
+            TempData["Error"] = "Họ tên và số điện thoại không được để trống.";
             return RedirectToAction(nameof(Staff));
         }
 
+        if (!AllowedStaffRoles.Contains(chucVu))
+        {
+            TempData["Error"] = "Vai trò nhân viên không hợp lệ.";
+            return RedirectToAction(nameof(Staff));
+        }
+
+        soDienThoai = soDienThoai.Trim();
         if (staff.SoDienThoai != soDienThoai)
         {
             var phoneExists = await _context.NhanViens.AnyAsync(n => n.SoDienThoai == soDienThoai) || 
@@ -365,38 +1105,72 @@ public class AdminController : Controller
             }
         }
 
-        staff.HoTen = hoTen;
-        staff.SoDienThoai = soDienThoai;
-        staff.Email = email;
-        
-        if (staff.User != null)
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            staff.User.FullName = hoTen;
-            staff.User.PhoneNumber = soDienThoai;
-            staff.User.Email = email;
-            staff.User.NormalizedEmail = email?.ToUpper();
-            staff.User.UserName = soDienThoai;
-            staff.User.NormalizedUserName = soDienThoai.ToUpper();
-            
-            if (staff.ChucVu != chucVu)
+            staff.HoTen = hoTen.Trim();
+            staff.SoDienThoai = soDienThoai;
+            staff.Email = email?.Trim();
+
+            if (staff.User != null)
             {
-                await _userManager.RemoveFromRoleAsync(staff.User, staff.ChucVu);
-                await _userManager.AddToRoleAsync(staff.User, chucVu);
+                staff.User.FullName = staff.HoTen;
+                staff.User.PhoneNumber = soDienThoai;
+                staff.User.Email = staff.Email;
+                staff.User.UserName = soDienThoai;
+
+                var updateResult = await _userManager.UpdateAsync(staff.User);
+                if (!updateResult.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = string.Join(", ", updateResult.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Staff));
+                }
+
+                if (staff.ChucVu != chucVu)
+                {
+                    var removeRoleResult = await _userManager.RemoveFromRoleAsync(staff.User, staff.ChucVu);
+                    if (!removeRoleResult.Succeeded)
+                    {
+                        await transaction.RollbackAsync();
+                        TempData["Error"] = string.Join(", ", removeRoleResult.Errors.Select(e => e.Description));
+                        return RedirectToAction(nameof(Staff));
+                    }
+
+                    var addRoleResult = await _userManager.AddToRoleAsync(staff.User, chucVu);
+                    if (!addRoleResult.Succeeded)
+                    {
+                        await transaction.RollbackAsync();
+                        TempData["Error"] = string.Join(", ", addRoleResult.Errors.Select(e => e.Description));
+                        return RedirectToAction(nameof(Staff));
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(password))
+                {
+                    var token = await _userManager.GeneratePasswordResetTokenAsync(staff.User);
+                    var passwordResult = await _userManager.ResetPasswordAsync(staff.User, token, password);
+                    if (!passwordResult.Succeeded)
+                    {
+                        await transaction.RollbackAsync();
+                        TempData["Error"] = "Không thể cập nhật mật khẩu: "
+                            + string.Join(", ", passwordResult.Errors.Select(e => e.Description));
+                        return RedirectToAction(nameof(Staff));
+                    }
+                }
             }
 
-            if (!string.IsNullOrWhiteSpace(password) && password != staff.MatKhau)
-            {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(staff.User);
-                await _userManager.ResetPasswordAsync(staff.User, token, password);
-                staff.MatKhau = password;
-            }
-
-            await _userManager.UpdateAsync(staff.User);
+            staff.ChucVu = chucVu;
+            await AddAdminAuditAsync("Cập nhật nhân viên", $"Nhân viên: {staff.MaNhanVien}; Vai trò: {chucVu}");
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = "Cập nhật nhân viên thành công!";
         }
-
-        staff.ChucVu = chucVu;
-        await _context.SaveChangesAsync();
-        TempData["Success"] = "Cập nhật nhân viên thành công!";
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể cập nhật nhân viên vì tài khoản hoặc số điện thoại bị trùng.";
+        }
         return RedirectToAction(nameof(Staff));
     }
 
@@ -570,31 +1344,41 @@ public class AdminController : Controller
             }
         }
 
-        customer.HoTen = hoTen.Trim();
-        customer.SoDienThoai = soDienThoai.Trim();
-        customer.Email = email?.Trim();
-        customer.DiaChi = diaChi?.Trim();
-
-        if (customer.User != null)
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            customer.User.FullName = customer.HoTen;
-            customer.User.PhoneNumber = customer.SoDienThoai;
-            customer.User.Address = customer.DiaChi;
-            customer.User.Email = customer.Email;
-            customer.User.NormalizedEmail = customer.Email?.ToUpper();
-            customer.User.UserName = customer.SoDienThoai;
-            customer.User.NormalizedUserName = customer.SoDienThoai.ToUpper();
+            customer.HoTen = hoTen.Trim();
+            customer.SoDienThoai = soDienThoai.Trim();
+            customer.Email = email?.Trim();
+            customer.DiaChi = diaChi?.Trim();
 
-            var result = await _userManager.UpdateAsync(customer.User);
-            if (!result.Succeeded)
+            if (customer.User != null)
             {
-                TempData["Error"] = "Lỗi khi cập nhật tài khoản người dùng: " + string.Join(", ", result.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Customers));
-            }
-        }
+                customer.User.FullName = customer.HoTen;
+                customer.User.PhoneNumber = customer.SoDienThoai;
+                customer.User.Address = customer.DiaChi;
+                customer.User.Email = customer.Email;
+                customer.User.UserName = customer.SoDienThoai;
 
-        await _context.SaveChangesAsync();
-        TempData["Success"] = "Cập nhật thông tin khách hàng thành công!";
+                var result = await _userManager.UpdateAsync(customer.User);
+                if (!result.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = "Lỗi khi cập nhật tài khoản người dùng: " + string.Join(", ", result.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Customers));
+                }
+            }
+
+            await AddAdminAuditAsync("Cập nhật khách hàng", $"Khách hàng: {customer.MaKhachHang}");
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = "Cập nhật thông tin khách hàng thành công!";
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể cập nhật khách hàng vì tài khoản hoặc số điện thoại bị trùng.";
+        }
         return RedirectToAction(nameof(Customers));
     }
 
@@ -614,20 +1398,31 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Customers));
         }
 
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         var isLocked = await _userManager.IsLockedOutAsync(customer.User);
-        if (isLocked)
+        var lockoutEnabledResult = await _userManager.SetLockoutEnabledAsync(customer.User, true);
+        var lockoutEndResult = lockoutEnabledResult.Succeeded
+            ? await _userManager.SetLockoutEndDateAsync(
+                customer.User,
+                isLocked ? null : DateTimeOffset.UtcNow.AddYears(100))
+            : lockoutEnabledResult;
+
+        if (!lockoutEnabledResult.Succeeded || !lockoutEndResult.Succeeded)
         {
-            // Unlock
-            await _userManager.SetLockoutEndDateAsync(customer.User, null);
-            TempData["Success"] = $"Đã mở khóa tài khoản khách hàng {customer.HoTen} thành công!";
+            await transaction.RollbackAsync();
+            var errors = lockoutEnabledResult.Errors.Concat(lockoutEndResult.Errors);
+            TempData["Error"] = string.Join(", ", errors.Select(e => e.Description));
+            return RedirectToAction(nameof(Customers));
         }
-        else
-        {
-            // Lock
-            await _userManager.SetLockoutEnabledAsync(customer.User, true);
-            await _userManager.SetLockoutEndDateAsync(customer.User, DateTimeOffset.UtcNow.AddYears(100));
-            TempData["Success"] = $"Đã khóa tài khoản khách hàng {customer.HoTen} thành công!";
-        }
+
+        await AddAdminAuditAsync(
+            isLocked ? "Mở khóa tài khoản khách hàng" : "Khóa tài khoản khách hàng",
+            $"Khách hàng: {customer.MaKhachHang}");
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        TempData["Success"] = isLocked
+            ? $"Đã mở khóa tài khoản khách hàng {customer.HoTen} thành công!"
+            : $"Đã khóa tài khoản khách hàng {customer.HoTen} thành công!";
 
         return RedirectToAction(nameof(Customers));
     }
@@ -635,13 +1430,14 @@ public class AdminController : Controller
     [HttpPost]
     public async Task<IActionResult> CreateCustomer(string hoTen, string soDienThoai, string email, string diaChi, string password)
     {
-        if (string.IsNullOrWhiteSpace(hoTen) || string.IsNullOrWhiteSpace(soDienThoai))
+        if (string.IsNullOrWhiteSpace(hoTen) || string.IsNullOrWhiteSpace(soDienThoai) || string.IsNullOrWhiteSpace(password))
         {
-            TempData["Error"] = "Họ tên và số điện thoại không được để trống.";
+            TempData["Error"] = "Họ tên, số điện thoại và mật khẩu không được để trống.";
             return RedirectToAction(nameof(Customers));
         }
 
         // Validate phone number unique among NhanVien and KhachHang
+        soDienThoai = soDienThoai.Trim();
         var phoneExists = await _context.NhanViens.AnyAsync(n => n.SoDienThoai == soDienThoai) || 
                             await _context.KhachHangs.AnyAsync(k => k.SoDienThoai == soDienThoai);
         if (phoneExists)
@@ -650,39 +1446,52 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Customers));
         }
 
-        var dummyEmail = string.IsNullOrWhiteSpace(email) ? $"{soDienThoai}@sdms.com" : email;
-        var user = new ApplicationUser 
-        { 
-            UserName = soDienThoai, 
-            PhoneNumber = soDienThoai,
-            Email = dummyEmail, 
-            FullName = hoTen,
-            Address = diaChi
-        };
-        
-        var initPassword = string.IsNullOrWhiteSpace(password) ? "Customer@123" : password;
-        var result = await _userManager.CreateAsync(user, initPassword);
-
-        if (result.Succeeded)
+        var dummyEmail = string.IsNullOrWhiteSpace(email) ? $"{soDienThoai}@sdms.com" : email.Trim();
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            await _userManager.AddToRoleAsync(user, "Customer");
-            
-            var khachHang = new KhachHang
+            var user = new ApplicationUser
             {
-                MaKhachHang = "KH" + DateTime.Now.Ticks.ToString().Substring(12),
+                UserName = soDienThoai,
+                PhoneNumber = soDienThoai,
+                Email = dummyEmail,
+                FullName = hoTen.Trim(),
+                Address = diaChi?.Trim()
+            };
+            var result = await _userManager.CreateAsync(user, password);
+            if (!result.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = "Lỗi tạo tài khoản: " + string.Join(", ", result.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Customers));
+            }
+
+            var roleResult = await _userManager.AddToRoleAsync(user, "Customer");
+            if (!roleResult.Succeeded)
+            {
+                await transaction.RollbackAsync();
+                TempData["Error"] = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                return RedirectToAction(nameof(Customers));
+            }
+
+            _context.KhachHangs.Add(new KhachHang
+            {
+                MaKhachHang = "KH" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
                 HoTen = hoTen.Trim(),
-                SoDienThoai = soDienThoai.Trim(),
+                SoDienThoai = soDienThoai,
                 Email = dummyEmail,
                 DiaChi = diaChi?.Trim(),
                 UserId = user.Id
-            };
-            _context.KhachHangs.Add(khachHang);
+            });
+            await AddAdminAuditAsync("Tạo tài khoản khách hàng", $"Khách hàng: {soDienThoai}");
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             TempData["Success"] = $"Thêm khách hàng mới thành công! Số điện thoại đăng nhập: {soDienThoai}";
         }
-        else
+        catch (DbUpdateException)
         {
-            TempData["Error"] = "Lỗi tạo tài khoản: " + string.Join(", ", result.Errors.Select(e => e.Description));
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể tạo khách hàng vì tài khoản hoặc số điện thoại đã tồn tại.";
         }
 
         return RedirectToAction(nameof(Customers));
@@ -706,21 +1515,32 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Customers));
         }
 
-        // If they have no orders, delete them
-        _context.KhachHangs.Remove(customer);
-        
-        if (customer.User != null)
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        try
         {
-            var result = await _userManager.DeleteAsync(customer.User);
-            if (!result.Succeeded)
-            {
-                TempData["Error"] = "Lỗi khi xóa tài khoản người dùng: " + string.Join(", ", result.Errors.Select(e => e.Description));
-                return RedirectToAction(nameof(Customers));
-            }
-        }
+            _context.KhachHangs.Remove(customer);
 
-        await _context.SaveChangesAsync();
-        TempData["Success"] = $"Đã xóa khách hàng {customer.HoTen} thành công!";
+            if (customer.User != null)
+            {
+                var result = await _userManager.DeleteAsync(customer.User);
+                if (!result.Succeeded)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = "Lỗi khi xóa tài khoản người dùng: " + string.Join(", ", result.Errors.Select(e => e.Description));
+                    return RedirectToAction(nameof(Customers));
+                }
+            }
+
+            await AddAdminAuditAsync("Xóa khách hàng", $"Khách hàng: {customer.MaKhachHang}");
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["Success"] = $"Đã xóa khách hàng {customer.HoTen} thành công!";
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["Error"] = "Không thể xóa khách hàng vì dữ liệu đang được tham chiếu.";
+        }
         return RedirectToAction(nameof(Customers));
     }
 }

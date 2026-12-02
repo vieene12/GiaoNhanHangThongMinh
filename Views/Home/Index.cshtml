@@ -9,14 +9,14 @@
 @if (SignInManager.IsSignedIn(User))
 {
     @* Dashboard cho người dùng đã đăng nhập *@
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-        <div class="glass stat-card">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
+        <div class="glass stat-card" style="grid-column: span 2;">
             <div class="stat-card-icon">
                 <i class="fas fa-box"></i>
             </div>
             <span class="stat-label">Đơn hàng đang xử lý</span>
             <span class="stat-value">1.284</span>
-            <div style="display: flex; align-items: center; gap: 0.5rem; color: #10b981; font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
                 <i class="fas fa-arrow-up"></i> +12% so với tháng trước
             </div>
         </div>
@@ -26,7 +26,7 @@
             </div>
             <span class="stat-label">Tỷ lệ thành công</span>
             <span class="stat-value">98.2%</span>
-            <div style="display: flex; align-items: center; gap: 0.5rem; color: #10b981; font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
                 <i class="fas fa-check-circle"></i> Đang cực kỳ ổn định
             </div>
         </div>
@@ -36,12 +36,12 @@
             </div>
             <span class="stat-label">Hiệu suất kho</span>
             <span class="stat-value">64%</span>
-            <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 10px; overflow: hidden; margin-top: 0.75rem;">
-                <div style="width: 64%; height: 100%; background: var(--primary); border-radius: 10px;"></div>
+            <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.75rem;">
+                <div style="width: 64%; height: 100%; background: var(--primary); border-radius: var(--radius-sm);"></div>
             </div>
         </div>
         <div class="glass stat-card">
-            <div class="stat-card-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.08);">
+            <div class="stat-card-icon" style="color: var(--status-success); background: var(--status-success-bg);">
                 <i class="fas fa-wallet"></i>
             </div>
             <span class="stat-label">Doanh thu COD</span>
@@ -52,8 +52,8 @@
         </div>
     </div>
 
-    <div class="glass" style="padding: 2rem; border-radius: var(--radius-md);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div class="glass" style="padding: var(--space-xl); border-radius: var(--radius-md);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
             <div>
                 <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Hoạt động gần đây</h2>
                 <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0;">Cập nhật trạng thái đơn hàng thời gian thực</p>
@@ -76,14 +76,14 @@
                         <td style="font-weight: 750; color: var(--primary);">#ORD-8291</td>
                         <td style="font-weight: 600;">Nguyễn Văn A</td>
                         <td><span class="badge badge-success"><i class="fas fa-shipping-fast"></i> Đang giao</span></td>
-                        <td><span style="color: #dc2626; font-weight: 700; font-size: 0.85rem;"><i class="fas fa-exclamation-circle"></i> Cao</span></td>
+                        <td><span style="color: var(--status-danger); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-exclamation-circle"></i> Cao</span></td>
                         <td style="color: var(--text-muted); font-weight: 550;">Vừa xong</td>
                     </tr>
                     <tr>
                         <td style="font-weight: 750; color: var(--primary);">#ORD-8290</td>
                         <td style="font-weight: 600;">Trần Thị B</td>
                         <td><span class="badge badge-warning"><i class="fas fa-spinner"></i> Đang xử lý</span></td>
-                        <td><span style="color: #d97706; font-weight: 700; font-size: 0.85rem;"><i class="fas fa-minus-circle"></i> Trung bình</span></td>
+                        <td><span style="color: var(--status-warning); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-minus-circle"></i> Trung bình</span></td>
                         <td style="color: var(--text-muted); font-weight: 550;">10 phút trước</td>
                     </tr>
                 </tbody>
@@ -93,12 +93,7 @@
 }
 else
 {
-    @* Decorative Background Glows *@
-    <div class="bg-glow-container">
-        <div class="bg-glow glow-1"></div>
-        <div class="bg-glow glow-2"></div>
-        <div class="bg-glow glow-3"></div>
-    </div>
+    @* Glow containers removed for design compliance *@
 
     @* Landing Page cho khách vãng lai *@
     <div class="hero-section" style="padding: 4rem 0 3rem 0; position: relative; z-index: 5;">
@@ -106,7 +101,7 @@ else
             
             <!-- Cột trái: Tiêu đề & Tra cứu & Stepper -->
             <div style="display: flex; flex-direction: column;">
-                <span style="background: var(--accent-secondary); color: var(--primary); padding: 0.45rem 1.25rem; border-radius: 50px; font-weight: 800; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; margin-bottom: 1.25rem; border: 1px solid rgba(37,99,235,0.12);">
+                <span style="background: var(--accent-secondary); color: var(--primary); padding: 0.45rem 1.25rem; border-radius: var(--radius-sm); font-weight: 800; font-size: var(--font-size-xs); letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; margin-bottom: 1.25rem; border: 1px solid rgba(37,99,235,0.12);">
                     SmartDelivery Logistics
                 </span>
                 <h1 class="hero-title hero-title-responsive" style="text-align: left; margin-bottom: 1.25rem;">
@@ -192,7 +187,7 @@ else
             <!-- Cột phải: Widget tính cước trực quan -->
             <div class="estimator-card glass" style="margin-top: 1rem;">
                 <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
-                    <div style="width: 44px; height: 44px; background: var(--accent-secondary); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem;">
+                    <div style="width: 44px; height: 44px; background: var(--accent-secondary); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem;">
                         <i class="fas fa-calculator"></i>
                     </div>
                     <div>
@@ -204,7 +199,7 @@ else
                 <!-- Sender Province -->
                 <div style="margin-bottom: 0.85rem; text-align: left;">
                     <label style="display: block; font-weight: 750; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; letter-spacing: 0.04em;">Tỉnh/thành gửi</label>
-                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--card-bg, white);">
+                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--card-bg, white);">
                         <select id="home-sender-prov" style="width: 100%; padding: 0.75rem 1rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;">
                             <option value="Hà Nội" selected>Hà Nội</option>
                             <option value="An Giang">An Giang</option>
@@ -276,7 +271,7 @@ else
                 <!-- Receiver Province -->
                 <div style="margin-bottom: 0.85rem; text-align: left;">
                     <label style="display: block; font-weight: 750; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; letter-spacing: 0.04em;">Tỉnh/thành nhận</label>
-                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--card-bg, white);">
+                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--card-bg, white);">
                         <select id="home-receiver-prov" style="width: 100%; padding: 0.75rem 1rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;">
                             <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
                             <option value="An Giang">An Giang</option>
@@ -359,34 +354,34 @@ else
 
                 <!-- Calculate Button -->
                 <div style="margin-bottom: 1.25rem;">
-                    <button id="btn-home-calculate" class="btn-premium" style="width: 100%; padding: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 10px; border: none; cursor: pointer; color: white;">
+                    <button id="btn-home-calculate" class="btn-premium" style="width: 100%; padding: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-sm); border: none; cursor: pointer; color: white;">
                         <i class="fas fa-calculator"></i> Tính cước
                     </button>
                 </div>
 
                 <!-- Ledger Receipt Display -->
-                <div class="ledger-screen" style="flex-direction: column; gap: 0.65rem; align-items: stretch; text-align: left; padding: 1.15rem; display: flex; background: rgba(15, 23, 42, 0.95); border-radius: 12px; color: white;">
+                <div class="ledger-screen" style="flex-direction: column; gap: 0.65rem; align-items: stretch; text-align: left; padding: 1.15rem; display: flex; background: rgba(15, 23, 42, 0.95); border-radius: var(--radius-sm); color: white;">
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: 0.8rem; opacity: 0.85; font-weight: 600;">Tuyến vận chuyển:</span>
-                        <span id="home-route-type" style="font-size: 0.85rem; font-weight: 800; color: #38bdf8;">--</span>
+                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Tuyến vận chuyển:</span>
+                        <span id="home-route-type" style="font-size: var(--font-size-sm); font-weight: 800; color: var(--status-info);">--</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: 0.8rem; opacity: 0.85; font-weight: 600;">Khối lượng:</span>
-                        <span id="home-result-weight" style="font-size: 0.85rem; font-weight: 800; color: #38bdf8;">-- kg</span>
+                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Khối lượng:</span>
+                        <span id="home-result-weight" style="font-size: var(--font-size-sm); font-weight: 800; color: var(--status-info);">-- kg</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: 0.8rem; opacity: 0.85; font-weight: 600;">Phí cơ bản:</span>
-                        <span id="home-base-price" style="font-size: 0.85rem; font-weight: 700; color: #e2e8f0;">--</span>
+                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Phí cơ bản:</span>
+                        <span id="home-base-price" style="font-size: var(--font-size-sm); font-weight: 700; color: #e2e8f0;">--</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: 0.8rem; opacity: 0.85; font-weight: 600;">Phụ phí:</span>
-                        <span id="home-overweight-price" style="font-size: 0.85rem; font-weight: 700; color: #e2e8f0;">--</span>
+                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Phụ phí:</span>
+                        <span id="home-overweight-price" style="font-size: var(--font-size-sm); font-weight: 700; color: #e2e8f0;">--</span>
                     </div>
                     <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.25rem;">
-                        <span style="font-size: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8;">Tổng cước:</span>
+                        <span style="font-size: var(--font-size-sm); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light);">Tổng cước:</span>
                         <div style="display: flex; align-items: baseline; gap: 0.15rem;">
-                            <span id="home-result-price" style="font-size: 1.8rem; font-weight: 900; color: #38bdf8; letter-spacing: -0.02em; line-height: 1;">0</span>
-                            <span style="font-size: 0.95rem; font-weight: 800; color: #38bdf8;">đ</span>
+                            <span id="home-result-price" style="font-size: var(--font-size-xl); font-weight: 900; color: var(--status-info); letter-spacing: -0.02em; line-height: 1;">0</span>
+                            <span style="font-size: var(--font-size-xs); font-weight: 800; color: var(--status-info);">đ</span>
                         </div>
                     </div>
                 </div>
@@ -445,23 +440,23 @@ else
                     <div style="padding: 2.5rem 2rem; display: flex; flex-direction: column; flex: 1; justify-content: space-between; background: white;">
                         <div>
                             <div style="display: flex; align-items: baseline; gap: 0.25rem; margin-bottom: 1.75rem;">
-                                <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
-                                <span style="font-size: 2.75rem; font-weight: 900; color: #ea580c; line-height: 1; letter-spacing: -0.03em;">25.000đ</span>
-                                <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
+                                <span style="font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
+                                <span style="font-size: var(--font-size-3xl); font-weight: 900; color: var(--status-orange); line-height: 1; letter-spacing: -0.03em;">25.000đ</span>
+                                <span style="font-size: var(--font-size-sm); color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
                             </div>
                             <ul style="list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-direction: column; gap: 1.15rem;">
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: #ea580c; font-size: 1.15rem;"></i> Áp dụng cước siêu ưu đãi cho bưu gửi từ 0 - 3 kg
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Áp dụng cước siêu ưu đãi cho bưu gửi từ 0 - 3 kg
                                 </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: #ea580c; font-size: 1.15rem;"></i> Phụ trội cực thấp chỉ 5.000đ cho mỗi 0,5 kg tiếp theo
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Phụ trội cực thấp chỉ 5.000đ cho mỗi 0,5 kg tiếp theo
                                 </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: #ea580c; font-size: 1.15rem;"></i> Tối ưu thời gian bằng đường bay vận tải chuyên dụng trực tiếp
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Tối ưu thời gian bằng đường bay vận tải chuyên dụng trực tiếp
                                 </li>
                             </ul>
                         </div>
-                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="hcm-hn" class="btn-premium btn-speed" style="display: block; text-align: center; text-decoration: none; font-size: 0.95rem; padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
+                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="hcm-hn" class="btn-premium btn-speed" style="display: block; text-align: center; text-decoration: none; font-size: var(--font-size-base); padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
                             Xem chi tiết bảng cước <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.85rem;"></i>
                         </a>
                     </div>
@@ -481,23 +476,23 @@ else
                     <div style="padding: 2.5rem 2rem; display: flex; flex-direction: column; flex: 1; justify-content: space-between; background: white;">
                         <div>
                             <div style="display: flex; align-items: baseline; gap: 0.25rem; margin-bottom: 1.75rem;">
-                                <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
-                                <span style="font-size: 2.75rem; font-weight: 900; color: var(--primary); line-height: 1; letter-spacing: -0.03em;">29.000đ</span>
-                                <span style="font-size: 0.9rem; color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
+                                <span style="font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
+                                <span style="font-size: var(--font-size-3xl); font-weight: 900; color: var(--primary); line-height: 1; letter-spacing: -0.03em;">29.000đ</span>
+                                <span style="font-size: var(--font-size-sm); color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
                             </div>
                             <ul style="list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-direction: column; gap: 1.15rem;">
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: 1.15rem;"></i> Cước phí khởi điểm kinh tế chỉ 29.000đ cho bưu gửi từ 0 - 3 kg
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Cước phí khởi điểm kinh tế chỉ 29.000đ cho bưu gửi từ 0 - 3 kg
                                 </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: 1.15rem;"></i> Chỉ thêm 5.000đ cho mỗi 0,5 kg vượt thêm cước hạn định
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Chỉ thêm 5.000đ cho mỗi 0,5 kg vượt thêm cước hạn định
                                 </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: 0.95rem; font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: 1.15rem;"></i> Mạng lưới bưu cục rộng khắp phủ sóng tận thôn bản
+                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
+                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Mạng lưới bưu cục rộng khắp phủ sóng tận thôn bản
                                 </li>
                             </ul>
                         </div>
-                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="others" class="btn-premium" style="display: block; text-align: center; text-decoration: none; font-size: 0.95rem; padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
+                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="others" class="btn-premium" style="display: block; text-align: center; text-decoration: none; font-size: var(--font-size-base); padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
                             Xem chi tiết bảng cước <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.85rem;"></i>
                         </a>
                     </div>

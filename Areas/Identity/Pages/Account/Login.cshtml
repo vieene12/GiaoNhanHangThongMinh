@@ -6,10 +6,9 @@
 }
 
 <div class="glass" style="max-width: 480px; margin: 5rem auto; padding: 3rem 2.5rem; position: relative; overflow: hidden; border-color: rgba(37, 99, 235, 0.15); box-shadow: var(--shadow-lg);">
-    <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: linear-gradient(to bottom, var(--primary), var(--cyan-accent));"></div>
     
     <div style="text-align: center; margin-bottom: 2.5rem;">
-        <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: var(--accent-secondary); border-radius: 16px; color: var(--primary); font-size: 1.6rem; margin-bottom: 1.25rem; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);">
+        <div style="display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; background: var(--accent-secondary); border-radius: var(--radius-sm); color: var(--primary); font-size: 1.6rem; margin-bottom: 1.25rem; box-shadow: 0 8px 20px rgba(37, 99, 235, 0.12);">
             <i class="fas fa-user-shield"></i>
         </div>
         <h1 style="font-size: 1.8rem; font-weight: 900; color: var(--text-main); margin: 0; letter-spacing: -0.03em;">@ViewData["Title"]</h1>
@@ -17,24 +16,24 @@
     </div>
 
     <form id="account" method="post">
-        <div asp-validation-summary="ModelOnly" class="text-danger" style="margin-bottom: 1.25rem; color: #ef4444; font-size: 0.85rem; font-weight: 600;"></div>
+        <div asp-validation-summary="ModelOnly" class="text-danger" style="margin-bottom: 1.25rem; color: var(--status-danger); font-size: 0.85rem; font-weight: 600;"></div>
         
         <div class="form-group" style="margin-bottom: 1.5rem;">
             <label asp-for="Input.Identifier" style="display: block; font-weight: 750; font-size: 0.825rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.04em;">Tài khoản</label>
-            <div style="position: relative; display: flex; align-items: center; background: var(--card-bg, white); border: 1.5px solid var(--border-color, #CBD5E1); border-radius: 8px; padding: 0.15rem 0.75rem; box-shadow: var(--shadow-sm); transition: all 0.2s;" class="login-input-wrapper">
+            <div style="position: relative; display: flex; align-items: center; background: var(--card-bg, white); border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.15rem 0.75rem; box-shadow: var(--shadow-sm); transition: all 0.2s;" class="login-input-wrapper">
                 <i class="fas fa-user" style="color: var(--text-light); margin-right: 0.5rem; font-size: 0.95rem;"></i>
                 <input asp-for="Input.Identifier" autocomplete="username" aria-required="true" style="flex: 1; border: none; background: transparent; padding: 0.7rem 0; font-size: 0.95rem; font-weight: 600; color: var(--text-main); outline: none; width: 100%;" placeholder="Nhập tài khoản" />
             </div>
-            <span asp-validation-for="Input.Identifier" class="text-danger" style="color: #ef4444; font-size: 0.825rem; margin-top: 0.35rem; display: block; font-weight: 600;"></span>
+            <span asp-validation-for="Input.Identifier" class="text-danger" style="color: var(--status-danger); font-size: 0.825rem; margin-top: 0.35rem; display: block; font-weight: 600;"></span>
         </div>
 
         <div class="form-group" style="margin-bottom: 1.75rem;">
             <label asp-for="Input.Password" style="display: block; font-weight: 750; font-size: 0.825rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.04em;">Mật khẩu</label>
-            <div style="position: relative; display: flex; align-items: center; background: var(--card-bg, white); border: 1.5px solid var(--border-color, #CBD5E1); border-radius: 8px; padding: 0.15rem 0.75rem; box-shadow: var(--shadow-sm); transition: all 0.2s;" class="login-input-wrapper">
+            <div style="position: relative; display: flex; align-items: center; background: var(--card-bg, white); border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.15rem 0.75rem; box-shadow: var(--shadow-sm); transition: all 0.2s;" class="login-input-wrapper">
                 <i class="fas fa-lock" style="color: var(--text-light); margin-right: 0.5rem; font-size: 0.95rem;"></i>
                 <input asp-for="Input.Password" type="password" autocomplete="current-password" aria-required="true" style="flex: 1; border: none; background: transparent; padding: 0.7rem 0; font-size: 0.95rem; font-weight: 600; color: var(--text-main); outline: none; width: 100%;" placeholder="Nhập mật khẩu" />
             </div>
-            <span asp-validation-for="Input.Password" class="text-danger" style="color: #ef4444; font-size: 0.825rem; margin-top: 0.35rem; display: block; font-weight: 600;"></span>
+            <span asp-validation-for="Input.Password" class="text-danger" style="color: var(--status-danger); font-size: 0.825rem; margin-top: 0.35rem; display: block; font-weight: 600;"></span>
         </div>
 
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.25rem;">

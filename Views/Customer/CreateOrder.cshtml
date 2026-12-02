@@ -817,6 +817,7 @@
         <input type="hidden" asp-for="DiaChiNguoiNhan" id="full-address-hidden" />
         <input type="hidden" asp-for="TongKhoiLuong" id="total-weight-hidden" />
         <input type="hidden" asp-for="HinhThucThanhToan" id="payment-method-hidden" value="COD" />
+        <input type="hidden" asp-for="SoTienCOD" id="cod-amount-hidden" value="0" />
 
         <div class="form-grid">
             
@@ -916,109 +917,56 @@
                         </div>
                     </div>
 
-                    <!-- Địa chỉ -->
+                    <!-- Địa chỉ cụ thể & Ghi chú -->
                     <div class="form-group-custom">
-                        <div class="form-label-custom">Địa chỉ*</div>
+                        <div class="form-label-custom">Địa chỉ cụ thể*</div>
                         <div class="input-wrapper-custom" style="margin-bottom: 0.75rem;">
-                            <input type="text" id="addr-house" class="input-field-custom" placeholder="Nhập số nhà, tên đường, thôn, xóm, hẻm, tòa nhà..." required oninput="updateCombinedAddress()" />
+                            <input type="text" asp-for="AddressDetail" id="addr-house" class="input-field-custom" placeholder="Nhập số nhà, tên đường, thôn, xóm, hẻm, tòa nhà..." required oninvalid="this.setCustomValidity('Vui lòng nhập địa chỉ giao hàng cụ thể.')" oninput="this.setCustomValidity(''); updateCombinedAddress()" />
+                        </div>
+                        
+                        <div class="form-label-custom">Ghi chú giao hàng</div>
+                        <div class="input-wrapper-custom" style="margin-bottom: 0.75rem;">
+                            <input type="text" asp-for="DeliveryNote" id="addr-note" class="input-field-custom" placeholder="Ví dụ: Gọi trước khi giao, Giao tại cổng phụ..." />
                         </div>
 
-                        <!-- Dropdown selects matching exactly 2x2 row -->
+                        <!-- Hidden inputs for backend binding -->
+                        <input type="hidden" id="addr-type-hidden" name="AddressType" value="CURRENT" />
+                        <input type="hidden" id="addr-province-code" name="ProvinceCode" value="" />
+                        <input type="hidden" id="addr-province-name" name="ProvinceName" value="" />
+                        <input type="hidden" id="addr-district-code" name="DistrictCode" value="" />
+                        <input type="hidden" id="addr-district-name" name="DistrictName" value="" />
+                        <input type="hidden" id="addr-ward-code" name="WardCode" value="" />
+                        <input type="hidden" id="addr-ward-name" name="WardName" value="" />
+                        
+                        <!-- Address Type Selector -->
+                        <div style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500;">
+                                <input type="radio" name="ui_addr_type" value="CURRENT" checked onchange="onAddressTypeChange()" style="accent-color: var(--vp-primary);" /> Địa chỉ hiện hành
+                            </label>
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500;">
+                                <input type="radio" name="ui_addr_type" value="LEGACY" onchange="onAddressTypeChange()" style="accent-color: var(--vp-primary);" /> Địa chỉ cũ
+                            </label>
+                        </div>
+
+                        <!-- Dropdown selects -->
                         <div class="dropdown-grid">
                             <div class="select-custom-wrapper">
                                 <select id="addr-province" required onchange="onProvinceChange()">
                                     <option value="" disabled selected>Tỉnh/Thành phố *</option>
-                                    <option value="An Giang">An Giang</option>
-                                    <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
-                                    <option value="Bạc Liêu">Bạc Liêu</option>
-                                    <option value="Bắc Giang">Bắc Giang</option>
-                                    <option value="Bắc Kạn">Bắc Kạn</option>
-                                    <option value="Bắc Ninh">Bắc Ninh</option>
-                                    <option value="Bến Tre">Bến Tre</option>
-                                    <option value="Bình Dương">Bình Dương</option>
-                                    <option value="Bình Định">Bình Định</option>
-                                    <option value="Bình Phước">Bình Phước</option>
-                                    <option value="Bình Thuận">Bình Thuận</option>
-                                    <option value="Cà Mau">Cà Mau</option>
-                                    <option value="Cao Bằng">Cao Bằng</option>
-                                    <option value="Cần Thơ">Cần Thơ</option>
-                                    <option value="Đà Nẵng">Đà Nẵng</option>
-                                    <option value="Đắk Lắk">Đắk Lắk</option>
-                                    <option value="Đắk Nông">Đắk Nông</option>
-                                    <option value="Điện Biên">Điện Biên</option>
-                                    <option value="Đồng Nai">Đồng Nai</option>
-                                    <option value="Đồng Tháp">Đồng Tháp</option>
-                                    <option value="Gia Lai">Gia Lai</option>
-                                    <option value="Hà Giang">Hà Giang</option>
-                                    <option value="Hà Nam">Hà Nam</option>
-                                    <option value="Hà Nội">Hà Nội</option>
-                                    <option value="Hà Tĩnh">Hà Tĩnh</option>
-                                    <option value="Hải Dương">Hải Dương</option>
-                                    <option value="Hải Phòng">Hải Phòng</option>
-                                    <option value="Hậu Giang">Hậu Giang</option>
-                                    <option value="Hòa Bình">Hòa Bình</option>
-                                    <option value="Hưng Yên">Hưng Yên</option>
-                                    <option value="Khánh Hòa">Khánh Hòa</option>
-                                    <option value="Kiên Giang">Kiên Giang</option>
-                                    <option value="Kon Tum">Kon Tum</option>
-                                    <option value="Lai Châu">Lai Châu</option>
-                                    <option value="Lạng Sơn">Lạng Sơn</option>
-                                    <option value="Lào Cai">Lào Cai</option>
-                                    <option value="Lâm Đồng">Lâm Đồng</option>
-                                    <option value="Long An">Long An</option>
-                                    <option value="Nam Định">Nam Định</option>
-                                    <option value="Nghệ An">Nghệ An</option>
-                                    <option value="Ninh Bình">Ninh Bình</option>
-                                    <option value="Ninh Thuận">Ninh Thuận</option>
-                                    <option value="Phú Thọ">Phú Thọ</option>
-                                    <option value="Phú Yên">Phú Yên</option>
-                                    <option value="Quảng Bình">Quảng Bình</option>
-                                    <option value="Quảng Nam">Quảng Nam</option>
-                                    <option value="Quảng Ngãi">Quảng Ngãi</option>
-                                    <option value="Quảng Ninh">Quảng Ninh</option>
-                                    <option value="Quảng Trị">Quảng Trị</option>
-                                    <option value="Sóc Trăng">Sóc Trăng</option>
-                                    <option value="Sơn La">Sơn La</option>
-                                    <option value="Tây Ninh">Tây Ninh</option>
-                                    <option value="Thái Bình">Thái Bình</option>
-                                    <option value="Thái Nguyên">Thái Nguyên</option>
-                                    <option value="Thanh Hóa">Thanh Hóa</option>
-                                    <option value="Thừa Thiên Huế">Thừa Thiên Huế</option>
-                                    <option value="Tiền Giang">Tiền Giang</option>
-                                    <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                                    <option value="Trà Vinh">Trà Vinh</option>
-                                    <option value="Tuyên Quang">Tuyên Quang</option>
-                                    <option value="Vĩnh Long">Vĩnh Long</option>
-                                    <option value="Vĩnh Phước">Vĩnh Phúc</option>
-                                    <option value="Yên Bái">Yên Bái</option>
                                 </select>
                             </div>
-                            <div class="select-custom-wrapper">
+                            <div class="select-custom-wrapper" id="wrapper-district" style="display: none;">
                                 <select id="addr-district" required disabled onchange="onDistrictChange()">
                                     <option value="" disabled selected>Huyện/Quận *</option>
                                 </select>
                             </div>
                         </div>
 
-                        <!-- Custom District input if "Khác (Tự nhập)" selected -->
-                        <div id="custom-district-wrapper" style="display: none; margin-top: 0.5rem; margin-bottom: 0.75rem;">
-                            <div class="input-wrapper-custom" style="border-color: #3b82f6;">
-                                <input type="text" id="addr-district-custom" class="input-field-custom" placeholder="Nhập tên Huyện/Quận thủ công *" oninput="updateCombinedAddress()" />
-                            </div>
-                        </div>
-
-                        <div style="margin-bottom: 0.75rem;">
+                        <div style="margin-top: 0.75rem; margin-bottom: 0.75rem;">
                             <div class="select-custom-wrapper">
                                 <select id="addr-ward" required disabled onchange="onWardChange()">
                                     <option value="" disabled selected>Xã/Phường *</option>
                                 </select>
-                            </div>
-                        </div>
-
-                        <!-- Custom Ward input if "Khác (Tự nhập)" selected -->
-                        <div id="custom-ward-wrapper" style="display: none; margin-top: 0.5rem; margin-bottom: 0.75rem;">
-                            <div class="input-wrapper-custom" style="border-color: #3b82f6;">
-                                <input type="text" id="addr-ward-custom" class="input-field-custom" placeholder="Nhập tên Xã/Phường thủ công *" oninput="updateCombinedAddress()" />
                             </div>
                         </div>
                     </div>
@@ -1465,472 +1413,173 @@
     let manualItems = [];
     let manualItemCounter = 0;
 
-    // Standard Address Data mapping with all 63 provinces in Vietnam
-    const addressData = {
-        "An Giang": {
-            "Thành phố Long Xuyên": ["Phường Mỹ Bình", "Phường Mỹ Long", "Phường Mỹ Phước", "Phường Mỹ Thạnh", "Khác (Tự nhập)"],
-            "Thành phố Châu Đốc": ["Phường Châu Phú A", "Phường Châu Phú B", "Phường Vĩnh Mỹ", "Khác (Tự nhập)"],
-            "Huyện Thoại Sơn": ["Thị trấn Núi Sập", "Xã Thoại Giang", "Xã Định Mỹ", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bà Rịa - Vũng Tàu": {
-            "Thành phố Vũng Tàu": ["Phường 1", "Phường 2", "Phường Thắng Tam", "Phường Nguyễn An Ninh", "Khác (Tự nhập)"],
-            "Thành phố Bà Rịa": ["Phường Phước Trung", "Phường Phước Hiệp", "Phường Long Hương", "Khác (Tự nhập)"],
-            "Huyện Long Điền": ["Thị trấn Long Điền", "Thị trấn Long Hải", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bạc Liêu": {
-            "Thành phố Bạc Liêu": ["Phường 1", "Phường 3", "Phường 5", "Phường Nhà Mát", "Khác (Tự nhập)"],
-            "Huyện Hòa Bình": ["Thị trấn Hòa Bình", "Xã Vĩnh Mỹ B", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bắc Giang": {
-            "Thành phố Bắc Giang": ["Phường Trần Nguyên Hãn", "Phường Lê Lợi", "Phường Hoàng Văn Thụ", "Khác (Tự nhập)"],
-            "Huyện Việt Yên": ["Thị trấn Bích Động", "Thị trấn Nếnh", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bắc Kạn": {
-            "Thành phố Bắc Kạn": ["Phường Nguyễn Thị Minh Khai", "Phường Phùng Chí Kiên", "Khác (Tự nhập)"],
-            "Huyện Chợ Đồn": ["Thị trấn Bằng Lũng", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bắc Ninh": {
-            "Thành phố Bắc Ninh": ["Phường Ninh Xá", "Phường Tiền An", "Phường Vệ An", "Phường Võ Cường", "Khác (Tự nhập)"],
-            "Thành phố Từ Sơn": ["Phường Đông Ngàn", "Phường Đồng Kỵ", "Phường Trang Hạ", "Khác (Tự nhập)"],
-            "Huyện Yên Phong": ["Thị trấn Chờ", "Xã Long Châu", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bến Tre": {
-            "Thành phố Bến Tre": ["Phường 1", "Phường 3", "Phường Phú Khương", "Phường Phú Tân", "Khác (Tự nhập)"],
-            "Huyện Châu Thành": ["Thị trấn Châu Thành", "Xã Tam Phước", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bình Dương": {
-            "Thủ Dầu Một": ["Phú Cường", "Hiệp Thành", "Chánh Nghĩa", "Phú Hòa", "Phú Lợi", "Khác (Tự nhập)"],
-            "Thuận An": ["Lái Thiêu", "An Thạnh", "Vĩnh Phú", "Bình Hòa", "Thuận Giao", "Khác (Tự nhập)"],
-            "Dĩ An": ["Dĩ An", "An Bình", "Bình An", "Bình Thắng", "Đông Hòa", "Tân Đông Hiệp", "Khác (Tự nhập)"],
-            "Tân Uyên": ["Uyên Hưng", "Hội Nghĩa", "Khánh Bình", "Khác (Tự nhập)"],
-            "Bến Cát": ["Mỹ Phước", "Thới Hòa", "Chánh Phú Hòa", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bình Định": {
-            "Thành phố Quy Nhơn": ["Phường Nguyễn Văn Cừ", "Phường Ngô Mây", "Phường Ghềnh Ráng", "Khác (Tự nhập)"],
-            "Thị xã An Nhơn": ["Phường Bình Định", "Phường Đập Đá", "Khác (Tự nhập)"],
-            "Huyện Tuy Phước": ["Thị trấn Tuy Phước", "Thị trấn Diêu Trì", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bình Phước": {
-            "Thành phố Đồng Xoài": ["Phường Tân Bình", "Phường Tân Xuân", "Phường Tân Phú", "Khác (Tự nhập)"],
-            "Thị xã Bình Long": ["Phường An Lộc", "Phường Hưng Chiến", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Bình Thuận": {
-            "Thành phố Phan Thiết": ["Phường Mũi Né", "Phường Hàm Tiến", "Phường Phú Thủy", "Khác (Tự nhập)"],
-            "Thị xã La Gi": ["Phường Phước Hội", "Phường Phước Lộc", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Cà Mau": {
-            "Thành phố Cà Mau": ["Phường 1", "Phường 5", "Phường 8", "Phường Tân Xuyên", "Khác (Tự nhập)"],
-            "Huyện Trần Văn Thời": ["Thị trấn Trần Văn Thời", "Thị trấn Sông Đốc", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Cao Bằng": {
-            "Thành phố Cao Bằng": ["Phường Hợp Giang", "Phường Sông Hiến", "Phường Đề Thám", "Khác (Tự nhập)"],
-            "Huyện Quảng Hòa": ["Thị trấn Quảng Uyên", "Thị trấn Hòa Thuận", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Cần Thơ": {
-            "Quận Ninh Kiều": ["Phường An Khánh", "Phường An Bình", "Phường Xuân Khánh", "Phường Tân An", "Khác (Tự nhập)"],
-            "Quận Cái Răng": ["Phường Lê Bình", "Phường Hưng Thạnh", "Khác (Tự nhập)"],
-            "Quận Bình Thủy": ["Phường Bình Thủy", "Phường An Thới", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Đà Nẵng": {
-            "Hải Châu": ["Thạch Thang", "Thanh Bình", "Thuận Phước", "Hòa Cường Bắc", "Hòa Cường Nam", "Khác (Tự nhập)"],
-            "Thanh Khê": ["Vĩnh Trung", "Tân Chính", "Thạc Gián", "Chính Gián", "Hòa Khê", "Khác (Tự nhập)"],
-            "Liên Chiểu": ["Hòa Khánh Bắc", "Hòa Khánh Nam", "Hòa Minh", "Khác (Tự nhập)"],
-            "Sơn Trà": ["An Hải Bắc", "An Hải Tây", "Mân Thái", "Thọ Quang", "Khác (Tự nhập)"],
-            "Ngũ Hành Sơn": ["Mỹ An", "Khuê Mỹ", "Hòa Hải", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Đắk Lắk": {
-            "Thành phố Buôn Ma Thuột": ["Phường Thắng Lợi", "Phường Tân Lợi", "Phường Tân An", "Khác (Tự nhập)"],
-            "Thị xã Buôn Hồ": ["Phường An Lạc", "Phường Đạt Hiếu", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Đắk Nông": {
-            "Thành phố Gia Nghĩa": ["Phường Nghĩa Đức", "Phường Nghĩa Trung", "Phường Nghĩa Tân", "Khác (Tự nhập)"],
-            "Huyện Đắk Mil": ["Thị trấn Đắk Mil", "Xã Thuận An", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Điện Biên": {
-            "Thành phố Điện Biên Phủ": ["Phường Mường Thanh", "Phường Tân Thanh", "Phường Thanh Trường", "Khác (Tự nhập)"],
-            "Thị xã Mường Lay": ["Phường Na Lay", "Phường Sông Đà", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Đồng Nai": {
-            "Thành phố Biên Hòa": ["Phường Quyết Thắng", "Phường Thanh Bình", "Phường Trảng Dài", "Phường Tân Phong", "Khác (Tự nhập)"],
-            "Thành phố Long Khánh": ["Phường Xuân An", "Phường Xuân Bình", "Phường Phú Bình", "Khác (Tự nhập)"],
-            "Huyện Nhơn Trạch": ["Xã Hiệp Phước", "Xã Phước Thiền", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Đồng Tháp": {
-            "Thành phố Cao Lãnh": ["Phường 1", "Phường 2", "Phường Mỹ Phú", "Phường Hòa Thuận", "Khác (Tự nhập)"],
-            "Thành phố Sa Đéc": ["Phường 1", "Phường 2", "Phường An Hòa", "Khác (Tự nhập)"],
-            "Thành phố Hồng Ngự": ["Phường An Thạnh", "Phường An Lạc", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Gia Lai": {
-            "Thành phố Pleiku": ["Phường Diên Hồng", "Phường Tây Sơn", "Phường Yên Đỗ", "Khác (Tự nhập)"],
-            "Thị xã An Khê": ["Phường Tây Sơn", "Phường An Bình", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hà Giang": {
-            "Thành phố Hà Giang": ["Phường Trần Phú", "Phường Minh Khai", "Phường Nguyễn Trãi", "Khác (Tự nhập)"],
-            "Huyện Đồng Văn": ["Thị trấn Đồng Văn", "Xã Lũng Cú", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hà Nam": {
-            "Thành phố Phủ Lý": ["Phường Lương Khánh Thiện", "Phường Minh Khai", "Phường Liêm Chính", "Khác (Tự nhập)"],
-            "Thị xã Duy Tiên": ["Phường Hòa Mạc", "Phường Đồng Văn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hà Nội": {
-            "Cầu Giấy": ["Dịch Vọng", "Dịch Vọng Hậu", "Yên Hòa", "Mai Dịch", "Quan Hoa", "Khác (Tự nhập)"],
-            "Ba Đình": ["Trúc Bạch", "Vĩnh Phúc", "Cống Vị", "Kim Mã", "Giảng Võ", "Khác (Tự nhập)"],
-            "Đống Đa": ["Láng Thượng", "Láng Hạ", "Cát Linh", "Quốc Tử Giám", "Khương Thượng", "Khác (Tự nhập)"],
-            "Hoàn Kiếm": ["Hàng Đào", "Hàng Bạc", "Tràng Tiền", "Đồng Xuân", "Cửa Đông", "Khác (Tự nhập)"],
-            "Hai Bà Trưng": ["Bách Khoa", "Đồng Tâm", "Bạch Mai", "Trương Định", "Minh Khai", "Khác (Tự nhập)"],
-            "Tây Hồ": ["Quảng An", "Xuân La", "Bưởi", "Thụy Khuê", "Phú Thượng", "Khác (Tự nhập)"],
-            "Thanh Xuân": ["Khương Mai", "Khương Trung", "Nhân Chính", "Thanh Xuân Bắc", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hà Tĩnh": {
-            "Thành phố Hà Tĩnh": ["Phường Trần Phú", "Phường Nam Hà", "Phường Bắc Hà", "Khác (Tự nhập)"],
-            "Thị xã Kỳ Anh": ["Phường Sông Trí", "Phường Kỳ Thịnh", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hải Dương": {
-            "Thành phố Hải Dương": ["Phường Trần Hưng Đạo", "Phường Quang Trung", "Phường Ngọc Châu", "Khác (Tự nhập)"],
-            "Chí Linh": ["Phường Sao Đỏ", "Phường Cộng Hòa", "Khác (Tự nhập)"],
-            "Kinh Môn": ["Phường An Lưu", "Phường Hiệp An", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hải Phòng": {
-            "Quận Hồng Bàng": ["Phường Hoàng Văn Thụ", "Phường Minh Khai", "Phường Thượng Lý", "Khác (Tự nhập)"],
-            "Quận Lê Chân": ["Phường An Biên", "Phường Cát Dài", "Phường Kênh Dương", "Khác (Tự nhập)"],
-            "Quận Ngô Quyền": ["Phường Máy Tơ", "Phường Lạch Tray", "Phường Gia Viên", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hậu Giang": {
-            "Thành phố Vị Thanh": ["Phường 1", "Phường 3", "Phường 5", "Khác (Tự nhập)"],
-            "Thành phố Ngã Bảy": ["Phường Ngã Bảy", "Phường Lái Hiếu", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hòa Bình": {
-            "Thành phố Hòa Bình": ["Phường Phương Lâm", "Phường Đồng Tiến", "Phường Hữu Nghị", "Khác (Tự nhập)"],
-            "Huyện Lương Sơn": ["Thị trấn Lương Sơn", "Xã Hòa Sơn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Hưng Yên": {
-            "Thành phố Hưng Yên": ["Phường Hiến Nam", "Phường Lê Lợi", "Phường Lam Sơn", "Khác (Tự nhập)"],
-            "Thị xã Mỹ Hào": ["Phường Bần Yên Nhân", "Phường Nhân Hòa", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Khánh Hòa": {
-            "Thành phố Nha Trang": ["Phường Lộc Thọ", "Phường Tân Lập", "Phường Vĩnh Nguyên", "Phường Vĩnh Hải", "Khác (Tự nhập)"],
-            "Thành phố Cam Ranh": ["Phường Ba Ngòi", "Phường Cam Lộc", "Phường Cam Thuận", "Khác (Tự nhập)"],
-            "Thị xã Ninh Hòa": ["Phường Ninh Hiệp", "Phường Ninh Giang", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Kiên Giang": {
-            "Thành phố Rạch Giá": ["Phường Vĩnh Thanh Vân", "Phường Vĩnh Lạc", "Phường An Hòa", "Khác (Tự nhập)"],
-            "Thành phố Hà Tiên": ["Phường Đông Hồ", "Phường Pháo Đài", "Khác (Tự nhập)"],
-            "Thành phố Phú Quốc": ["Phường Dương Đông", "Phường An Thới", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Kon Tum": {
-            "Thành phố Kon Tum": ["Phường Quyết Thắng", "Phường Quang Trung", "Phường Thống Nhất", "Khác (Tự nhập)"],
-            "Huyện Đắk Hà": ["Thị trấn Đắk Hà", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Lai Châu": {
-            "Thành phố Lai Châu": ["Phường Quyết Tiến", "Phường Tân Phong", "Khác (Tự nhập)"],
-            "Huyện Than Uyên": ["Thị trấn Than Uyên", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Lạng Sơn": {
-            "Thành phố Lạng Sơn": ["Phường Hoàng Văn Thụ", "Phường Tam Thanh", "Phường Chi Lăng", "Khác (Tự nhập)"],
-            "Huyện Cao Lộc": ["Thị trấn Cao Lộc", "Thị trấn Đồng Đăng", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Lào Cai": {
-            "Thành phố Lào Cai": ["Phường Cốc Lếu", "Phường Kim Tân", "Phường Bắc Cường", "Khác (Tự nhập)"],
-            "Thị xã Sa Pa": ["Phường Sa Pa", "Phường Hàm Rồng", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Lâm Đồng": {
-            "Thành phố Đà Lạt": ["Phường 1", "Phường 2", "Phường 9", "Phường 10", "Khác (Tự nhập)"],
-            "Thành phố Bảo Lộc": ["Phường 1", "Phường 2", "Phường B'Lao", "Khác (Tự nhập)"],
-            "Huyện Đức Trọng": ["Thị trấn Liên Nghĩa", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Long An": {
-            "Thành phố Tân An": ["Phường 1", "Phường 3", "Phường 4", "Phường Khánh Hậu", "Khác (Tự nhập)"],
-            "Thị xã Kiến Tường": ["Phường 1", "Phường 2", "Khác (Tự nhập)"],
-            "Huyện Đức Hòa": ["Thị trấn Hậu Nghĩa", "Thị trấn Đức Hòa", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Nam Định": {
-            "Thành phố Nam Định": ["Phường Vị Hoàng", "Phường Bà Triệu", "Phường Trần Hưng Đạo", "Khác (Tự nhập)"],
-            "Huyện Hải Hậu": ["Thị trấn Yên Định", "Thị trấn Cồn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Nghệ An": {
-            "Thành phố Vinh": ["Phường Quang Trung", "Phường Hưng Dũng", "Phường Trường Thi", "Phường Bến Thủy", "Khác (Tự nhập)"],
-            "Thị xã Cửa Lò": ["Phường Thu Thủy", "Phường Nghi Hương", "Khác (Tự nhập)"],
-            "Thị xã Thái Hòa": ["Phường Hòa Hiếu", "Phường Quang Phong", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Ninh Bình": {
-            "Thành phố Ninh Bình": ["Phường Vân Giang", "Phường Thanh Bình", "Phường Đông Thành", "Khác (Tự nhập)"],
-            "Thành phố Tam Điệp": ["Phường Trung Sơn", "Phường Bắc Sơn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Ninh Thuận": {
-            "Thành phố Phan Rang - Tháp Chàm": ["Phường Mỹ Hương", "Phường Tấn Tài", "Phường Đô Vinh", "Khác (Tự nhập)"],
-            "Huyện Ninh Sơn": ["Thị trấn Tân Sơn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Phú Thọ": {
-            "Thành phố Việt Trì": ["Phường Gia Cẩm", "Phường Tiên Cát", "Phường Thọ Sơn", "Khác (Tự nhập)"],
-            "Thị xã Phú Thọ": ["Phường Phong Châu", "Phường Âu Cơ", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Phú Yên": {
-            "Thành phố Tuy Hòa": ["Phường 1", "Phường 3", "Phường 5", "Phường Phú Lâm", "Khác (Tự nhập)"],
-            "Thị xã Sông Cầu": ["Phường Xuân Yên", "Phường Xuân Phú", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Quảng Bình": {
-            "Thành phố Đồng Hới": ["Phường Đồng Mỹ", "Phường Hải Đình", "Phường Bắc Lý", "Khác (Tự nhập)"],
-            "Thị xã Ba Đồn": ["Phường Ba Đồn", "Phường Quảng Thọ", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Quảng Nam": {
-            "Thành phố Tam Kỳ": ["Phường An Mỹ", "Phường Tân Thạnh", "Phường Phước Hòa", "Khác (Tự nhập)"],
-            "Thành phố Hội An": ["Phường Minh An", "Phường Sơn Phong", "Phường Cẩm Phô", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Quảng Ngãi": {
-            "Thành phố Quảng Ngãi": ["Phường Chánh Lộ", "Phường Nghĩa Chánh", "Phường Trần Hưng Đạo", "Khác (Tự nhập)"],
-            "Thị xã Đức Phổ": ["Phường Nguyễn Nghiêm", "Phường Phổ Thạnh", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Quảng Ninh": {
-            "Thành phố Hạ Long": ["Phường Hồng Gai", "Phường Bãi Cháy", "Phường Hồng Hà", "Phường Cao Xanh", "Khác (Tự nhập)"],
-            "Thành phố Cẩm Phả": ["Phường Cẩm Tây", "Phường Cẩm Trung", "Phường Cẩm Thủy", "Khác (Tự nhập)"],
-            "Thành phố Móng Cái": ["Phường Hòa Lạc", "Phường Trần Phú", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Quảng Trị": {
-            "Thành phố Đông Hà": ["Phường 1", "Phường 5", "Phường Đông Giang", "Khác (Tự nhập)"],
-            "Thị xã Quảng Trị": ["Phường 1", "Phường An Đôn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Sóc Trăng": {
-            "Thành phố Sóc Trăng": ["Phường 1", "Phường 3", "Phường 6", "Phường 10", "Khác (Tự nhập)"],
-            "Thị xã Vĩnh Châu": ["Phường 1", "Phường 2", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Sơn La": {
-            "Thành phố Sơn La": ["Phường Tô Hiệu", "Phường Quyết Thắng", "Phường Chiềng Lề", "Khác (Tự nhập)"],
-            "Huyện Mộc Châu": ["Thị trấn Mộc Châu", "Thị trấn Nông trường Mộc Châu", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Tây Ninh": {
-            "Thành phố Tây Ninh": ["Phường 1", "Phường 3", "Phường Hiệp Ninh", "Phường Ninh Sơn", "Khác (Tự nhập)"],
-            "Thị xã Trảng Bàng": ["Phường Trảng Bàng", "Phường An Tịnh", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Thái Bình": {
-            "Thành phố Thái Bình": ["Phường Lê Hồng Phong", "Phường Đề Thám", "Phường Kỳ Bá", "Khác (Tự nhập)"],
-            "Huyện Tiền Hải": ["Thị trấn Tiền Hải", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Thái Nguyên": {
-            "Thành phố Thái Nguyên": ["Phường Phan Đình Phùng", "Phường Quang Trung", "Phường Trưng Vương", "Khác (Tự nhập)"],
-            "Thành phố Sông Công": ["Phường Cải Đan", "Phường Mỏ Chè", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Thanh Hóa": {
-            "Thành phố Thanh Hóa": ["Phường Điện Biên", "Phường Lam Sơn", "Phường Ba Đình", "Phường Đông Thọ", "Khác (Tự nhập)"],
-            "Thành phố Sầm Sơn": ["Phường Trường Sơn", "Phường Bắc Sơn", "Khác (Tự nhập)"],
-            "Thị xã Bỉm Sơn": ["Phường Ngọc Trạo", "Phường Ba Đình", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Thừa Thiên Huế": {
-            "Thành phố Huế": ["Phường Phú Hội", "Phường Vĩnh Ninh", "Phường Thuận Hòa", "Phường Vỹ Dạ", "Khác (Tự nhập)"],
-            "Thị xã Hương Thủy": ["Phường Phú Bài", "Phường Thủy Lương", "Khác (Tự nhập)"],
-            "Thị xã Hương Trà": ["Phường Tứ Hạ", "Phường Hương Văn", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Tiền Giang": {
-            "Thành phố Mỹ Tho": ["Phường 1", "Phường 5", "Phường 7", "Phường Tân Long", "Khác (Tự nhập)"],
-            "Thị xã Gò Công": ["Phường 1", "Phường 2", "Khác (Tự nhập)"],
-            "Thị xã Cai Lậy": ["Phường 1", "Phường 4", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "TP. Hồ Chí Minh": {
-            "Quận 1": ["Bến Nghé", "Bến Thành", "Đa Kao", "Tân Định", "Phạm Ngũ Lão", "Khác (Tự nhập)"],
-            "Quận 3": ["Võ Thị Sáu", "Phường 1", "Phường 2", "Phường 5", "Phường 9", "Khác (Tự nhập)"],
-            "Quận 10": ["Phường 1", "Phường 2", "Phường 12", "Phường 14", "Phường 15", "Khác (Tự nhập)"],
-            "Quận 5": ["Phường 1", "Phường 5", "Phường 8", "Phường 11", "Khác (Tự nhập)"],
-            "Quận 7": ["Tân Phong", "Tân Quy", "Phú Mỹ", "Tân Thuận Đông", "Khác (Tự nhập)"],
-            "Thủ Đức": ["Thảo Điền", "An Phú", "Bình Thọ", "Linh Trung", "Hiệp Bình Chánh", "Khác (Tự nhập)"],
-            "Bình Thạnh": ["Phường 15", "Phường 19", "Phường 21", "Phường 25", "Khác (Tự nhập)"],
-            "Gò Vấp": ["Phường 1", "Phường 5", "Phường 7", "Phường 10", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Trà Vinh": {
-            "Thành phố Trà Vinh": ["Phường 1", "Phường 5", "Phường 8", "Khác (Tự nhập)"],
-            "Thị xã Duyên Hải": ["Phường 1", "Phường 2", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Tuyên Quang": {
-            "Thành phố Tuyên Quang": ["Phường Tân Quang", "Phường Minh Xuân", "Phường Phan Thiết", "Khác (Tự nhập)"],
-            "Huyện Sơn Dương": ["Thị trấn Sơn Dương", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Vĩnh Long": {
-            "Thành phố Vĩnh Long": ["Phường 1", "Phường 4", "Phường 9", "Khác (Tự nhập)"],
-            "Thị xã Bình Minh": ["Phường Cái Vồn", "Phường Đông Thuận", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Vĩnh Long": {
-            "Thành phố Vĩnh Long": ["Phường 1", "Phường 4", "Phường 9", "Khác (Tự nhập)"],
-            "Thị xã Bình Minh": ["Phường Cái Vồn", "Phường Đông Thuận", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Vĩnh Phúc": {
-            "Thành phố Vĩnh Yên": ["Phường Ngô Quyền", "Phường Liên Bảo", "Phường Tích Sơn", "Khác (Tự nhập)"],
-            "Thành phố Phúc Yên": ["Phường Trưng Trắc", "Phường Hùng Vương", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        },
-        "Yên Bái": {
-            "Thành phố Yên Bái": ["Phường Hồng Hà", "Phường Đồng Tâm", "Phường Minh Tân", "Khác (Tự nhập)"],
-            "Thị xã Nghĩa Lộ": ["Phường Trung Tâm", "Phường Tân An", "Khác (Tự nhập)"],
-            "Khác (Tự nhập)": ["Khác (Tự nhập)"]
-        }
-    };
-
+    // Dynamic Address Handling via AddressService
+    let apiAddressType = 'CURRENT'; // 'CURRENT' or 'LEGACY'
     let currentAddressType = 'detail';
 
-    // Dropdown change handlers
-    function onProvinceChange() {
-        const province = document.getElementById("addr-province").value;
-        const districtSelect = document.getElementById("addr-district");
-        const wardSelect = document.getElementById("addr-ward");
+    // Include the service script
+    const script = document.createElement('script');
+    script.src = '/js/address-service.js';
+    script.onload = () => { loadProvinces(); };
+    document.head.appendChild(script);
 
-        // Reset manual custom input wrappers and values
-        document.getElementById("custom-district-wrapper").style.display = "none";
-        document.getElementById("addr-district-custom").value = "";
-        document.getElementById("custom-ward-wrapper").style.display = "none";
-        document.getElementById("addr-ward-custom").value = "";
-
-        districtSelect.innerHTML = '<option value="" disabled selected>Huyện/Quận *</option>';
-        wardSelect.innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
-        wardSelect.disabled = true;
-
-        if (addressData[province]) {
-            districtSelect.disabled = false;
-            for (const district in addressData[province]) {
-                const opt = document.createElement("option");
-                opt.value = district;
-                opt.innerText = district;
-                districtSelect.appendChild(opt);
-            }
+    async function loadProvinces() {
+        const provSelect = document.getElementById("addr-province");
+        provSelect.innerHTML = '<option value="" disabled selected>Tỉnh/Thành phố *</option>';
+        
+        let provinces = [];
+        if (apiAddressType === 'CURRENT') {
+            provinces = await AddressService.getCurrentProvinces();
         } else {
-            districtSelect.disabled = true;
+            provinces = await AddressService.getLegacyProvinces();
         }
-        updateCombinedAddress();
-        calculateAllTotals();
+        
+        if (provinces && provinces.length > 0) {
+            provinces.forEach(p => {
+                const opt = document.createElement("option");
+                opt.value = p.code;
+                opt.innerText = p.name;
+                provSelect.appendChild(opt);
+            });
+        }
     }
 
-    function onDistrictChange() {
-        const province = document.getElementById("addr-province").value;
-        const district = document.getElementById("addr-district").value;
-        const wardSelect = document.getElementById("addr-ward");
-
-        // Reset ward custom input wrapper and value
-        document.getElementById("custom-ward-wrapper").style.display = "none";
-        document.getElementById("addr-ward-custom").value = "";
-
-        if (district === "Khác (Tự nhập)") {
-            document.getElementById("custom-district-wrapper").style.display = "block";
-            document.getElementById("addr-district-custom").focus();
-            
-            wardSelect.innerHTML = '<option value="Khác (Tự nhập)" selected>Khác (Tự nhập)</option>';
-            wardSelect.disabled = false;
-            onWardChange();
+    async function onAddressTypeChange() {
+        const radios = document.getElementsByName("ui_addr_type");
+        for (const radio of radios) {
+            if (radio.checked) {
+                apiAddressType = radio.value;
+                break;
+            }
+        }
+        
+        document.getElementById("addr-type-hidden").value = apiAddressType;
+        
+        const wrapperDistrict = document.getElementById("wrapper-district");
+        const districtSelect = document.getElementById("addr-district");
+        
+        if (apiAddressType === 'CURRENT') {
+            wrapperDistrict.style.display = 'none';
+            districtSelect.required = false;
         } else {
-            document.getElementById("custom-district-wrapper").style.display = "none";
-            document.getElementById("addr-district-custom").value = "";
-            
-            wardSelect.innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
+            wrapperDistrict.style.display = 'block';
+            districtSelect.required = true;
+        }
+        
+        // Reset selections
+        document.getElementById("addr-province").value = "";
+        document.getElementById("addr-district").innerHTML = '<option value="" disabled selected>Huyện/Quận *</option>';
+        document.getElementById("addr-ward").innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
+        document.getElementById("addr-district").disabled = true;
+        document.getElementById("addr-ward").disabled = true;
+        
+        updateCombinedAddress();
+        await loadProvinces();
+    }
 
-            if (addressData[province] && addressData[province][district]) {
-                wardSelect.disabled = false;
-                addressData[province][district].forEach(ward => {
+    async function onProvinceChange() {
+        const provSelect = document.getElementById("addr-province");
+        const districtSelect = document.getElementById("addr-district");
+        const wardSelect = document.getElementById("addr-ward");
+        
+        const provCode = provSelect.value;
+        const provName = provSelect.options[provSelect.selectedIndex].text;
+        
+        document.getElementById("addr-province-code").value = provCode;
+        document.getElementById("addr-province-name").value = provName;
+        
+        document.getElementById("addr-district-code").value = "";
+        document.getElementById("addr-district-name").value = "";
+        document.getElementById("addr-ward-code").value = "";
+        document.getElementById("addr-ward-name").value = "";
+        
+        districtSelect.innerHTML = '<option value="" disabled selected>Huyện/Quận *</option>';
+        wardSelect.innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
+        
+        if (apiAddressType === 'LEGACY') {
+            districtSelect.disabled = true;
+            wardSelect.disabled = true;
+            
+            const districts = await AddressService.getLegacyDistricts(provCode);
+            if (districts && districts.length > 0) {
+                districtSelect.disabled = false;
+                districts.forEach(d => {
                     const opt = document.createElement("option");
-                    opt.value = ward;
-                    opt.innerText = ward;
+                    opt.value = d.code;
+                    opt.innerText = d.name;
+                    districtSelect.appendChild(opt);
+                });
+            }
+        } else {
+            // CURRENT mode skips district, go straight to wards
+            wardSelect.disabled = true;
+            const wards = await AddressService.getCurrentWards(provCode);
+            if (wards && wards.length > 0) {
+                wardSelect.disabled = false;
+                wards.forEach(w => {
+                    const opt = document.createElement("option");
+                    opt.value = w.code;
+                    opt.innerText = w.name;
                     wardSelect.appendChild(opt);
                 });
-            } else {
-                wardSelect.disabled = true;
+            }
+        }
+        updateCombinedAddress();
+    }
+
+    async function onDistrictChange() {
+        const districtSelect = document.getElementById("addr-district");
+        const wardSelect = document.getElementById("addr-ward");
+        
+        const distCode = districtSelect.value;
+        const distName = districtSelect.options[districtSelect.selectedIndex].text;
+        
+        document.getElementById("addr-district-code").value = distCode;
+        document.getElementById("addr-district-name").value = distName;
+        
+        document.getElementById("addr-ward-code").value = "";
+        document.getElementById("addr-ward-name").value = "";
+        
+        wardSelect.innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
+        wardSelect.disabled = true;
+        
+        if (apiAddressType === 'LEGACY') {
+            const wards = await AddressService.getLegacyWards(distCode);
+            if (wards && wards.length > 0) {
+                wardSelect.disabled = false;
+                wards.forEach(w => {
+                    const opt = document.createElement("option");
+                    opt.value = w.code;
+                    opt.innerText = w.name;
+                    wardSelect.appendChild(opt);
+                });
             }
         }
         updateCombinedAddress();
     }
 
     function onWardChange() {
-        const ward = document.getElementById("addr-ward").value;
-        if (ward === "Khác (Tự nhập)") {
-            document.getElementById("custom-ward-wrapper").style.display = "block";
-            document.getElementById("addr-ward-custom").focus();
-        } else {
-            document.getElementById("custom-ward-wrapper").style.display = "none";
-            document.getElementById("addr-ward-custom").value = "";
-        }
+        const wardSelect = document.getElementById("addr-ward");
+        const wardCode = wardSelect.value;
+        const wardName = wardSelect.options[wardSelect.selectedIndex].text;
+        
+        document.getElementById("addr-ward-code").value = wardCode;
+        document.getElementById("addr-ward-name").value = wardName;
+        
         updateCombinedAddress();
     }
 
     function updateCombinedAddress() {
         const house = document.getElementById("addr-house").value.trim();
-
-        let province = document.getElementById("addr-province").value;
-        if (province === "Tỉnh/Thành phố *") province = "";
-
-        let district = document.getElementById("addr-district").value;
-        if (district === "Huyện/Quận *" || district === "") {
-            district = "";
-        } else if (district === "Khác (Tự nhập)") {
-            district = document.getElementById("addr-district-custom").value.trim();
-        }
-
-        let ward = document.getElementById("addr-ward").value;
-        if (ward === "Xã/Phường *" || ward === "") {
-            ward = "";
-        } else if (ward === "Khác (Tự nhập)") {
-            ward = document.getElementById("addr-ward-custom").value.trim();
-        }
+        const provName = document.getElementById("addr-province-name").value;
+        const distName = document.getElementById("addr-district-name").value;
+        const wardName = document.getElementById("addr-ward-name").value;
 
         let parts = [];
         if (house) parts.push(house);
-        if (ward) parts.push(ward);
-        if (district) parts.push(district);
-        if (province) parts.push(province);
+        if (wardName) parts.push(wardName);
+        if (distName) parts.push(distName);
+        if (provName) parts.push(provName);
 
         if (currentAddressType === 'smart-box') {
             parts.unshift("[Tủ Smart Box]");
@@ -2108,6 +1757,7 @@
 
     function onCodAmountInput(input) {
         formatCurrencyInput(input);
+        document.getElementById("cod-amount-hidden").value = input.value.replace(/[^0-9]/g, "") || "0";
         document.getElementById("sticky-val-cod").innerText = input.value ? input.value + " đ" : "0 đ";
     }
 
@@ -2211,6 +1861,7 @@
         if (document.getElementById("cod-sync-checkbox").checked) {
             const formatted = totalValue > 0 ? totalValue.toLocaleString('vi-VN') : "0";
             document.getElementById("cod-amount-input").value = formatted;
+            document.getElementById("cod-amount-hidden").value = totalValue > 0 ? totalValue.toString() : "0";
             document.getElementById("sticky-val-cod").innerText = formatted + " đ";
         }
     }

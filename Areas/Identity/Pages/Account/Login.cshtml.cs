@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using SDMS.Models;
 
 namespace SDMS.Areas.Identity.Pages.Account
@@ -33,31 +34,31 @@ namespace SDMS.Areas.Identity.Pages.Account
         }
 
         [BindProperty]
-        public InputModel Input { get; set; }
+        public InputModel Input { get; set; } = new();
 
-        public IList<AuthenticationScheme> ExternalLogins { get; set; }
+        public IList<AuthenticationScheme> ExternalLogins { get; set; } = new List<AuthenticationScheme>();
 
-        public string ReturnUrl { get; set; }
+        public string? ReturnUrl { get; set; }
 
         [TempData]
-        public string ErrorMessage { get; set; }
+        public string? ErrorMessage { get; set; }
 
         public class InputModel
         {
             [Required(ErrorMessage = "Vui lòng nhập tài khoản")]
             [Display(Name = "Tài khoản (Số điện thoại / Mã nhân viên)")]
-            public string Identifier { get; set; }
+            public string Identifier { get; set; } = string.Empty;
 
             [Required(ErrorMessage = "Vui lòng nhập mật khẩu")]
             [DataType(DataType.Password)]
             [Display(Name = "Mật khẩu")]
-            public string Password { get; set; }
+            public string Password { get; set; } = string.Empty;
 
             [Display(Name = "Nhớ mật khẩu?")]
             public bool RememberMe { get; set; }
         }
 
-        public async Task OnGetAsync(string returnUrl = null)
+        public async Task OnGetAsync(string? returnUrl = null)
         {
             if (!string.IsNullOrEmpty(ErrorMessage))
             {
@@ -73,7 +74,7 @@ namespace SDMS.Areas.Identity.Pages.Account
             ReturnUrl = returnUrl;
         }
 
-        public async Task<IActionResult> OnPostAsync(string returnUrl = null)
+        public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
         {
             returnUrl ??= Url.Content("~/");
 
@@ -81,10 +82,12 @@ namespace SDMS.Areas.Identity.Pages.Account
         
             if (ModelState.IsValid)
             {
-                ApplicationUser user = null;
+                ApplicationUser? user = null;
 
                 // 1. Try to find if the identifier is a MaNhanVien or SoDienThoai
-                var nhanVien = _context.NhanViens.FirstOrDefault(n => n.MaNhanVien == Input.Identifier || n.SoDienThoai == Input.Identifier);
+                var nhanVien = await _context.NhanViens
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(n => n.MaNhanVien == Input.Identifier || n.SoDienThoai == Input.Identifier);
                 if (nhanVien != null && !string.IsNullOrEmpty(nhanVien.UserId))
                 {
                     user = await _userManager.FindByIdAsync(nhanVien.UserId);
@@ -104,7 +107,7 @@ namespace SDMS.Areas.Identity.Pages.Account
 
                 if (user != null)
                 {
-                    var result = await _signInManager.PasswordSignInAsync(user.UserName, Input.Password, Input.RememberMe, lockoutOnFailure: false);
+                    var result = await _signInManager.PasswordSignInAsync(user, Input.Password, Input.RememberMe, lockoutOnFailure: true);
                     if (result.Succeeded)
                     {
                         _logger.LogInformation("User logged in.");

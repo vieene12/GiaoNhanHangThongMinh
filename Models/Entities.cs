@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Identity;
 
@@ -110,11 +110,43 @@ public class DonHang
     [StringLength(255)]
     public string? DiaChiNguoiNhan { get; set; }
 
+    [StringLength(20)]
+    public string? AddressType { get; set; } = "CURRENT";
+
+    [StringLength(50)]
+    public string? ProvinceCode { get; set; }
+
+    [StringLength(100)]
+    public string? ProvinceName { get; set; }
+
+    [StringLength(50)]
+    public string? DistrictCode { get; set; }
+
+    [StringLength(100)]
+    public string? DistrictName { get; set; }
+
+    [StringLength(50)]
+    public string? WardCode { get; set; }
+
+    [StringLength(100)]
+    public string? WardName { get; set; }
+
+    [StringLength(255)]
+    [Required(ErrorMessage = "Vui lòng nhập địa chỉ giao hàng cụ thể.")]
+    public string AddressDetail { get; set; } = string.Empty;
+
+    [StringLength(500)]
+    public string? DeliveryNote { get; set; }
+
     [Column(TypeName = "decimal(10, 2)")]
     public decimal TongKhoiLuong { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PhiGiaoHang { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    [Range(0, 1000000000, ErrorMessage = "Số tiền COD phải từ 0 đến 1.000.000.000 đồng.")]
+    public decimal SoTienCOD { get; set; }
 
     [StringLength(50)]
     public string? HinhThucThanhToan { get; set; }
@@ -126,6 +158,9 @@ public class DonHang
     public DateTime? NgayHoanThanh { get; set; }
     public DateTime ThoiGianTao { get; set; } = DateTime.Now;
 
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
     [ForeignKey("MaKhachHang")]
     public KhachHang? KhachHang { get; set; }
 
@@ -133,6 +168,8 @@ public class DonHang
     public ICollection<NhapKho> NhapKhos { get; set; } = new List<NhapKho>();
     public ICollection<ThanhToan> ThanhToans { get; set; } = new List<ThanhToan>();
     public ICollection<HanhTrinhDonHang> HanhTrinhDonHangs { get; set; } = new List<HanhTrinhDonHang>();
+    public ICollection<TonKho> TonKhos { get; set; } = new List<TonKho>();
+    public ICollection<XuatKho> XuatKhos { get; set; } = new List<XuatKho>();
 }
 
 [Table("ChiTietDonHang")]
@@ -180,6 +217,9 @@ public class KhoHang
     public string TrangThai { get; set; } = "Hoạt động";
 
     public ICollection<NhapKho> NhapKhos { get; set; } = new List<NhapKho>();
+    public ICollection<TonKho> TonKhos { get; set; } = new List<TonKho>();
+    public ICollection<XuatKho> XuatKhos { get; set; } = new List<XuatKho>();
+    public ICollection<PhanCongKho> PhanCongKhos { get; set; } = new List<PhanCongKho>();
 }
 
 [Table("NhapKho")]
@@ -259,10 +299,6 @@ public class NhanVien
     [StringLength(150)]
     public string? TrangThaiLamViec { get; set; }
 
-    [Required]
-    [StringLength(255)]
-    public string MatKhau { get; set; } = "123456";
-
     public string? UserId { get; set; }
     [ForeignKey("UserId")]
     public ApplicationUser? User { get; set; }
@@ -271,6 +307,226 @@ public class NhanVien
     public ICollection<HanhTrinhDonHang> HanhTrinhDonHangs { get; set; } = new List<HanhTrinhDonHang>();
     public ICollection<NhatKyHeThong> NhatKyHeThongs { get; set; } = new List<NhatKyHeThong>();
     public ICollection<PhanCongCa> PhanCongCas { get; set; } = new List<PhanCongCa>();
+    public ICollection<PhanCongKho> PhanCongKhos { get; set; } = new List<PhanCongKho>();
+}
+
+[Table("TonKho")]
+public class TonKho
+{
+    [StringLength(20)]
+    public string MaKhoHang { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string MaDonHang { get; set; } = string.Empty;
+
+    public int SoLuongKienHang { get; set; }
+
+    [Column(TypeName = "decimal(10, 2)")]
+    public decimal KhoiLuongThucTe { get; set; }
+
+    [StringLength(100)]
+    public string? ViTriLuuTru { get; set; }
+
+    [Required, StringLength(30)]
+    public string TrangThai { get; set; } = "Trong kho";
+
+    public DateTime ThoiGianCapNhat { get; set; } = DateTime.Now;
+
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+    [ForeignKey(nameof(MaKhoHang))]
+    public KhoHang? KhoHang { get; set; }
+
+    [ForeignKey(nameof(MaDonHang))]
+    public DonHang? DonHang { get; set; }
+}
+
+[Table("XuatKho")]
+public class XuatKho
+{
+    [Key, StringLength(20)]
+    public string MaXuatKho { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaDonHang { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaKhoHang { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaNhanVien { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string? MaHanhTrinh { get; set; }
+
+    [StringLength(20)]
+    public string? MaLenhChuyen { get; set; }
+
+    public DateTime ThoiGianXuat { get; set; } = DateTime.Now;
+    public int SoLuongKienHang { get; set; }
+
+    [Required, StringLength(30)]
+    public string TrangThai { get; set; } = "Đã xuất kho";
+
+    [ForeignKey(nameof(MaDonHang))]
+    public DonHang? DonHang { get; set; }
+
+    [ForeignKey(nameof(MaKhoHang))]
+    public KhoHang? KhoHang { get; set; }
+
+    [ForeignKey(nameof(MaNhanVien))]
+    public NhanVien? NhanVien { get; set; }
+
+    [ForeignKey(nameof(MaHanhTrinh))]
+    public HanhTrinhDonHang? HanhTrinhDonHang { get; set; }
+
+    [ForeignKey(nameof(MaLenhChuyen))]
+    public LenhChuyenKho? LenhChuyenKho { get; set; }
+}
+
+[Table("PhanCongKho")]
+public class PhanCongKho
+{
+    [Key, StringLength(20)]
+    public string MaPhanCongKho { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaNhanVien { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaKhoHang { get; set; } = string.Empty;
+
+    public DateTime NgayBatDau { get; set; } = DateTime.Now;
+    public DateTime? NgayKetThuc { get; set; }
+
+    [Required, StringLength(30)]
+    public string TrangThai { get; set; } = "Hoạt động";
+
+    [ForeignKey(nameof(MaNhanVien))]
+    public NhanVien? NhanVien { get; set; }
+
+    [ForeignKey(nameof(MaKhoHang))]
+    public KhoHang? KhoHang { get; set; }
+}
+
+[Table("LenhChuyenKho")]
+public class LenhChuyenKho
+{
+    [Key, StringLength(20)]
+    public string MaLenhChuyen { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaDonHang { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaKhoNguon { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaKhoDich { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaShipperLienKho { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaNguoiTao { get; set; } = string.Empty;
+
+    public int SoThuTuChang { get; set; }
+
+    [StringLength(20)]
+    public string? MaLenhTruoc { get; set; }
+
+    public DateTime ThoiGianTao { get; set; } = DateTime.Now;
+
+    [Required, StringLength(50)]
+    public string TrangThai { get; set; } = SDMS.Services.WarehouseTransferState.WaitingForSourceExport;
+
+    [StringLength(255)]
+    public string? GhiChu { get; set; }
+
+    public int? SoKienXuat { get; set; }
+    public int? SoKienShipperNhan { get; set; }
+    public int? SoKienBanGiaoThucTe { get; set; }
+    public DateTime? ThoiGianXuatKho { get; set; }
+    public DateTime? ThoiGianNhanVanChuyen { get; set; }
+    public DateTime? ThoiGianBanGiao { get; set; }
+    public DateTime? ThoiGianNhapKhoDich { get; set; }
+
+    [StringLength(20)]
+    public string? MaNguoiXuatKho { get; set; }
+
+    [StringLength(20)]
+    public string? MaNguoiNhapKhoDich { get; set; }
+
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+    [ForeignKey(nameof(MaDonHang))]
+    public DonHang? DonHang { get; set; }
+
+    [ForeignKey(nameof(MaKhoNguon))]
+    public KhoHang? KhoNguon { get; set; }
+
+    [ForeignKey(nameof(MaKhoDich))]
+    public KhoHang? KhoDich { get; set; }
+
+    [ForeignKey(nameof(MaShipperLienKho))]
+    public NhanVien? ShipperLienKho { get; set; }
+
+    [ForeignKey(nameof(MaNguoiTao))]
+    public NhanVien? NguoiTao { get; set; }
+
+    [ForeignKey(nameof(MaLenhTruoc))]
+    public LenhChuyenKho? LenhTruoc { get; set; }
+
+    [ForeignKey(nameof(MaNguoiXuatKho))]
+    public NhanVien? NguoiXuatKho { get; set; }
+
+    [ForeignKey(nameof(MaNguoiNhapKhoDich))]
+    public NhanVien? NguoiNhapKhoDich { get; set; }
+
+    public SaiLechBanGiao? SaiLechBanGiao { get; set; }
+}
+
+[Table("SaiLechBanGiao")]
+public class SaiLechBanGiao
+{
+    [Key, StringLength(20)]
+    public string MaSaiLech { get; set; } = string.Empty;
+
+    [Required, StringLength(20)]
+    public string MaLenhChuyen { get; set; } = string.Empty;
+
+    public int SoKienDuKien { get; set; }
+    public int SoKienThucNhan { get; set; }
+    public int ChenhLech { get; set; }
+
+    [Required, StringLength(20)]
+    public string LoaiSaiLech { get; set; } = string.Empty;
+
+    [StringLength(255)]
+    public string? MoTa { get; set; }
+
+    [StringLength(255)]
+    public string? HuongXuLy { get; set; }
+
+    [Required, StringLength(30)]
+    public string TrangThai { get; set; } = "Chờ xử lý";
+
+    public DateTime ThoiGianGhiNhan { get; set; } = DateTime.Now;
+    public DateTime? ThoiGianXuLy { get; set; }
+
+    [StringLength(20)]
+    public string? MaNguoiXuLy { get; set; }
+
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
+    [ForeignKey(nameof(MaLenhChuyen))]
+    public LenhChuyenKho? LenhChuyenKho { get; set; }
+
+    [ForeignKey(nameof(MaNguoiXuLy))]
+    public NhanVien? NguoiXuLy { get; set; }
 }
 
 [Table("HanhTrinhDonHang")]
@@ -288,12 +544,21 @@ public class HanhTrinhDonHang
     [StringLength(20)]
     public string MaNhanVien { get; set; } = string.Empty;
 
+    [StringLength(20)]
+    public string? MaDotGiaoHang { get; set; }
+
+    [StringLength(20)]
+    public string? MaTuyen { get; set; }
+
+    [ForeignKey(nameof(MaTuyen))]
+    public TuyenGiao? TuyenGiao { get; set; }
+
     public DateTime ThoiGianTiepNhan { get; set; } = DateTime.Now;
     public DateTime? ThoiGianHoanThanh { get; set; }
 
     [Required]
     [StringLength(50)]
-    public string TrangThai { get; set; } = "Chờ shipper lấy";
+    public string TrangThai { get; set; } = SDMS.Services.DeliveryJourneyState.WaitingForPickup;
 
     [StringLength(255)]
     public string? ViTriHienTai { get; set; }
@@ -304,11 +569,25 @@ public class HanhTrinhDonHang
     [StringLength(255)]
     public string? HinhAnhThucTe { get; set; }
 
+    [StringLength(30)]
+    public string? TrangThaiXuLyThatBai { get; set; }
+
+    [StringLength(20)]
+    public string? MaKhoHoan { get; set; }
+
+    [StringLength(20)]
+    public string? MaNguoiXuLyThatBai { get; set; }
+
+    public DateTime? ThoiGianXuLyThatBai { get; set; }
+
     [ForeignKey("MaDonHang")]
     public DonHang? DonHang { get; set; }
 
     [ForeignKey("MaNhanVien")]
     public NhanVien? NhanVien { get; set; }
+
+    [ForeignKey(nameof(MaDotGiaoHang))]
+    public DotGiaoHang? DotGiaoHang { get; set; }
 }
 
 [Table("ThanhToan")]
@@ -336,8 +615,24 @@ public class ThanhToan
     [StringLength(50)]
     public string? TrangThaiThanhToan { get; set; }
 
+    [StringLength(20)]
+    public string? MaNguoiNhanNop { get; set; }
+
+    public DateTime? ThoiGianNop { get; set; }
+
+    [StringLength(20)]
+    public string? MaNguoiDoiSoat { get; set; }
+
+    public DateTime? ThoiGianDoiSoat { get; set; }
+
     [ForeignKey("MaDonHang")]
     public DonHang? DonHang { get; set; }
+
+    [ForeignKey(nameof(MaNguoiNhanNop))]
+    public NhanVien? NguoiNhanNop { get; set; }
+
+    [ForeignKey(nameof(MaNguoiDoiSoat))]
+    public NhanVien? NguoiDoiSoat { get; set; }
 }
 
 [Table("NhatKyHeThong")]
@@ -459,4 +754,32 @@ public class PhanCongCa
 
     [ForeignKey("MaNhanVien")]
     public NhanVien? NhanVien { get; set; }
+
+    public ICollection<DotGiaoHang> DotGiaoHangs { get; set; } = new List<DotGiaoHang>();
+}
+
+[Table("DotGiaoHang")]
+public class DotGiaoHang
+{
+    [Key]
+    [StringLength(20)]
+    public string MaDotGiaoHang { get; set; } = string.Empty;
+
+    [Required]
+    [StringLength(20)]
+    public string MaPhanCongCa { get; set; } = string.Empty;
+
+    public int SoThuTu { get; set; }
+
+    [Required]
+    [StringLength(30)]
+    public string TrangThai { get; set; } = SDMS.Services.DeliveryBatchState.Open;
+
+    public DateTime ThoiGianMo { get; set; } = DateTime.Now;
+    public DateTime? ThoiGianDong { get; set; }
+
+    [ForeignKey(nameof(MaPhanCongCa))]
+    public PhanCongCa? PhanCongCa { get; set; }
+
+    public ICollection<HanhTrinhDonHang> HanhTrinhDonHangs { get; set; } = new List<HanhTrinhDonHang>();
 }

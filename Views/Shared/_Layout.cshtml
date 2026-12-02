@@ -1,5 +1,5 @@
 @{
-    bool isStaffOrAdmin = User.Identity.IsAuthenticated && (User.IsInRole("Admin") || User.IsInRole("WarehouseStaff") || User.IsInRole("Shipper"));
+    bool isStaffOrAdmin = User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("WarehouseShipper") || User.IsInRole("InterWarehouseShipper"));
     string currentController = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
     string currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
 }
@@ -178,6 +178,15 @@
                     <a class="sidebar-item @(currentController == "Admin" && currentAction == "Warehouses" ? "active" : "")" asp-controller="Admin" asp-action="Warehouses">
                         <i class="fas fa-warehouse" style="width: 20px; font-size: 0.95rem;"></i> Kho bãi
                     </a>
+                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseAssignments" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseAssignments">
+                        <i class="fas fa-user-tag" style="width: 20px; font-size: 0.95rem;"></i> Phân công kho
+                    </a>
+                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "DeliveryAssignments" ? "active" : "")" asp-controller="Admin" asp-action="DeliveryAssignments">
+                        <i class="fas fa-truck-loading" style="width: 20px; font-size: 0.95rem;"></i> Phân công giao
+                    </a>
+                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseTransfers" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseTransfers">
+                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Chuyển kho
+                    </a>
                     <a class="sidebar-item @(currentController == "Admin" && currentAction == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs">
                         <i class="fas fa-history" style="width: 20px; font-size: 0.95rem;"></i> Nhật ký
                     </a>
@@ -186,16 +195,30 @@
                     </a>
                 }
 
-                @if (User.IsInRole("WarehouseStaff") || User.IsInRole("Admin"))
+                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
                 {
+                    <a class="sidebar-item" asp-controller="Shipper" asp-action="WorkSchedule"><i class="fas fa-calendar-alt"></i> Ca, đợt giao và COD</a>
+                    <a class="sidebar-item" asp-controller="Warehouse" asp-action="Index"><i class="fas fa-box-open"></i> Nhập hàng / Hoàn kho</a>
                     <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Thủ kho</div>
                     
                     <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory">
                         <i class="fas fa-boxes" style="width: 20px; font-size: 0.95rem;"></i> Kho hàng
                     </a>
+                    <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers">
+                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Nhập xuất liên kho
+                    </a>
+
                 }
 
-                @if (User.IsInRole("Shipper") || User.IsInRole("Admin"))
+                @if (User.IsInRole("InterWarehouseShipper"))
+                {
+                    <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Shipper liên kho</div>
+                    <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index">
+                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Lệnh chuyển kho
+                    </a>
+                }
+
+                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
                 {
                     <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Nhân viên giao hàng</div>
                     
@@ -213,7 +236,7 @@
                 <a asp-controller="Home" asp-action="Profile" style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; background: rgba(37, 99, 235, 0.05); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(37, 99, 235, 0.1); text-decoration: none; width: 100%; transition: background-color 0.2s;" title="Thông tin cá nhân">
                     <i class="fas fa-user-circle" style="font-size: 1.25rem; color: var(--primary);"></i>
                     <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.825rem; flex: 1;">
-                        @User.Identity.Name
+                        @User.Identity?.Name
                     </div>
                     <i class="fas fa-cog" style="font-size: 0.85rem; opacity: 0.6; color: var(--text-light);"></i>
                 </a>
@@ -232,7 +255,7 @@
 
             @if (!isStaffOrAdmin)
             {
-                @if (User.Identity.IsAuthenticated && User.IsInRole("Customer"))
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
                 {
                     <a asp-controller="Customer" asp-action="Index" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 0.75rem;">
                         <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 36px; height: 36px; filter: drop-shadow(0 2px 8px rgba(37, 99, 235, 0.25));">
@@ -267,7 +290,7 @@
         @if (!isStaffOrAdmin)
         {
             <nav class="nav-links">
-                @if (User.Identity.IsAuthenticated && User.IsInRole("Customer"))
+                @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
                 {
                     <a asp-controller="Customer" asp-action="Index" class="nav-item @(currentController == "Customer" && currentAction == "Index" ? "active" : "")">Trang Chủ</a>
                 }

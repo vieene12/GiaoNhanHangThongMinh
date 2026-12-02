@@ -1,10 +1,14 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
     ViewData["Title"] = "Điều hành Kho hàng";
+    var pendingReturns = ViewBag.PendingReturns as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>();
 }
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-    <div class="glass stat-card">
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
+    <div class="glass stat-card" style="grid-column: span 2;">
         <div class="stat-card-icon" style="color: var(--secondary); background: rgba(255, 107, 53, 0.08);">
             <i class="fas fa-sign-in-alt"></i>
         </div>
@@ -18,20 +22,45 @@
         </div>
         <span class="stat-label">Đang trong kho</span>
         <span class="stat-value">@ViewBag.Stats.InStock</span>
-        <div style="color: #10b981; font-size: 0.875rem; margin-top: 0.5rem;">Đã xử lý xong nhập kho</div>
+        <div style="color: var(--status-success); font-size: 0.875rem; margin-top: 0.5rem;">Đã xử lý xong nhập kho</div>
     </div>
     <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: #ef4444; background: rgba(239, 68, 68, 0.08);">
+        <div class="stat-card-icon" style="color: var(--status-danger); background: var(--status-danger-bg);">
             <i class="fas fa-times-circle"></i>
         </div>
         <span class="stat-label">Hàng hoàn / Lỗi</span>
         <span class="stat-value">@ViewBag.Stats.Returns</span>
-        <div style="color: #ef4444; font-size: 0.875rem; margin-top: 0.5rem;">Cần xử lý kiểm kê lại</div>
+        <div style="color: var(--status-danger); font-size: 0.875rem; margin-top: 0.5rem;">Cần xử lý kiểm kê lại</div>
     </div>
 </div>
 
-<div class="glass" style="padding: 2rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+<div class="glass" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
+    <h2 style="font-size:1.5rem;margin-top:0;">Hoàn kho đơn giao thất bại</h2>
+    <p>Quét hoặc nhập Mã đơn hàng, sau đó xác nhận vị trí lưu tại đúng kho đã xuất giao khách.</p>
+    <form asp-action="ConfirmFailedDeliveryReturn" method="post" style="display:grid;grid-template-columns:1fr 1fr auto;gap:.75rem;margin-bottom:1rem;">
+        <input name="maDonHang" maxlength="20" placeholder="Quét Mã đơn hàng" required />
+        <input name="viTri" maxlength="100" placeholder="Vị trí lưu kho" required />
+        <button type="submit" class="btn-premium"><i class="fas fa-undo"></i> Xác nhận hoàn kho</button>
+    </form>
+    <table class="premium-table">
+        <thead><tr><th>Mã đơn</th><th>Thời gian thất bại</th><th>Lý do</th><th>Trạng thái xử lý</th></tr></thead>
+        <tbody>
+        @foreach (var journey in pendingReturns)
+        {
+            <tr>
+                <td><strong>@journey.MaDonHang</strong></td>
+                <td>@journey.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@journey.LyDoThatBai</td>
+                <td>@journey.TrangThaiXuLyThatBai</td>
+            </tr>
+        }
+        @if (!pendingReturns.Any()) { <tr><td colspan="4" style="text-align:center;">Không có đơn chờ hoàn kho.</td></tr> }
+        </tbody>
+    </table>
+</div>
+
+<div class="glass" style="padding: var(--space-xl);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
         <h2 style="font-size: 1.5rem; font-weight: 700; margin: 0; color: var(--text-main);">Hàng chờ nhập kho</h2>
         <button id="btn-open-scanner" class="btn-premium btn-speed" style="padding: 0.75rem 1.5rem;">
             <i class="fas fa-barcode"></i> Quét mã đơn hàng
@@ -79,14 +108,14 @@
 </div>
 
 <!-- Barcode Scanner Modal -->
-<div id="scanner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 9999; justify-content: center; align-items: center; padding: 1.5rem;">
-    <div class="glass" style="background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255, 255, 255, 0.12); color: #fff; width: 100%; max-width: 850px; max-height: 90vh; display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-lg); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
+<div id="scanner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.85); z-index: 9999; justify-content: center; align-items: center; padding: 1.5rem;">
+    <div style="background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; width: 100%; max-width: 850px; max-height: 90vh; display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
         <!-- Modal Header -->
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
             <h3 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 0.75rem;">
                 <i class="fas fa-barcode" style="color: var(--secondary);"></i> Trình quét mã vạch Đơn hàng
             </h3>
-            <button id="btn-close-scanner" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); color: #94a3b8; font-size: 1.1rem; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;">
+            <button id="btn-close-scanner" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); font-size: 1.1rem; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" title="Đóng">
                 <i class="fas fa-times"></i>
             </button>
         </div>
@@ -95,10 +124,10 @@
         <div style="padding: 2rem; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
             <!-- Left Side: Scanner & Controls -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1rem; border-radius: 12px;">
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1rem; border-radius: var(--radius-sm);">
                     <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--secondary); margin-bottom: 0.75rem; letter-spacing: 0.05em;">Kính ngắm camera quét mã</div>
                     
-                    <div class="scanner-viewport-container" style="position: relative; width: 100%; height: 200px; border: 2px dashed rgba(255, 107, 53, 0.5); border-radius: 12px; overflow: hidden; background: #050b14; display: flex; align-items: center; justify-content: center;">
+                    <div class="scanner-viewport-container" style="position: relative; width: 100%; height: 200px; border: 2px dashed rgba(255, 107, 53, 0.5); border-radius: var(--radius-sm); overflow: hidden; background: var(--text-main); display: flex; align-items: center; justify-content: center;">
                         <!-- interactive area -->
                         <div id="interactive-scanner" style="width: 100%; height: 100%;"></div>
                         <!-- Laser line -->
@@ -128,10 +157,10 @@
                 </div>
 
                 <!-- Manual Input -->
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1.25rem; border-radius: 12px;">
+                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1.25rem; border-radius: var(--radius-sm);">
                     <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--text-light); margin-bottom: 0.75rem; letter-spacing: 0.05em;">Hoặc Nhập thủ công</div>
                     <div style="display: flex; gap: 0.5rem;">
-                        <input id="input-manual-code" type="text" class="glass" style="flex: 1; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #fff; background: rgba(0,0,0,0.3); font-family: monospace; font-size: 1rem;" placeholder="Nhập mã ví dụ: DH10007" />
+                        <input id="input-manual-code" type="text" class="glass" style="flex: 1; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); color: #fff; background: var(--text-main); font-family: monospace; font-size: 1rem;" placeholder="Nhập mã ví dụ: DH10007" />
                         <button id="btn-check-manual" class="btn-premium" style="padding: 0.75rem 1.25rem; font-size: 0.875rem;">
                             Kiểm tra
                         </button>
@@ -142,7 +171,7 @@
             <!-- Right Side: Live Results -->
             <div style="display: flex; flex-direction: column; gap: 1.5rem;">
                 <!-- Demo Quick-Click section -->
-                <div style="background: rgba(255, 107, 53, 0.04); border: 1px solid rgba(255, 107, 53, 0.15); padding: 1.25rem; border-radius: 12px;">
+                <div style="background: rgba(255, 107, 53, 0.04); border: 1px solid rgba(255, 107, 53, 0.15); padding: 1.25rem; border-radius: var(--radius-sm);">
                     <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--secondary); margin-bottom: 0.75rem; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.5rem;">
                         <i class="fas fa-bolt"></i> Giả lập Quét nhanh (Demo Mode)
                     </div>
@@ -162,7 +191,7 @@
                 </div>
 
                 <!-- Result Card -->
-                <div id="scanner-result-panel" class="glass" style="flex: 1; padding: 1.5rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: 12px; min-height: 220px;">
+                <div id="scanner-result-panel" class="glass" style="flex: 1; padding: 1.5rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: var(--radius-sm); min-height: 220px;">
                     <i class="fas fa-barcode" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.15; color: #fff;"></i>
                     <div style="font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.4);">
                         Đang đợi quét mã bưu gửi...
@@ -193,8 +222,8 @@
         left: 0;
         width: 100%;
         height: 3px;
-        background: linear-gradient(90deg, transparent, #10b981, #34d399, #10b981, transparent);
-        box-shadow: 0 0 12px #10b981, 0 0 4px #34d399;
+        background: linear-gradient(90deg, transparent, var(--status-success), var(--status-success-light), var(--status-success), transparent);
+        box-shadow: 0 0 12px var(--status-success), 0 0 4px var(--status-success-light);
         animation: scan 2s linear infinite;
         z-index: 10;
         pointer-events: none;
@@ -234,13 +263,13 @@
         padding: 5px 12px;
         border-radius: 20px;
         font-size: 0.725rem;
-        color: #10b981;
+        color: var(--status-success);
         z-index: 12;
         font-weight: 700;
         letter-spacing: 0.05em;
         display: none;
         white-space: nowrap;
-        border: 1px solid rgba(16, 185, 129, 0.2);
+        border: 1px solid var(--status-success-border);
     }
 </style>
 
@@ -369,7 +398,7 @@
                     scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Đang quét. Căn mã vào khung...';
                 }).catch(function(err) {
                     console.error("Camera startup error:", err);
-                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i> Lỗi máy ảnh: ' + err;
+                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: var(--status-danger);"></i> Lỗi máy ảnh: ' + err;
                     stopCamera();
                 });
             }
@@ -536,7 +565,7 @@
             function renderError(message) {
                 resultPanel.innerHTML = `
                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;">
-                        <i class="fas fa-exclamation-circle" style="font-size: 3rem; color: #ef4444;"></i>
+                        <i class="fas fa-exclamation-circle" style="font-size: 3rem; color: var(--status-danger);"></i>
                         <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Quét lỗi / Thất bại</div>
                         <div style="font-size: 0.825rem; color: rgba(255,255,255,0.5);">${message}</div>
                         <button onclick="document.getElementById('input-manual-code').focus();" class="btn-premium btn-secondary-premium" style="margin-top: 0.5rem; padding: 0.5rem 1rem; font-size: 0.75rem; color: #fff; border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);">

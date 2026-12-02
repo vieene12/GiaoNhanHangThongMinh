@@ -164,7 +164,6 @@ CREATE TABLE [NhanVien] (
     [DiaChi] nvarchar(255) NULL,
     [Email] nvarchar(100) NULL,
     [TrangThaiLamViec] nvarchar(150) NULL,
-    [MatKhau] nvarchar(255) NOT NULL DEFAULT N'123456',
     [UserId] nvarchar(450) NULL,
     CONSTRAINT [PK_NhanVien] PRIMARY KEY ([MaNhanVien]),
     CONSTRAINT [FK_NhanVien_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE SET NULL
@@ -395,13 +394,13 @@ VALUES
 -- D. Tạo hồ sơ Nhân viên (NhanVien)
 INSERT INTO [NhanVien] (
     [MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], 
-    [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [MatKhau], [UserId]
+    [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId]
 )
 VALUES 
-('NV001', N'System Administrator', N'Nam', '1990-01-01', 'Admin', '0900000001', N'Văn phòng Ocean Tech, TP. HCM', 'admin@sdms.com', N'Đang làm việc', 'Admin@123', 'admin-test-id'),
-('NV_WAREHOUSE_01', N'Phạm Thị Thủ Kho', N'Nữ', '1992-08-20', 'WarehouseStaff', '0933333333', N'456 Võ Văn Tần, Quận 3, TP. HCM', 'warehouse@sdms.com', N'Đang làm việc', 'Admin@123', 'warehouse-staff-id-01'),
-('NV_SHIPPER_TEST', N'Nguyễn Văn Shipper', N'Nam', '1995-05-15', 'Shipper', '0987654321', N'123 Nguyễn Huệ, Quận 1, TP. HCM', 'shipper@sdms.com', N'Đang làm việc', 'Admin@123', 'shipper-test-id'),
-('NV_SHIPPER_02', N'Trần Văn Bưu Tá', N'Nam', '1997-11-02', 'Shipper', '0922222222', N'789 Cách Mạng Tháng 8, Quận 10, TP. HCM', 'shipper2@sdms.com', N'Đang làm việc', 'Admin@123', 'shipper-staff-id-02');
+('NV001', N'System Administrator', N'Nam', '1990-01-01', 'Admin', '0900000001', N'Văn phòng Ocean Tech, TP. HCM', 'admin@sdms.com', N'Đang làm việc', 'admin-test-id'),
+('NV_WAREHOUSE_01', N'Phạm Thị Thủ Kho', N'Nữ', '1992-08-20', 'WarehouseStaff', '0933333333', N'456 Võ Văn Tần, Quận 3, TP. HCM', 'warehouse@sdms.com', N'Đang làm việc', 'warehouse-staff-id-01'),
+('NV_SHIPPER_TEST', N'Nguyễn Văn Shipper', N'Nam', '1995-05-15', 'Shipper', '0987654321', N'123 Nguyễn Huệ, Quận 1, TP. HCM', 'shipper@sdms.com', N'Đang làm việc', 'shipper-test-id'),
+('NV_SHIPPER_02', N'Trần Văn Bưu Tá', N'Nam', '1997-11-02', 'Shipper', '0922222222', N'789 Cách Mạng Tháng 8, Quận 10, TP. HCM', 'shipper2@sdms.com', N'Đang làm việc', 'shipper-staff-id-02');
 
 -- E. Tạo danh sách Khách hàng kiểm thử (KhachHang)
 INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])

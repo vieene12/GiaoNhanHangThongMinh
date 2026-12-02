@@ -26,7 +26,7 @@
         Hoàn tất Đơn hàng #@Model.MaDonHang
     </h2>
 
-    <form asp-action="ConfirmDelivery" method="post">
+    <form asp-action="ConfirmDelivery" method="post" enctype="multipart/form-data">
         <input type="hidden" name="maHanhTrinh" value="@Model.MaHanhTrinh" />
         
         <div style="display: flex; gap: 1.5rem; margin-bottom: 2.5rem;">
@@ -44,7 +44,7 @@
 
         <div id="cod-section" class="form-group" style="margin-bottom: 1.5rem;">
             <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Số tiền thu hộ (COD) - VNĐ</label>
-            <input type="number" name="codAmount" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); font-size: 1.125rem; font-weight: 700;" value="@Model.DonHang?.PhiGiaoHang" />
+            <input type="number" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); font-size: 1.125rem; font-weight: 700;" value="@Model.DonHang?.SoTienCOD" readonly />
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
@@ -53,9 +53,9 @@
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Đường dẫn Ảnh minh chứng (HinhAnhThucTe)</label>
-            <input type="text" name="hinhAnhThucTe" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" placeholder="Nhập đường dẫn ảnh chụp giao hàng..." value="/images/proof_@Model.MaDonHang\.jpg" />
-            <span style="font-size: 0.75rem; color: var(--text-muted);">Mô phỏng chụp ảnh hàng hóa tại điểm nhận</span>
+            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Ảnh minh chứng thực tế</label>
+            <input type="file" name="proofImageFile" accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" />
+            <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc khi giao thất bại.</span>
         </div>
 
         <div id="note-section" class="form-group" style="margin-bottom: 2.5rem;">

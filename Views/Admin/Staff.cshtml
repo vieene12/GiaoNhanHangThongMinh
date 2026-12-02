@@ -57,7 +57,7 @@
                     <td style="font-weight: 600; color: var(--accent-primary);">@staff.SoDienThoai</td>
                     <td>
                         @{
-                            var roleColor = staff.ChucVu == "Admin" ? "#4f46e5" : (staff.ChucVu == "Shipper" ? "#0ea5e9" : "#6366f1");
+                            var roleColor = staff.ChucVu == "Admin" ? "#4f46e5" : (staff.ChucVu == "WarehouseShipper" ? "#0ea5e9" : "#f59e0b");
                         }
                         <span class="badge" style="background: rgba(14, 165, 233, 0.1); color: @roleColor;">@staff.ChucVu</span>
                     </td>
@@ -69,7 +69,7 @@
                         <span class="badge @badgeClass">@staff.TrangThaiLamViec</span>
                     </td>
                     <td>
-                        <button class="glass" onclick="openEditStaffModal('@staff.MaNhanVien', '@staff.HoTen', '@staff.SoDienThoai', '@staff.Email', '@staff.ChucVu', '@staff.MatKhau')" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px; margin-right: 0.25rem;" title="Sửa thông tin">
+                        <button class="glass" onclick="openEditStaffModal('@staff.MaNhanVien', '@staff.HoTen', '@staff.SoDienThoai', '@staff.Email', '@staff.ChucVu')" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px; margin-right: 0.25rem;" title="Sửa thông tin">
                             <i class="fas fa-edit"></i>
                         </button>
                         <form asp-action="ToggleStaffStatus" method="post" style="display: inline;">
@@ -106,14 +106,14 @@
             <div class="form-group" style="margin-bottom: 1.25rem;">
                 <label style="display: block; font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Chức vụ</label>
                 <select name="chucVu" class="glass" style="width: 100%; padding: 0.875rem; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box;">
-                    <option value="WarehouseStaff">Nhân viên Kho</option>
-                    <option value="Shipper">Shipper (Giao hàng)</option>
+                    <option value="WarehouseShipper">Shipper tại kho</option>
+                    <option value="InterWarehouseShipper">Shipper liên kho</option>
                     <option value="Admin">Quản trị viên</option>
                 </select>
             </div>
             <div class="form-group" style="margin-bottom: 2.5rem;">
                 <label style="display: block; font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Mật khẩu khởi tạo</label>
-                <input name="password" type="password" class="glass" style="width: 100%; padding: 0.875rem; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box;" value="Nhanvien@123" required />
+                <input name="password" type="password" minlength="8" class="glass" style="width: 100%; padding: 0.875rem; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box;" required />
             </div>
             <button type="submit" class="btn-premium" style="width: 100%; padding: 1rem; font-size: 1rem;">Lưu thông tin</button>
         </form>
@@ -142,8 +142,8 @@
             <div class="form-group" style="margin-bottom: 1.25rem;">
                 <label style="display: block; font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.5rem; font-weight: 600;">Chức vụ</label>
                 <select name="chucVu" id="edit-staff-role" class="glass" style="width: 100%; padding: 0.875rem; border: 1px solid #e2e8f0; border-radius: 8px; box-sizing: border-box;">
-                    <option value="WarehouseStaff">Nhân viên Kho</option>
-                    <option value="Shipper">Shipper (Giao hàng)</option>
+                    <option value="WarehouseShipper">Shipper tại kho</option>
+                    <option value="InterWarehouseShipper">Shipper liên kho</option>
                     <option value="Admin">Quản trị viên</option>
                 </select>
             </div>
@@ -157,13 +157,13 @@
 </div>
 
 <script>
-    function openEditStaffModal(id, name, phone, email, role, password) {
+    function openEditStaffModal(id, name, phone, email, role) {
         document.getElementById('edit-staff-id').value = id;
         document.getElementById('edit-staff-name').value = name;
         document.getElementById('edit-staff-phone').value = phone;
         document.getElementById('edit-staff-email').value = email || '';
         document.getElementById('edit-staff-role').value = role;
-        document.getElementById('edit-staff-password').value = password || '';
+        document.getElementById('edit-staff-password').value = '';
         document.getElementById('edit-staff-modal').style.display = 'flex';
     }
 </script>

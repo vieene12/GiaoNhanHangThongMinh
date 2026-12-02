@@ -1,6 +1,8 @@
 @model IEnumerable<SDMS.Models.HanhTrinhDonHang>
+@using SDMS.Services
 @{
     ViewData["Title"] = "Nhiệm vụ Giao hàng";
+    var activeBatch = ViewBag.ActiveBatch as SDMS.Models.DotGiaoHang;
 }
 
 @if (TempData["ErrorMessage"] != null)
@@ -30,10 +32,33 @@
     </div>
 </div>
 
+<div class="glass" style="padding:1rem 1.5rem;margin-bottom:1.5rem;">
+    @if (activeBatch == null)
+    {
+        <strong>Không có đợt giao đang mở trong ca hiện tại.</strong>
+    }
+    else
+    {
+        <strong>Đợt @activeBatch.SoThuTu:</strong>
+        <span>@activeBatch.MaDotGiaoHang — @activeBatch.HanhTrinhDonHangs.Count/@SDMS.Services.DeliveryBatchState.MaximumOrders đơn</span>
+        <p>Trạng thái đợt: <strong>@activeBatch.TrangThai</strong></p>
+        @if (activeBatch.TrangThai == DeliveryBatchState.Open && User.IsInRole(RoleNames.WarehouseShipper))
+        {
+            var allReceived = activeBatch.HanhTrinhDonHangs.Count > 0
+                && activeBatch.HanhTrinhDonHangs.All(h => h.TrangThai == DeliveryJourneyState.Received);
+            <form asp-action="StartDeliveryBatch" method="post">
+                <input type="hidden" name="maDotGiaoHang" value="@activeBatch.MaDotGiaoHang" />
+                <button type="submit" class="btn-premium" disabled="@(!allReceived)">Bắt đầu đợt giao</button>
+            </form>
+            <p>Quét nhận tất cả đơn đã phân công rồi bấm bắt đầu. Sau khi bắt đầu, không thể nhận thêm đơn trong đợt này.</p>
+        }
+    }
+</div>
+
 <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
-    <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text-main);">Đơn hàng chờ lấy (@Model.Count(m => m.TrangThai == "Chờ shipper lấy hàng"))</h3>
+    <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text-main);">Đơn hàng chờ lấy (@Model.Count(m => DeliveryJourneyState.IsWaitingForPickup(m.TrangThai)))</h3>
     
-    @foreach (var item in Model.Where(m => m.TrangThai == "Chờ shipper lấy hàng"))
+    @foreach (var item in Model.Where(m => DeliveryJourneyState.IsWaitingForPickup(m.TrangThai)))
     {
         <div class="glass" style="padding: 1.5rem; border-left: 4px solid var(--accent-primary);">
             <div style="display: flex; justify-content: space-between; align-items: flex-start;">
@@ -51,6 +76,16 @@
                     </button>
                 </form>
             </div>
+        </div>
+    }
+
+    <h3>Đã nhận hàng, chờ bắt đầu đợt (@Model.Count(m => m.TrangThai == DeliveryJourneyState.Received))</h3>
+    @foreach (var item in Model.Where(m => m.TrangThai == DeliveryJourneyState.Received))
+    {
+        <div class="glass" style="padding:1.5rem;">
+            <strong>@item.MaDonHang</strong>
+            <p>@item.DonHang?.DiaChiNguoiNhan</p>
+            <span>Đã quét nhận — chưa xuất phát giao khách</span>
         </div>
     }
 
@@ -74,7 +109,7 @@
         </div>
     }
 
-    @if (!Model.Any(m => m.TrangThai == "Chờ shipper lấy hàng" || m.TrangThai == "Đang giao"))
+    @if (!Model.Any(m => DeliveryJourneyState.ActiveStates.Contains(m.TrangThai)))
     {
         <div style="text-align: center; padding: 5rem; color: var(--text-muted);">
             <i class="fas fa-truck-loading" style="font-size: 4rem; display: block; margin-bottom: 1.5rem; opacity: 0.1;"></i>
@@ -161,7 +196,7 @@
             </button>
         </div>
 
-        <form id="quick-confirm-form" action="/Shipper/ConfirmDelivery" method="post">
+        <form id="quick-confirm-form" action="/Shipper/ConfirmDelivery" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input type="hidden" name="maHanhTrinh" id="modal-maHanhTrinh" />
             
@@ -196,7 +231,7 @@
             <!-- COD Amount -->
             <div id="modal-cod-section" class="form-group" style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.25rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Số tiền thu hộ (COD) - VNĐ</label>
-                <input type="number" name="codAmount" id="modal-codAmount" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 1.1rem; font-weight: 700;" value="0" />
+                <input type="number" id="modal-codAmount" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 1.1rem; font-weight: 700;" value="0" readonly />
             </div>
 
             <!-- GPS location -->
@@ -207,9 +242,9 @@
 
             <!-- Proof Image -->
             <div class="form-group" style="margin-bottom: 1rem;">
-                <label style="display: block; margin-bottom: 0.25rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Đường dẫn Ảnh minh chứng thực tế</label>
-                <input type="text" name="hinhAnhThucTe" id="modal-hinhAnhThucTe" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 0.9rem;" value="" />
-                <span style="font-size: 0.75rem; color: var(--text-muted);">Tự động tạo đường dẫn giả lập theo mã đơn hàng</span>
+                <label style="display: block; margin-bottom: 0.25rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Ảnh minh chứng thực tế</label>
+                <input type="file" name="proofImageFile" id="modal-proofImageFile" accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 0.9rem;" />
+                <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc khi giao thất bại.</span>
             </div>
 
             <!-- Notes -->
@@ -490,7 +525,8 @@
                 url: '/Shipper/ScanOrderCode',
                 type: 'POST',
                 data: {
-                    maDonHang: code
+                    maDonHang: code,
+                    __RequestVerificationToken: document.querySelector('input[name="__RequestVerificationToken"]').value
                 },
                 success: function(response) {
                     if (response.success) {
@@ -531,9 +567,9 @@
             document.getElementById('modal-display-soDienThoai').innerText = data.soDienThoai;
             document.getElementById('modal-display-diaChi').innerText = data.diaChi;
             
-            document.getElementById('modal-codAmount').value = data.phiGiaoHang;
+            document.getElementById('modal-codAmount').value = data.soTienCOD;
             document.getElementById('modal-viTriHienTai').value = data.diaChi;
-            document.getElementById('modal-hinhAnhThucTe').value = `/images/proof_${data.maDonHang}.jpg`;
+            document.getElementById('modal-proofImageFile').value = '';
             document.getElementById('modal-note').value = '';
             
             const modal = document.getElementById('quick-update-modal');

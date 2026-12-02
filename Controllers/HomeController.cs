@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;
+using SDMS.Services;
 using System.Diagnostics;
 
 namespace SDMS.Controllers
@@ -23,19 +24,19 @@ namespace SDMS.Controllers
         {
             if (User.Identity?.IsAuthenticated == true)
             {
-                if (User.IsInRole("Admin"))
+                if (User.IsInRole(RoleNames.Admin))
                 {
                     return RedirectToAction("Index", "Admin");
                 }
-                else if (User.IsInRole("WarehouseStaff"))
+                else if (User.IsInRole(RoleNames.WarehouseShipper))
                 {
                     return RedirectToAction("Index", "Warehouse");
                 }
-                else if (User.IsInRole("Shipper"))
+                else if (User.IsInRole(RoleNames.InterWarehouseShipper))
                 {
-                    return RedirectToAction("Index", "Shipper");
+                    return RedirectToAction("Index", "InterWarehouse");
                 }
-                else if (User.IsInRole("Customer"))
+                else if (User.IsInRole(RoleNames.Customer))
                 {
                     return RedirectToAction("Index", "Customer");
                 }
@@ -58,6 +59,7 @@ namespace SDMS.Controllers
         public async Task<IActionResult> Profile()
         {
             var userId = _userManager.GetUserId(User);
+            if (userId == null) return Challenge();
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null) return NotFound();
 
@@ -76,13 +78,32 @@ namespace SDMS.Controllers
         public async Task<IActionResult> UpdateProfile(string fullName, string email, string phoneNumber, string address, string birthDate, string taxId)
         {
             var userId = _userManager.GetUserId(User);
+            if (userId == null) return Challenge();
             var user = await _userManager.FindByIdAsync(userId);
             if (user == null) return NotFound();
 
-            user.FullName = fullName ?? string.Empty;
-            user.Email = email;
-            user.NormalizedEmail = email?.ToUpper();
+            if (string.IsNullOrWhiteSpace(fullName) || string.IsNullOrWhiteSpace(phoneNumber))
+            {
+                TempData["Error"] = "Họ tên và số điện thoại không được để trống.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            phoneNumber = phoneNumber.Trim();
+            var phoneExists = await _context.KhachHangs
+                    .AnyAsync(k => k.UserId != userId && k.SoDienThoai == phoneNumber)
+                || await _context.NhanViens
+                    .AnyAsync(n => n.UserId != userId && n.SoDienThoai == phoneNumber);
+            if (phoneExists)
+            {
+                TempData["Error"] = "Số điện thoại đã được tài khoản khác sử dụng.";
+                return RedirectToAction(nameof(Profile));
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            user.FullName = fullName.Trim();
+            user.Email = email?.Trim();
             user.PhoneNumber = phoneNumber;
+            user.UserName = phoneNumber;
 
             var result = await _userManager.UpdateAsync(user);
             if (result.Succeeded)
@@ -91,31 +112,41 @@ namespace SDMS.Controllers
                 var customer = await _context.KhachHangs.FirstOrDefaultAsync(k => k.UserId == userId);
                 if (customer != null)
                 {
-                    customer.HoTen = fullName ?? string.Empty;
-                    customer.SoDienThoai = phoneNumber ?? string.Empty;
-                    customer.Email = email;
-                    customer.DiaChi = address;
+                    customer.HoTen = fullName.Trim();
+                    customer.SoDienThoai = phoneNumber;
+                    customer.Email = email?.Trim();
+                    customer.DiaChi = address?.Trim();
                 }
 
                 // Also update staff profile if exists
                 var staff = await _context.NhanViens.FirstOrDefaultAsync(n => n.UserId == userId);
                 if (staff != null)
                 {
-                    staff.HoTen = fullName ?? string.Empty;
+                    staff.HoTen = fullName.Trim();
                     staff.SoDienThoai = phoneNumber;
-                    staff.Email = email;
-                    staff.DiaChi = address;
+                    staff.Email = email?.Trim();
+                    staff.DiaChi = address?.Trim();
                     if (DateTime.TryParse(birthDate, out DateTime dob))
                     {
                         staff.NgaySinh = dob;
                     }
                 }
 
-                await _context.SaveChangesAsync();
-                TempData["Success"] = "Cập nhật thông tin cấu hình tài khoản thành công!";
+                try
+                {
+                    await _context.SaveChangesAsync();
+                    await transaction.CommitAsync();
+                    TempData["Success"] = "Cập nhật thông tin cấu hình tài khoản thành công!";
+                }
+                catch (DbUpdateException)
+                {
+                    await transaction.RollbackAsync();
+                    TempData["Error"] = "Không thể cập nhật hồ sơ vì số điện thoại hoặc email bị trùng.";
+                }
             }
             else
             {
+                await transaction.RollbackAsync();
                 TempData["Error"] = string.Join(", ", result.Errors.Select(e => e.Description));
             }
 
@@ -150,7 +181,7 @@ namespace SDMS.Controllers
             });
 
             // Step 2: Nhập kho
-            var isAtWarehouse = order.TrangThaiDonHang != "Mới tạo";
+            var isAtWarehouse = order.TrangThaiDonHang != OrderStateMachine.MoiTao;
             steps.Add(new {
                 title = "Đang xử lý tại kho bãi",
                 desc = isAtWarehouse ? "Đã kiểm đếm trọng lượng và đóng gói bưu kiện hoàn tất." : "Đang chờ nhập kho bãi.",
@@ -159,7 +190,9 @@ namespace SDMS.Controllers
             });
 
             // Step 3: Đang vận chuyển
-            var isShipping = order.TrangThaiDonHang == "Đang giao" || order.TrangThaiDonHang == "Đã giao" || order.TrangThaiDonHang == "Giao thất bại" || order.TrangThaiDonHang == "Đã phân công";
+            var isShipping = order.TrangThaiDonHang == OrderStateMachine.DangGiaoHang
+                || order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
+                || order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai;
             steps.Add(new {
                 title = "Đang vận chuyển",
                 desc = isShipping ? "Bưu gửi đang được shipper vận chuyển trực tiếp." : "Chờ điều phối vận chuyển.",
@@ -168,13 +201,14 @@ namespace SDMS.Controllers
             });
 
             // Step 4: Hoàn thành
-            var isCompleted = order.TrangThaiDonHang == "Đã giao" || order.TrangThaiDonHang == "Giao thất bại";
+            var isCompleted = order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
+                || order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai;
             var statusDesc = "Đang giao tới người nhận.";
-            if (order.TrangThaiDonHang == "Đã giao") statusDesc = "Người nhận đã xác nhận ký nhận đơn hàng an toàn.";
-            else if (order.TrangThaiDonHang == "Giao thất bại") statusDesc = $"Giao hàng thất bại. Lý do: {order.HanhTrinhDonHangs.LastOrDefault()?.LyDoThatBai ?? "Không rõ"}";
+            if (order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong) statusDesc = "Người nhận đã xác nhận ký nhận đơn hàng an toàn.";
+            else if (order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai) statusDesc = $"Giao hàng thất bại. Lý do: {order.HanhTrinhDonHangs.LastOrDefault()?.LyDoThatBai ?? "Không rõ"}";
 
             steps.Add(new {
-                title = order.TrangThaiDonHang == "Giao thất bại" ? "Giao hàng thất bại" : "Giao hàng thành công",
+                title = order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai ? "Giao hàng thất bại" : "Giao hàng thành công",
                 desc = statusDesc,
                 time = isCompleted ? (order.NgayHoanThanh?.ToString("dd/MM/yyyy HH:mm") ?? "Đã hoàn thành") : "Đang đợi...",
                 completed = isCompleted

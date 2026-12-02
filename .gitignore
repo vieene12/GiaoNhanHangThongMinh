@@ -15,10 +15,23 @@
 
 ## Publish output
 publish/
+/publish-*/
+/SDMS-SmarterASP.zip
+/Properties/PublishProfiles/
+*.PublishSettings
+
+## Local deployment secrets and runtime uploads
+/appsettings.Production.json
+.env
+.env.*
+*.pfx
+*.p12
+/wwwroot/uploads/
 
 ## Database/Local backups
 *.db
 *.sqlite
+*.bak
 
 ## OS Metadata
 .DS_Store

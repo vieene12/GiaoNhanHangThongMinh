@@ -4,11 +4,12 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;
+using SDMS.Services;
 using System.Security.Claims;
 
 namespace SDMS.Controllers;
 
-[Authorize]
+[Authorize(Roles = "Customer")]
 public class CustomerController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -25,16 +26,9 @@ public class CustomerController : Controller
 
         if (khachHang == null)
         {
-            var user = await _context.Users.FindAsync(userId);
-            khachHang = new KhachHang
-            {
-                MaKhachHang = "KH" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),
-                HoTen = user?.FullName ?? User.Identity?.Name ?? "Customer",
-                SoDienThoai = user?.PhoneNumber ?? "0123456789",
-                UserId = userId
-            };
-            _context.KhachHangs.Add(khachHang);
-            await _context.SaveChangesAsync();
+            return Problem(
+                "Tài khoản Customer chưa có hồ sơ khách hàng. Vui lòng liên hệ Admin để đồng bộ hồ sơ.",
+                statusCode: StatusCodes.Status409Conflict);
         }
         else if (khachHang.HoTen != null && khachHang.HoTen.Contains("@"))
         {
@@ -62,7 +56,7 @@ public class CustomerController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var orders = await _context.DonHangs
             .Include(d => d.KhachHang)
-            .Where(d => d.KhachHang.UserId == userId)
+            .Where(d => d.KhachHang != null && d.KhachHang.UserId == userId)
             .OrderByDescending(d => d.ThoiGianTao)
             .ToListAsync();
         return View(orders);
@@ -76,23 +70,58 @@ public class CustomerController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CreateOrder(DonHang order, List<ManualItemInput>? manualItems)
+    public async Task<IActionResult> CreateOrder(
+        [Bind("TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,AddressType,ProvinceCode,ProvinceName,DistrictCode,DistrictName,WardCode,WardName,AddressDetail,DeliveryNote,SoTienCOD,HinhThucThanhToan")] DonHang order,
+        List<ManualItemInput>? manualItems)
     {
+        if (order.SoTienCOD < 0 || order.SoTienCOD > 1_000_000_000m)
+        {
+            return BadRequest("Số tiền COD không hợp lệ.");
+        }
+
+        var validItems = manualItems?
+            .Where(item => !string.IsNullOrWhiteSpace(item.TenHangHoa))
+            .ToList() ?? new List<ManualItemInput>();
+        if (validItems.Count == 0 || validItems.Count > 100)
+        {
+            return BadRequest("Đơn hàng phải có từ 1 đến 100 mặt hàng.");
+        }
+
+        if (validItems.Any(item => item.TenHangHoa.Trim().Length > 100
+            || item.KhoiLuong <= 0
+            || item.KhoiLuong > 10_000m
+            || item.SoLuong <= 0
+            || item.SoLuong > 10_000))
+        {
+            return BadRequest("Tên, khối lượng hoặc số lượng hàng hóa không hợp lệ.");
+        }
+
+        if (string.IsNullOrWhiteSpace(order.TenNguoiNhan)
+            || string.IsNullOrWhiteSpace(order.SoDienThoaiNguoiNhan)
+            || string.IsNullOrWhiteSpace(order.DiaChiNguoiNhan)
+            || string.IsNullOrWhiteSpace(order.AddressDetail))
+        {
+            return BadRequest("Thông tin người nhận và địa chỉ giao hàng chưa đầy đủ.");
+        }
+
+        if (order.TenNguoiNhan.Trim().Length > 100
+            || order.SoDienThoaiNguoiNhan.Trim().Length > 15
+            || order.DiaChiNguoiNhan.Trim().Length > 255
+            || order.AddressDetail.Trim().Length > 255
+            || order.DeliveryNote?.Length > 500)
+        {
+            return BadRequest("Thông tin người nhận hoặc địa chỉ vượt quá độ dài cho phép.");
+        }
+
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (userId == null) return Challenge();
         var khachHang = await _context.KhachHangs.FirstOrDefaultAsync(k => k.UserId == userId);
 
         if (khachHang == null)
         {
-            var user = await _context.Users.FindAsync(userId);
-            khachHang = new KhachHang
-            {
-                MaKhachHang = "KH" + Guid.NewGuid().ToString().Substring(0, 8).ToUpper(),
-                HoTen = user?.FullName ?? User.Identity?.Name ?? "Customer",
-                SoDienThoai = user?.PhoneNumber ?? "0123456789",
-                UserId = userId
-            };
-            _context.KhachHangs.Add(khachHang);
-            await _context.SaveChangesAsync();
+            return Problem(
+                "Tài khoản Customer chưa có hồ sơ khách hàng. Vui lòng liên hệ Admin để đồng bộ hồ sơ.",
+                statusCode: StatusCodes.Status409Conflict);
         }
         else if (khachHang.HoTen != null && khachHang.HoTen.Contains("@"))
         {
@@ -105,18 +134,30 @@ public class CustomerController : Controller
             }
         }
 
-        order.MaDonHang = "DH" + DateTime.Now.Ticks.ToString().Substring(10);
+        order.MaDonHang = "DH" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant();
         order.MaKhachHang = khachHang.MaKhachHang;
         order.ThoiGianTao = DateTime.Now;
-        order.TrangThaiDonHang = "Mới tạo";
+        order.TrangThaiDonHang = OrderStateMachine.MoiTao;
+        order.TongKhoiLuong = validItems.Sum(item => item.KhoiLuong * item.SoLuong);
+        if (order.TongKhoiLuong <= 0 || order.TongKhoiLuong > 99_999_999.99m)
+        {
+            return BadRequest("Tổng khối lượng đơn hàng vượt quá giới hạn cho phép.");
+        }
+
+        order.TenNguoiNhan = order.TenNguoiNhan.Trim();
+        order.SoDienThoaiNguoiNhan = order.SoDienThoaiNguoiNhan.Trim();
+        order.DiaChiNguoiNhan = order.DiaChiNguoiNhan.Trim();
+        order.AddressDetail = order.AddressDetail.Trim();
+        order.DeliveryNote = order.DeliveryNote?.Trim();
         
         string senderAddress = khachHang?.DiaChi ?? "TP. Hồ Chí Minh";
         string receiverAddress = order.DiaChiNguoiNhan ?? "TP. Hồ Chí Minh";
         order.PhiGiaoHang = CalculateViettelPostFee(senderAddress, receiverAddress, order.TongKhoiLuong);
 
+        await using var transaction = await _context.Database.BeginTransactionAsync();
         _context.DonHangs.Add(order);
 
-        if (manualItems != null && manualItems.Count > 0)
+        if (validItems.Count > 0)
         {
             // Ensure default custom category "KHAC" exists
             var nhomHangKhac = await _context.NhomHangs.FirstOrDefaultAsync(n => n.MaNhomHang == "KHAC");
@@ -132,16 +173,14 @@ public class CustomerController : Controller
                 await _context.SaveChangesAsync();
             }
 
-            foreach (var item in manualItems)
+            foreach (var item in validItems)
             {
-                if (string.IsNullOrWhiteSpace(item.TenHangHoa)) continue;
-
                 // Create a unique database product record for this item
                 var hangHoa = new HangHoa
                 {
                     MaHangHoa = "HH" + Guid.NewGuid().ToString("N").Substring(0, 18).ToUpper(),
                     MaNhomHang = "KHAC",
-                    TenHangHoa = item.TenHangHoa,
+                    TenHangHoa = item.TenHangHoa.Trim(),
                     KhoiLuong = item.KhoiLuong,
                     DonViTinh = "Cái",
                     MoTaChiTiet = $"Tự nhập từ đơn hàng {order.MaDonHang}"
@@ -161,11 +200,13 @@ public class CustomerController : Controller
         }
 
         await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
         return RedirectToAction(nameof(Orders));
     }
 
     public async Task<IActionResult> Track(string id)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var order = await _context.DonHangs
             .Include(d => d.KhachHang)
             .Include(d => d.ChiTietDonHangs)
@@ -176,7 +217,9 @@ public class CustomerController : Controller
                 .ThenInclude(n => n.NhanVien)
             .Include(d => d.HanhTrinhDonHangs)
                 .ThenInclude(h => h.NhanVien)
-            .FirstOrDefaultAsync(d => d.MaDonHang == id);
+            .FirstOrDefaultAsync(d => d.MaDonHang == id
+                && d.KhachHang != null
+                && d.KhachHang.UserId == userId);
 
         if (order == null) return NotFound();
 
@@ -185,11 +228,14 @@ public class CustomerController : Controller
 
     public async Task<IActionResult> PrintLabel(string id)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var order = await _context.DonHangs
             .Include(d => d.KhachHang)
             .Include(d => d.ChiTietDonHangs)
                 .ThenInclude(c => c.HangHoa)
-            .FirstOrDefaultAsync(d => d.MaDonHang == id);
+            .FirstOrDefaultAsync(d => d.MaDonHang == id
+                && d.KhachHang != null
+                && d.KhachHang.UserId == userId);
 
         if (order == null) return NotFound();
 

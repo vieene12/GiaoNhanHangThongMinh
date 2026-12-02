@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;
+using SDMS.Services;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,10 +12,29 @@ namespace SDMS.Data;
 
 public static class DbInitializer
 {
-    public static async Task SeedAsync(ApplicationDbContext context, UserManager<ApplicationUser> userManager, RoleManager<IdentityRole> roleManager)
+    private sealed record DemoUser(
+        string Email,
+        string Role,
+        string FullName,
+        string Id,
+        string? MaNhanVien,
+        string? ChucVu);
+
+    public static async Task SeedAsync(
+        ApplicationDbContext context,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        bool seedDemoData = false,
+        string? demoPassword = null)
     {
         // 1. Seed Roles
-        string[] roles = { "Admin", "WarehouseStaff", "Shipper", "Customer" };
+        string[] roles =
+        {
+            RoleNames.Admin,
+            RoleNames.WarehouseShipper,
+            RoleNames.InterWarehouseShipper,
+            RoleNames.Customer
+        };
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
@@ -23,18 +43,31 @@ public static class DbInitializer
             }
         }
 
-        // 2. Seed default Identity users
-        var defaultUsers = new[]
+        // Demo accounts and operational sample data are opt-in. Normal startup only
+        // ensures that required roles exist; it never mutates business data or passwords.
+        if (!seedDemoData)
         {
-            new { Email = "admin@sdms.com", Role = "Admin", FullName = "System Administrator", Id = "admin-test-id", MaNhanVien = "NV001", ChucVu = "Admin" },
-            new { Email = "warehouse@sdms.com", Role = "WarehouseStaff", FullName = "Phạm Thị Thủ Kho", Id = "warehouse-staff-id-01", MaNhanVien = "NV002", ChucVu = "WarehouseStaff" },
-            new { Email = "shipper@sdms.com", Role = "Shipper", FullName = "Nguyễn Văn Shipper", Id = "shipper-test-id", MaNhanVien = "NV_SHIPPER_TEST", ChucVu = "Shipper" },
-            new { Email = "shipper2@sdms.com", Role = "Shipper", FullName = "Trần Văn Bưu Tá", Id = "shipper-staff-id-02", MaNhanVien = "NV004", ChucVu = "Shipper" },
-            new { Email = "customer@sdms.com", Role = "Customer", FullName = "Lê Thị Khách Hàng", Id = "customer-test-id", MaNhanVien = (string)null, ChucVu = (string)null },
-            new { Email = "longnv@gmail.com", Role = "Customer", FullName = "Nguyễn Văn Long", Id = "customer-long-id", MaNhanVien = (string)null, ChucVu = (string)null },
-            new { Email = "hoangpm@gmail.com", Role = "Customer", FullName = "Phạm Minh Hoàng", Id = "customer-hoang-id", MaNhanVien = (string)null, ChucVu = (string)null },
-            new { Email = "sondt@gmail.com", Role = "Customer", FullName = "Đỗ Thanh Sơn", Id = "customer-son-id", MaNhanVien = (string)null, ChucVu = (string)null },
-            new { Email = "ngochb@gmail.com", Role = "Customer", FullName = "Hoàng Bích Ngọc", Id = "customer-ngoc-id", MaNhanVien = (string)null, ChucVu = (string)null }
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(demoPassword))
+        {
+            throw new InvalidOperationException(
+                "SeedDemoData is enabled, but SeedDemoPassword is not configured.");
+        }
+
+        // 2. Seed default Identity users
+        DemoUser[] defaultUsers =
+        {
+            new("admin@sdms.com", RoleNames.Admin, "System Administrator", "admin-test-id", "NV001", RoleNames.Admin),
+            new("warehouse@sdms.com", RoleNames.WarehouseShipper, "Phạm Thị Thủ Kho", "warehouse-staff-id-01", "NV002", RoleNames.WarehouseShipper),
+            new("shipper@sdms.com", RoleNames.WarehouseShipper, "Nguyễn Văn Shipper", "shipper-test-id", "NV_SHIPPER_TEST", RoleNames.WarehouseShipper),
+            new("shipper2@sdms.com", RoleNames.WarehouseShipper, "Trần Văn Bưu Tá", "shipper-staff-id-02", "NV004", RoleNames.WarehouseShipper),
+            new("customer@sdms.com", RoleNames.Customer, "Lê Thị Khách Hàng", "customer-test-id", null, null),
+            new("longnv@gmail.com", RoleNames.Customer, "Nguyễn Văn Long", "customer-long-id", null, null),
+            new("hoangpm@gmail.com", RoleNames.Customer, "Phạm Minh Hoàng", "customer-hoang-id", null, null),
+            new("sondt@gmail.com", RoleNames.Customer, "Đỗ Thanh Sơn", "customer-son-id", null, null),
+            new("ngochb@gmail.com", RoleNames.Customer, "Hoàng Bích Ngọc", "customer-ngoc-id", null, null)
         };
 
         foreach (var u in defaultUsers)
@@ -51,30 +84,37 @@ public static class DbInitializer
                     EmailConfirmed = true,
                     SecurityStamp = Guid.NewGuid().ToString()
                 };
-                await userManager.CreateAsync(user, "123456");
-                await userManager.AddToRoleAsync(user, u.Role);
-            }
-            else
-            {
-                user.PasswordHash = userManager.PasswordHasher.HashPassword(user, "123456");
-                user.SecurityStamp = Guid.NewGuid().ToString();
-                user.EmailConfirmed = true;
-                await userManager.UpdateAsync(user);
-
-                if (!await userManager.IsInRoleAsync(user, u.Role))
+                var createResult = await userManager.CreateAsync(user, demoPassword);
+                if (!createResult.Succeeded)
                 {
-                    await userManager.AddToRoleAsync(user, u.Role);
+                    var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Could not create demo user '{u.Email}': {errors}");
+                }
+                var roleResult = await userManager.AddToRoleAsync(user, u.Role);
+                if (!roleResult.Succeeded)
+                {
+                    var errors = string.Join("; ", roleResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Could not assign demo user '{u.Email}' to role '{u.Role}': {errors}");
+                }
+            }
+            else if (!await userManager.IsInRoleAsync(user, u.Role))
+            {
+                var roleResult = await userManager.AddToRoleAsync(user, u.Role);
+                if (!roleResult.Succeeded)
+                {
+                    var errors = string.Join("; ", roleResult.Errors.Select(e => e.Description));
+                    throw new InvalidOperationException($"Could not assign demo user '{u.Email}' to role '{u.Role}': {errors}");
                 }
             }
 
             // Seed/sync associated NhanVien staff records
-            if (u.MaNhanVien != null && !context.NhanViens.Any(n => n.MaNhanVien == u.MaNhanVien))
+            if (u.MaNhanVien != null && !await context.NhanViens.AnyAsync(n => n.MaNhanVien == u.MaNhanVien))
             {
                 var nhanVien = new NhanVien
                 {
                     MaNhanVien = u.MaNhanVien,
                     HoTen = u.FullName,
-                    ChucVu = u.ChucVu,
+                    ChucVu = u.ChucVu!,
                     UserId = user.Id,
                     TrangThaiLamViec = "Đang làm việc",
                     NgaySinh = new DateTime(1990, 1, 1)
@@ -84,31 +124,24 @@ public static class DbInitializer
             }
         }
 
-        // ===========================================================================================
-        // DATABASE RESET & BULK RICH LOGISTICS DATA SEEDING
-        // ===========================================================================================
-        // To ensure the user gets a fully populated, extremely consistent, production-grade 
-        // demo database of 32+ orders, we clean out any existing demo data first to prevent PK conflicts.
-        
-        // Remove existing transaction/log records
-        context.ThanhToans.RemoveRange(context.ThanhToans);
-        context.HanhTrinhDonHangs.RemoveRange(context.HanhTrinhDonHangs);
-        context.NhapKhos.RemoveRange(context.NhapKhos);
-        context.ChiTietDonHangs.RemoveRange(context.ChiTietDonHangs);
-        context.DonHangs.RemoveRange(context.DonHangs);
-        
-        // Remove operational setup records
-        context.KhachHangs.RemoveRange(context.KhachHangs);
-        context.PhanCongCas.RemoveRange(context.PhanCongCas);
-        context.PhanCongTuyens.RemoveRange(context.PhanCongTuyens);
-        context.TuyenGiaos.RemoveRange(context.TuyenGiaos);
-        context.CaLamViecs.RemoveRange(context.CaLamViecs);
-        context.HangHoas.RemoveRange(context.HangHoas);
-        context.NhomHangs.RemoveRange(context.NhomHangs);
-        context.KhoHangs.RemoveRange(context.KhoHangs);
-        context.NhatKyHeThongs.RemoveRange(context.NhatKyHeThongs);
-        
-        await context.SaveChangesAsync();
+        // Never delete or overwrite operational data. Insert the rich demo dataset only
+        // when all operational tables are empty.
+        var hasOperationalData = await context.DonHangs.AnyAsync()
+            || await context.KhachHangs.AnyAsync()
+            || await context.KhoHangs.AnyAsync()
+            || await context.NhomHangs.AnyAsync()
+            || await context.HangHoas.AnyAsync()
+            || await context.CaLamViecs.AnyAsync()
+            || await context.TuyenGiaos.AnyAsync()
+            || await context.NhapKhos.AnyAsync()
+            || await context.HanhTrinhDonHangs.AnyAsync()
+            || await context.ThanhToans.AnyAsync()
+            || await context.NhatKyHeThongs.AnyAsync();
+
+        if (hasOperationalData)
+        {
+            return;
+        }
 
         // 3. Seed Category Groups (NhomHang)
         context.NhomHangs.AddRange(

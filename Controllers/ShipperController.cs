@@ -3,18 +3,29 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;
+using SDMS.Services;
+using System.Data;
 using System.Security.Claims;
 
 namespace SDMS.Controllers;
 
-[Authorize(Roles = "Admin,Shipper")]
+[Authorize(Roles = RoleNames.Admin + "," + RoleNames.WarehouseShipper)]
+[ActiveOperationalEmployee]
 public class ShipperController : Controller
 {
+    private const long MaxProofImageBytes = 5 * 1024 * 1024;
     private readonly ApplicationDbContext _context;
+    private readonly IWebHostEnvironment _environment;
+    private readonly DeliveryShiftService _deliveryShiftService;
 
-    public ShipperController(ApplicationDbContext context)
+    public ShipperController(
+        ApplicationDbContext context,
+        IWebHostEnvironment environment,
+        DeliveryShiftService deliveryShiftService)
     {
         _context = context;
+        _environment = environment;
+        _deliveryShiftService = deliveryShiftService;
     }
 
     public async Task<IActionResult> Index()
@@ -26,57 +37,153 @@ public class ShipperController : Controller
 
         var stats = new
         {
-            AssignedCount = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && p.TrangThai == "Chờ shipper lấy hàng"),
-            DeliveringCount = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && p.TrangThai == "Đang giao"),
-            CompletedToday = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && p.TrangThai == "Giao hàng thành công" && p.ThoiGianHoanThanh >= DateTime.Today)
+            AssignedCount = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == DeliveryJourneyState.WaitingForPickup || p.TrangThai == DeliveryJourneyState.LegacyWaitingForPickup || p.TrangThai == DeliveryJourneyState.Received)),
+            DeliveringCount = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && p.TrangThai == DeliveryJourneyState.Delivering),
+            CompletedToday = await _context.HanhTrinhDonHangs.CountAsync(p => p.MaNhanVien == shipper.MaNhanVien && p.TrangThai == DeliveryJourneyState.Succeeded && p.ThoiGianHoanThanh >= DateTime.Today)
         };
         ViewBag.Stats = stats;
 
         return View();
     }
 
+    public async Task<IActionResult> WorkSchedule()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var employee = await _context.NhanViens.SingleAsync(n => n.UserId == userId);
+        var now = DateTime.Now;
+        ViewBag.Warehouses = await _context.PhanCongKhos.Include(p => p.KhoHang)
+            .Where(p => p.MaNhanVien == employee.MaNhanVien && p.TrangThai == "Hoạt động"
+                && p.NgayBatDau <= now && (p.NgayKetThuc == null || p.NgayKetThuc >= now)).ToListAsync();
+        ViewBag.Shifts = await _context.PhanCongCas.Include(p => p.CaLamViec)
+            .Include(p => p.DotGiaoHangs).ThenInclude(d => d.HanhTrinhDonHangs)
+            .Where(p => p.MaNhanVien == employee.MaNhanVien && p.NgayLam >= DateTime.Today.AddDays(-1))
+            .OrderBy(p => p.NgayLam).ToListAsync();
+        ViewBag.Returns = await _context.HanhTrinhDonHangs
+            .Where(h => h.MaNhanVien == employee.MaNhanVien && h.TrangThai == DeliveryJourneyState.Failed
+                && h.TrangThaiXuLyThatBai != FailedDeliveryResolutionState.Returned).ToListAsync();
+        var payments = await _context.ThanhToans
+            .Where(t => t.MaShipper == employee.MaNhanVien
+                && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"))
+            .OrderByDescending(t => t.ThoiGianThanhToan).ToListAsync();
+        return View(payments);
+    }
+
     public async Task<IActionResult> MyDeliveries()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var shipper = await _context.NhanViens.FirstOrDefaultAsync(n => n.UserId == userId);
+
+        if (shipper == null) return NotFound("Shipper profile not found.");
         
         var deliveries = await _context.HanhTrinhDonHangs
             .Include(p => p.DonHang)
-            .ThenInclude(d => d.KhachHang)
-            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == "Chờ shipper lấy hàng" || p.TrangThai == "Đang giao"))
+            .ThenInclude(d => d!.KhachHang)
+            .Where(p => p.MaNhanVien == shipper.MaNhanVien && DeliveryJourneyState.ActiveStates.Contains(p.TrangThai))
             .OrderByDescending(p => p.ThoiGianTiepNhan)
             .ToListAsync();
+
+        ViewBag.ActiveBatch = await _context.DotGiaoHangs
+                .Include(d => d.HanhTrinhDonHangs)
+                .FirstOrDefaultAsync(d => d.PhanCongCa!.MaNhanVien == shipper.MaNhanVien
+                    && DeliveryBatchState.ActiveStates.Contains(d.TrangThai));
 
         return View(deliveries);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ScanToPickUp(string maHanhTrinh)
+    [Authorize(Roles = RoleNames.WarehouseShipper)]
+    public async Task<IActionResult> StartDeliveryBatch(string maDotGiaoHang)
     {
-        var assignment = await _context.HanhTrinhDonHangs
-            .Include(p => p.DonHang)
-            .FirstOrDefaultAsync(p => p.MaHanhTrinh == maHanhTrinh);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var employee = await _context.NhanViens.FirstOrDefaultAsync(n => n.UserId == userId
+            && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc");
+        if (employee == null) return Forbid();
 
-        if (assignment == null) return NotFound();
-
-        // 1. Tìm phân công tuyến đang hoạt động của Shipper này
-        var activeRoute = await _context.PhanCongTuyens
-            .Include(p => p.TuyenGiao)
-            .FirstOrDefaultAsync(p => p.MaNhanVien == assignment.MaNhanVien 
-                                 && p.NgayBatDau <= DateTime.Now 
-                                 && (p.NgayKetThuc == null || p.NgayKetThuc >= DateTime.Now));
-
-        if (activeRoute == null)
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var batch = await _context.DotGiaoHangs
+            .Include(d => d.PhanCongCa).ThenInclude(p => p!.CaLamViec)
+            .Include(d => d.HanhTrinhDonHangs).ThenInclude(h => h.DonHang)
+            .FirstOrDefaultAsync(d => d.MaDotGiaoHang == maDotGiaoHang
+                && d.PhanCongCa!.MaNhanVien == employee.MaNhanVien);
+        if (batch == null) return NotFound();
+        var now = DateTime.Now;
+        if (!DeliveryBatchState.CanStart(batch)
+            || batch.PhanCongCa!.TrangThai != ShiftAssignmentState.Scheduled
+            || !DeliveryShiftService.IsActive(batch.PhanCongCa, now)
+            || batch.HanhTrinhDonHangs.Any(h => h.MaNhanVien != employee.MaNhanVien))
         {
-            TempData["ErrorMessage"] = "Lỗi: Bạn chưa được phân công tuyến giao hàng nào cho ca làm việc hiện tại.";
+            TempData["ErrorMessage"] = "Chỉ được bắt đầu trong ca còn hiệu lực, khi đợt có 1–20 đơn và tất cả đơn đã quét nhận.";
             return RedirectToAction(nameof(MyDeliveries));
         }
 
-        // 2. Tìm vị trí lưu kho của Đơn hàng trong bảng NhapKho
-        var storageRecord = await _context.NhapKhos
-            .Where(q => q.MaDonHang == assignment.MaDonHang && q.TrangThaiKho == "Đã nhập kho")
-            .OrderByDescending(q => q.ThoiGianNhap)
+        foreach (var journey in batch.HanhTrinhDonHangs)
+        {
+            var exportExists = await _context.XuatKhos.AnyAsync(x => x.MaHanhTrinh == journey.MaHanhTrinh);
+            var inStock = await _context.TonKhos.AnyAsync(t => t.MaDonHang == journey.MaDonHang && t.TrangThai == "Trong kho");
+            if (!exportExists || inStock)
+            {
+                TempData["ErrorMessage"] = "Không thể bắt đầu: dữ liệu xuất kho của một hoặc nhiều đơn chưa đồng bộ.";
+                return RedirectToAction(nameof(MyDeliveries));
+            }
+        }
+        batch.TrangThai = DeliveryBatchState.Delivering;
+        foreach (var journey in batch.HanhTrinhDonHangs)
+        {
+            OrderStateMachine.EnsureTransition(journey.DonHang!.TrangThaiDonHang, OrderStateMachine.DangGiaoHang);
+            journey.DonHang.TrangThaiDonHang = OrderStateMachine.DangGiaoHang;
+            journey.TrangThai = DeliveryJourneyState.Delivering;
+        }
+        _context.NhatKyHeThongs.Add(new NhatKyHeThong
+        {
+            MaNhatKy = "LOG" + Guid.NewGuid().ToString("N")[..17].ToUpperInvariant(),
+            MaNhanVien = employee.MaNhanVien, HanhDong = "Bắt đầu đợt giao hàng",
+            DuLieuTacDong = $"Đợt: {batch.MaDotGiaoHang}; Số đơn: {batch.HanhTrinhDonHangs.Count}", ThoiGian = now
+        });
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            TempData["SuccessMessage"] = "Đã bắt đầu đợt giao. Đợt đã khóa nhận thêm đơn.";
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            TempData["ErrorMessage"] = "Dữ liệu vừa thay đổi. Vui lòng tải lại trước khi bắt đầu đợt.";
+        }
+        return RedirectToAction(nameof(MyDeliveries));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ScanToPickUp(string maHanhTrinh)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentShipper = await _context.NhanViens
+            .FirstOrDefaultAsync(n => n.UserId == userId);
+
+        if (currentShipper == null)
+        {
+            return Forbid();
+        }
+
+        var isAdmin = User.IsInRole(RoleNames.Admin);
+        var assignment = await _context.HanhTrinhDonHangs
+            .Include(p => p.DonHang)
+            .FirstOrDefaultAsync(p => p.MaHanhTrinh == maHanhTrinh
+                && (isAdmin || p.MaNhanVien == currentShipper.MaNhanVien));
+
+        if (assignment == null) return NotFound();
+
+        if (!DeliveryJourneyState.IsWaitingForPickup(assignment.TrangThai))
+        {
+            TempData["ErrorMessage"] = $"Không thể nhận đơn từ trạng thái '{assignment.TrangThai}'.";
+            return RedirectToAction(nameof(MyDeliveries));
+        }
+
+        // 1. Tìm phân công tuyến đang hoạt động của Shipper này
+        var storageRecord = await _context.TonKhos
+            .Where(t => t.MaDonHang == assignment.MaDonHang && t.TrangThai == "Trong kho")
             .FirstOrDefaultAsync();
 
         if (storageRecord == null || string.IsNullOrEmpty(storageRecord.ViTriLuuTru))
@@ -85,31 +192,18 @@ public class ShipperController : Controller
             return RedirectToAction(nameof(MyDeliveries));
         }
 
-        // 3. Nghiệp vụ: Đối chiếu Kệ hàng (ViTriLuuTru) hoặc Địa chỉ giao nhận với Tuyến giao của Shipper (Case-insensitive)
-        string viTriKhu = storageRecord.ViTriLuuTru?.ToLower() ?? "";
-        string tenTuyen = activeRoute.TuyenGiao.TenTuyen.ToLower();
-        string diaChiGiao = assignment.DonHang?.DiaChiNguoiNhan?.ToLower() ?? "";
-
-        if (!viTriKhu.Contains(tenTuyen) && !diaChiGiao.Contains(tenTuyen))
+        var pickupError = await CompletePickupAsync(assignment, currentShipper, storageRecord);
+        if (pickupError != null)
         {
-            TempData["ErrorMessage"] = $"Lỗi: Đơn hàng này đang nằm tại '{storageRecord.ViTriLuuTru}' và giao đến '{assignment.DonHang?.DiaChiNguoiNhan}', không thuộc Tuyến '{activeRoute.TuyenGiao.TenTuyen}' của bạn!";
+            TempData["ErrorMessage"] = pickupError;
             return RedirectToAction(nameof(MyDeliveries));
         }
-
-        // 4. Nếu hợp lệ, tiến hành tiếp nhận đơn giao hàng
-        assignment.TrangThai = "Đang giao";
-        assignment.ViTriHienTai = storageRecord.ViTriLuuTru;
-        if (assignment.DonHang != null)
-        {
-            assignment.DonHang.TrangThaiDonHang = "Đang giao hàng";
-        }
-
-        await _context.SaveChangesAsync();
         TempData["SuccessMessage"] = "Tiếp nhận đơn hàng thành công!";
         return RedirectToAction(nameof(MyDeliveries));
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ScanOrderCode(string maDonHang)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -129,48 +223,61 @@ public class ShipperController : Controller
         if (order == null)
             return Json(new { success = false, message = $"Không tìm thấy đơn hàng mã '{maDonHang}' trong hệ thống." });
 
-        // 2. Kiểm tra xem đơn hàng đã được phân công cho shipper này hay chưa và trạng thái
+        // Chỉ Shipper đã được Admin/kho phân công mới được nhận đơn.
         var assignment = await _context.HanhTrinhDonHangs
-            .FirstOrDefaultAsync(p => p.MaDonHang == maDonHang && p.MaNhanVien == shipper.MaNhanVien);
+            .Where(p => p.MaDonHang == maDonHang)
+            .OrderByDescending(p => p.ThoiGianTiepNhan)
+            .FirstOrDefaultAsync();
 
-        if (assignment != null)
+        if (assignment == null)
         {
-            if (assignment.TrangThai == "Đang giao")
+            return Json(new
             {
-                // Đã nhận và đang giao, yêu cầu client mở Modal cập nhật trạng thái trực tiếp
-                return Json(new { 
-                    success = true, 
-                    action = "openUpdateModal", 
-                    maHanhTrinh = assignment.MaHanhTrinh,
-                    maDonHang = maDonHang,
-                    tenNguoiNhan = order.TenNguoiNhan,
-                    soDienThoai = order.SoDienThoaiNguoiNhan,
-                    diaChi = order.DiaChiNguoiNhan,
-                    phiGiaoHang = order.PhiGiaoHang
-                });
-            }
-            else if (assignment.TrangThai == "Giao hàng thành công" || assignment.TrangThai == "Giao hàng thất bại")
+                success = false,
+                message = $"Đơn hàng '{maDonHang}' chưa được phân công. Vui lòng liên hệ Admin hoặc kho."
+            });
+        }
+
+        var isAdmin = User.IsInRole(RoleNames.Admin);
+        if (!isAdmin && assignment.MaNhanVien != shipper.MaNhanVien)
+        {
+            return Json(new
             {
-                return Json(new { success = false, message = $"Đơn hàng '{maDonHang}' đã hoàn thành hành trình với trạng thái: {assignment.TrangThai}." });
-            }
+                success = false,
+                message = $"Đơn hàng '{maDonHang}' đã được phân công cho Shipper khác."
+            });
+        }
+
+        if (assignment.TrangThai == DeliveryJourneyState.Delivering)
+        {
+            return Json(new {
+                success = true,
+                action = "openUpdateModal",
+                maHanhTrinh = assignment.MaHanhTrinh,
+                maDonHang,
+                tenNguoiNhan = order.TenNguoiNhan,
+                soDienThoai = order.SoDienThoaiNguoiNhan,
+                diaChi = order.DiaChiNguoiNhan,
+                soTienCOD = order.SoTienCOD
+            });
+        }
+
+        if (assignment.TrangThai == DeliveryJourneyState.Received)
+            return Json(new { success = false, message = "Đơn đã nhận. Bấm Bắt đầu đợt giao trước khi cập nhật kết quả." });
+
+        if (DeliveryJourneyState.IsTerminal(assignment.TrangThai))
+        {
+            return Json(new { success = false, message = $"Đơn hàng '{maDonHang}' đã hoàn thành hành trình với trạng thái: {assignment.TrangThai}." });
+        }
+
+        if (!DeliveryJourneyState.IsWaitingForPickup(assignment.TrangThai))
+        {
+            return Json(new { success = false, message = $"Không thể nhận đơn từ trạng thái '{assignment.TrangThai}'." });
         }
 
         // 3. Tìm tuyến đang phân công của Shipper
-        var activeRoute = await _context.PhanCongTuyens
-            .Include(p => p.TuyenGiao)
-            .FirstOrDefaultAsync(p => p.MaNhanVien == shipper.MaNhanVien 
-                                 && p.NgayBatDau <= DateTime.Now 
-                                 && (p.NgayKetThuc == null || p.NgayKetThuc >= DateTime.Now));
-
-        if (activeRoute == null)
-        {
-            return Json(new { success = false, message = "Bạn chưa được phân công tuyến giao hàng nào cho ca làm việc hiện tại." });
-        }
-
-        // 4. Tìm vị trí lưu kho của Đơn hàng trong bảng NhapKho
-        var storageRecord = await _context.NhapKhos
-            .Where(q => q.MaDonHang == maDonHang && q.TrangThaiKho == "Đã nhập kho")
-            .OrderByDescending(q => q.ThoiGianNhap)
+        var storageRecord = await _context.TonKhos
+            .Where(t => t.MaDonHang == maDonHang && t.TrangThai == "Trong kho")
             .FirstOrDefaultAsync();
 
         if (storageRecord == null || string.IsNullOrEmpty(storageRecord.ViTriLuuTru))
@@ -178,42 +285,10 @@ public class ShipperController : Controller
             return Json(new { success = false, message = "Không tìm thấy thông tin vị trí lưu trữ (kệ hàng) của đơn hàng này." });
         }
 
-        // 5. Đối chiếu kệ hàng và địa chỉ với Tuyến giao của Shipper
-        string viTriKhu = storageRecord.ViTriLuuTru?.ToLower() ?? "";
-        string tenTuyen = activeRoute.TuyenGiao.TenTuyen.ToLower();
-        string diaChiGiao = order.DiaChiNguoiNhan?.ToLower() ?? "";
-
-        if (!viTriKhu.Contains(tenTuyen) && !diaChiGiao.Contains(tenTuyen))
-        {
-            return Json(new { 
-                success = false, 
-                message = $"Đơn hàng '{maDonHang}' đang ở kệ '{storageRecord.ViTriLuuTru}' và giao đến '{order.DiaChiNguoiNhan}', không thuộc Tuyến '{activeRoute.TuyenGiao.TenTuyen}' của bạn!" 
-            });
-        }
-
-        // 6. Cập nhật hoặc tạo phân công giao hàng sang Đang giao
-        if (assignment == null)
-        {
-            assignment = new HanhTrinhDonHang
-            {
-                MaHanhTrinh = "HT" + DateTime.Now.Ticks.ToString().Substring(10),
-                MaDonHang = maDonHang,
-                MaNhanVien = shipper.MaNhanVien,
-                ThoiGianTiepNhan = DateTime.Now,
-                TrangThai = "Đang giao",
-                ViTriHienTai = storageRecord.ViTriLuuTru
-            };
-            _context.HanhTrinhDonHangs.Add(assignment);
-        }
-        else
-        {
-            assignment.TrangThai = "Đang giao";
-            assignment.ViTriHienTai = storageRecord.ViTriLuuTru;
-            assignment.ThoiGianTiepNhan = DateTime.Now;
-        }
-
-        order.TrangThaiDonHang = "Đang giao hàng";
-        await _context.SaveChangesAsync();
+        assignment.DonHang = order;
+        var pickupError = await CompletePickupAsync(assignment, shipper, storageRecord);
+        if (pickupError != null)
+            return Json(new { success = false, message = pickupError });
 
         return Json(new { 
             success = true, 
@@ -224,23 +299,62 @@ public class ShipperController : Controller
 
     public async Task<IActionResult> UpdateStatus(string id)
     {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentShipper = await _context.NhanViens
+            .FirstOrDefaultAsync(n => n.UserId == userId);
+
+        if (currentShipper == null)
+        {
+            return Forbid();
+        }
+
         var delivery = await _context.HanhTrinhDonHangs
             .Include(p => p.DonHang)
-            .FirstOrDefaultAsync(p => p.MaHanhTrinh == id);
+            .FirstOrDefaultAsync(p => p.MaHanhTrinh == id
+                && p.MaNhanVien == currentShipper.MaNhanVien);
+
+        if (delivery == null)
+        {
+            return NotFound();
+        }
+
         return View(delivery);
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmDelivery(string maHanhTrinh, bool isSuccess, string note, decimal codAmount, string viTriHienTai, string hinhAnhThucTe)
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    public async Task<IActionResult> ConfirmDelivery(
+        string maHanhTrinh,
+        bool isSuccess,
+        string note,
+        string viTriHienTai,
+        IFormFile? proofImageFile)
     {
-        var assignment = await _context.HanhTrinhDonHangs
-            .Include(p => p.DonHang)
-            .FirstOrDefaultAsync(p => p.MaHanhTrinh == maHanhTrinh);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentShipper = await _context.NhanViens
+            .FirstOrDefaultAsync(n => n.UserId == userId);
 
-        if (assignment == null) return NotFound();
+        if (currentShipper == null)
+        {
+            return Forbid();
+        }
 
-        // Business validation: Failed deliveries MUST have note and a proof image
+        if (note?.Length > 255 || viTriHienTai?.Length > 255)
+        {
+            TempData["ErrorMessage"] = "Ghi chú hoặc vị trí hiện tại vượt quá độ dài cho phép.";
+            return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
+        }
+
+        var proofValidationError = ValidateProofImage(proofImageFile);
+        if (proofValidationError != null)
+        {
+            TempData["ErrorMessage"] = proofValidationError;
+            return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
+        }
+
+        // Business validation: Failed deliveries MUST have note and a real proof image.
         if (!isSuccess)
         {
             if (string.IsNullOrWhiteSpace(note))
@@ -248,42 +362,117 @@ public class ShipperController : Controller
                 TempData["ErrorMessage"] = "Lỗi: Bạn phải nhập Lý do khi giao hàng thất bại!";
                 return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
             }
-            if (string.IsNullOrWhiteSpace(hinhAnhThucTe) || hinhAnhThucTe == "/images/proof_placeholder.jpg" || hinhAnhThucTe.Contains("placeholder"))
+            if (proofImageFile == null || proofImageFile.Length == 0)
             {
                 TempData["ErrorMessage"] = "Lỗi: Bạn phải cung cấp Ảnh minh chứng thực tế khi giao hàng thất bại!";
                 return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
             }
         }
 
-        assignment.TrangThai = isSuccess ? "Giao hàng thành công" : "Giao hàng thất bại";
-        assignment.ThoiGianHoanThanh = DateTime.Now;
-        assignment.LyDoThatBai = isSuccess ? null : note;
-        assignment.ViTriHienTai = string.IsNullOrWhiteSpace(viTriHienTai) ? "Địa chỉ người nhận" : viTriHienTai;
-        assignment.HinhAnhThucTe = string.IsNullOrWhiteSpace(hinhAnhThucTe) ? "/images/proof_placeholder.jpg" : hinhAnhThucTe;
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        var completedAt = DateTime.Now;
+        var completedStatus = isSuccess ? DeliveryJourneyState.Succeeded : DeliveryJourneyState.Failed;
+        var failureReason = isSuccess ? null : note?.Trim();
+        var currentLocation = string.IsNullOrWhiteSpace(viTriHienTai) ? "Địa chỉ người nhận" : viTriHienTai.Trim();
+        string? proofImage = null;
+        if (proofImageFile is { Length: > 0 })
+        {
+            try
+            {
+                proofImage = await SaveProofImageAsync(proofImageFile);
+            }
+            catch (InvalidDataException exception)
+            {
+                await transaction.RollbackAsync();
+                TempData["ErrorMessage"] = exception.Message;
+                return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
+            }
+        }
+
+        // Atomic state transition: only the first request can move Đang giao to a terminal state.
+        var affectedRows = await _context.HanhTrinhDonHangs
+            .Where(p => p.MaHanhTrinh == maHanhTrinh
+                && p.MaNhanVien == currentShipper.MaNhanVien
+                && p.TrangThai == DeliveryJourneyState.Delivering
+                && p.DotGiaoHang != null && p.DotGiaoHang.TrangThai == DeliveryBatchState.Delivering)
+            .ExecuteUpdateAsync(updates => updates
+                .SetProperty(p => p.TrangThai, completedStatus)
+                .SetProperty(p => p.ThoiGianHoanThanh, completedAt)
+                .SetProperty(p => p.LyDoThatBai, failureReason)
+                .SetProperty(p => p.ViTriHienTai, currentLocation)
+                .SetProperty(p => p.HinhAnhThucTe, proofImage)
+                .SetProperty(p => p.TrangThaiXuLyThatBai,
+                    isSuccess ? null : FailedDeliveryResolutionState.PendingReturn));
+
+        if (affectedRows != 1)
+        {
+            await transaction.RollbackAsync();
+            DeleteProofImage(proofImage);
+            TempData["ErrorMessage"] = "Hành trình không tồn tại, không thuộc quyền của bạn hoặc đã được hoàn tất trước đó.";
+            return RedirectToAction(nameof(MyDeliveries));
+        }
+
+        var assignment = await _context.HanhTrinhDonHangs
+            .Include(p => p.DonHang)
+            .FirstAsync(p => p.MaHanhTrinh == maHanhTrinh);
 
         if (assignment.DonHang != null)
         {
-            assignment.DonHang.TrangThaiDonHang = assignment.TrangThai;
-            assignment.DonHang.NgayHoanThanh = DateTime.Now;
-        }
-
-        // Add Payment record if COD
-        if (isSuccess && codAmount > 0)
-        {
-            var payment = new ThanhToan
+            if (!OrderStateMachine.CanTransition(assignment.DonHang.TrangThaiDonHang, completedStatus))
             {
-                MaThanhToan = "PAY" + DateTime.Now.Ticks.ToString().Substring(10),
-                MaDonHang = assignment.MaDonHang,
-                MaShipper = assignment.MaNhanVien,
-                SoTienThanhToan = codAmount,
-                PhuongThucThanhToan = "Tiền mặt (COD)",
-                ThoiGianThanhToan = DateTime.Now,
-                TrangThaiThanhToan = "Đã thu hộ"
-            };
-            _context.ThanhToans.Add(payment);
+                await transaction.RollbackAsync();
+                DeleteProofImage(proofImage);
+                TempData["ErrorMessage"] = $"Không thể chuyển đơn từ '{assignment.DonHang.TrangThaiDonHang}' sang '{completedStatus}'.";
+                return RedirectToAction(nameof(MyDeliveries));
+            }
+            OrderStateMachine.EnsureTransition(assignment.DonHang.TrangThaiDonHang, completedStatus);
+            assignment.DonHang.TrangThaiDonHang = completedStatus;
+            assignment.DonHang.NgayHoanThanh = completedAt;
         }
 
-        await _context.SaveChangesAsync();
+        // COD is read from the server-owned order record, never from the browser request.
+        if (isSuccess && assignment.DonHang?.SoTienCOD > 0)
+        {
+            var hasCodPayment = await _context.ThanhToans.AnyAsync(t =>
+                t.MaDonHang == assignment.MaDonHang
+                && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"));
+
+            if (!hasCodPayment)
+            {
+                var payment = new ThanhToan
+                {
+                    MaThanhToan = "PAY" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
+                    MaDonHang = assignment.MaDonHang,
+                    MaShipper = assignment.MaNhanVien,
+                    SoTienThanhToan = assignment.DonHang.SoTienCOD,
+                    PhuongThucThanhToan = "Tiền mặt (COD)",
+                    ThoiGianThanhToan = completedAt,
+                    TrangThaiThanhToan = CodPaymentState.Collected
+                };
+                _context.ThanhToans.Add(payment);
+            }
+        }
+
+        _context.NhatKyHeThongs.Add(new NhatKyHeThong
+        {
+            MaNhatKy = "LOG" + Guid.NewGuid().ToString("N")[..17].ToUpperInvariant(),
+            MaNhanVien = currentShipper.MaNhanVien,
+            HanhDong = isSuccess ? "Xác nhận giao hàng thành công" : "Xác nhận giao hàng thất bại",
+            DuLieuTacDong = $"Đơn: {assignment.MaDonHang}; Hành trình: {assignment.MaHanhTrinh}",
+            ThoiGian = completedAt
+        });
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            DeleteProofImage(proofImage);
+            throw;
+        }
         return RedirectToAction(nameof(MyDeliveries));
     }
 
@@ -296,11 +485,153 @@ public class ShipperController : Controller
 
         var history = await _context.HanhTrinhDonHangs
             .Include(p => p.DonHang)
-                .ThenInclude(d => d.KhachHang)
-            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == "Giao hàng thành công" || p.TrangThai == "Giao hàng thất bại"))
+                .ThenInclude(d => d!.KhachHang)
+            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == DeliveryJourneyState.Succeeded || p.TrangThai == DeliveryJourneyState.Failed))
             .OrderByDescending(p => p.ThoiGianHoanThanh)
             .ToListAsync();
 
         return View(history);
     }
+
+    private async Task<string?> CompletePickupAsync(
+        HanhTrinhDonHang assignment,
+        NhanVien shipper,
+        TonKho stock)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var batch = await _context.DotGiaoHangs.FirstOrDefaultAsync(d => d.MaDotGiaoHang == assignment.MaDotGiaoHang);
+        if (batch == null || batch.TrangThai != DeliveryBatchState.Open)
+            return "Đợt không còn nhận đơn; không thể quét nhận thêm sau khi bắt đầu giao.";
+
+        if (!User.IsInRole(RoleNames.Admin))
+        {
+            var now = DateTime.Now;
+            var batchError = await _deliveryShiftService.ValidatePickupAsync(assignment, shipper.MaNhanVien, now);
+            if (batchError != null) return batchError;
+
+            var canOperateWarehouse = await _context.PhanCongKhos.AnyAsync(p =>
+                p.MaNhanVien == shipper.MaNhanVien
+                && p.MaKhoHang == stock.MaKhoHang
+                && p.TrangThai == "Hoạt động"
+                && p.NgayBatDau <= now
+                && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
+            if (!canOperateWarehouse)
+            {
+                return "Bạn chỉ được nhận và xuất đơn tại kho đang được phân công.";
+            }
+        }
+
+        if (assignment.DonHang == null
+            || !OrderStateMachine.CanTransition(assignment.DonHang.TrangThaiDonHang, OrderStateMachine.ChoXuatPhat))
+        {
+            return "Trạng thái đơn hàng không cho phép xuất kho để giao khách.";
+        }
+
+        var alreadyExported = await _context.XuatKhos.AnyAsync(x => x.MaHanhTrinh == assignment.MaHanhTrinh);
+        if (alreadyExported || stock.TrangThai != "Trong kho")
+        {
+            await transaction.RollbackAsync();
+            return "Đơn hàng đã được xuất kho trước đó.";
+        }
+
+        OrderStateMachine.EnsureTransition(assignment.DonHang.TrangThaiDonHang, OrderStateMachine.ChoXuatPhat);
+        assignment.DonHang.TrangThaiDonHang = OrderStateMachine.ChoXuatPhat;
+        assignment.TrangThai = DeliveryJourneyState.Received;
+        assignment.ViTriHienTai = stock.ViTriLuuTru;
+        assignment.ThoiGianTiepNhan = DateTime.Now;
+        stock.TrangThai = "Đã xuất";
+        stock.ThoiGianCapNhat = DateTime.Now;
+
+        _context.XuatKhos.Add(new XuatKho
+        {
+            MaXuatKho = "XK" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
+            MaDonHang = assignment.MaDonHang,
+            MaKhoHang = stock.MaKhoHang,
+            MaNhanVien = shipper.MaNhanVien,
+            MaHanhTrinh = assignment.MaHanhTrinh,
+            ThoiGianXuat = DateTime.Now,
+            SoLuongKienHang = stock.SoLuongKienHang,
+            TrangThai = "Đã xuất kho"
+        });
+        _context.NhatKyHeThongs.Add(new NhatKyHeThong
+        {
+            MaNhatKy = "LOG" + Guid.NewGuid().ToString("N")[..17].ToUpperInvariant(),
+            MaNhanVien = shipper.MaNhanVien,
+            HanhDong = "Xuất kho giao khách",
+            DuLieuTacDong = $"Đơn: {assignment.MaDonHang}; Kho: {stock.MaKhoHang}; Hành trình: {assignment.MaHanhTrinh}",
+            ThoiGian = DateTime.Now
+        });
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return null;
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            return "Đơn vừa được xuất kho bởi thao tác khác. Vui lòng tải lại.";
+        }
+    }
+
+    private static string? ValidateProofImage(IFormFile? file)
+    {
+        if (file == null || file.Length == 0) return null;
+        if (file.Length > MaxProofImageBytes) return "Ảnh minh chứng không được lớn hơn 5 MB.";
+
+        var allowedTypes = new[] { "image/jpeg", "image/png", "image/webp" };
+        return allowedTypes.Contains(file.ContentType, StringComparer.OrdinalIgnoreCase)
+            ? null
+            : "Ảnh minh chứng chỉ chấp nhận JPEG, PNG hoặc WebP.";
+    }
+
+    private async Task<string> SaveProofImageAsync(IFormFile file)
+    {
+        await using var input = file.OpenReadStream();
+        using var buffer = new MemoryStream();
+        await input.CopyToAsync(buffer);
+        var bytes = buffer.ToArray();
+
+        var extension = file.ContentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" when IsJpeg(bytes) => ".jpg",
+            "image/png" when IsPng(bytes) => ".png",
+            "image/webp" when IsWebP(bytes) => ".webp",
+            _ => throw new InvalidDataException("Nội dung tệp không đúng định dạng ảnh đã khai báo.")
+        };
+
+        var relativeDirectory = Path.Combine("uploads", "delivery-proofs");
+        var physicalDirectory = Path.Combine(_environment.WebRootPath, relativeDirectory);
+        Directory.CreateDirectory(physicalDirectory);
+        var fileName = Guid.NewGuid().ToString("N") + extension;
+        await System.IO.File.WriteAllBytesAsync(Path.Combine(physicalDirectory, fileName), bytes);
+        return "/" + Path.Combine(relativeDirectory, fileName).Replace('\\', '/');
+    }
+
+    private void DeleteProofImage(string? relativePath)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath)) return;
+        var normalized = relativePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(_environment.WebRootPath, normalized));
+        var allowedRoot = Path.GetFullPath(Path.Combine(_environment.WebRootPath, "uploads", "delivery-proofs"));
+        if (fullPath.StartsWith(allowedRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+            && System.IO.File.Exists(fullPath))
+        {
+            System.IO.File.Delete(fullPath);
+        }
+    }
+
+    private static bool IsJpeg(byte[] bytes) =>
+        bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF;
+
+    private static bool IsPng(byte[] bytes) =>
+        bytes.Length >= 8
+        && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+        && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
+
+    private static bool IsWebP(byte[] bytes) =>
+        bytes.Length >= 12
+        && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46
+        && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50;
 }

@@ -1,0 +1,82 @@
+@model IEnumerable<SDMS.Models.LenhChuyenKho>
+@{
+    ViewData["Title"] = "Chuyển kho";
+    var inventory = ViewBag.Inventory as IEnumerable<SDMS.Models.TonKho> ?? Enumerable.Empty<SDMS.Models.TonKho>();
+    var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
+    var shippers = ViewBag.InterWarehouseShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+}
+
+<h2>Quản lý lệnh chuyển kho</h2>
+<p>Tạo, phân công và giám sát lệnh chuyển một chặng giữa hai kho.</p>
+
+@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
+@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+
+<form asp-action="CreateWarehouseTransfer" method="post" class="glass" style="padding:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem;">
+    <select name="maDonHang" required>
+        <option value="">-- Đơn đang trong kho --</option>
+        @foreach (var stock in inventory)
+        {
+            <option value="@stock.MaDonHang">@stock.MaDonHang — @stock.KhoHang?.TenKho</option>
+        }
+    </select>
+    <select name="maKhoDich" required>
+        <option value="">-- Kho đích --</option>
+        @foreach (var warehouse in warehouses)
+        {
+            <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
+        }
+    </select>
+    <select name="maShipperLienKho" required>
+        <option value="">-- Shipper liên kho --</option>
+        @foreach (var shipper in shippers)
+        {
+            <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+        }
+    </select>
+    <input name="ghiChu" maxlength="255" placeholder="Ghi chú (không bắt buộc)" />
+    <button type="submit" class="btn-premium">Tạo lệnh chuyển</button>
+</form>
+
+<div class="glass" style="padding:1.5rem;overflow-x:auto;">
+    <table class="premium-table">
+        <thead><tr><th>Chặng</th><th>Mã lệnh</th><th>Đơn hàng</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Sai lệch</th><th>Thời gian</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.SoThuTuChang</td>
+                <td>@item.MaLenhChuyen</td>
+                <td>@item.MaDonHang</td>
+                <td>@item.KhoNguon?.TenKho</td>
+                <td>@item.KhoDich?.TenKho</td>
+                <td>@item.ShipperLienKho?.HoTen</td>
+                <td><span class="badge">@item.TrangThai</span></td>
+                <td>
+                    @if (item.SaiLechBanGiao != null)
+                    {
+                        <div>@item.SaiLechBanGiao.LoaiSaiLech @Math.Abs(item.SaiLechBanGiao.ChenhLech) kiện</div>
+                        @if (item.SaiLechBanGiao.TrangThai == "Chờ xử lý")
+                        {
+                            <form asp-action="ResolveTransferDiscrepancy" method="post" style="display:flex;gap:.5rem;margin-top:.5rem;">
+                                <input type="hidden" name="maLenhChuyen" value="@item.MaLenhChuyen" />
+                                <input name="huongXuLy" maxlength="255" required placeholder="Hướng xử lý" />
+                                <button type="submit" class="btn-premium">Xử lý</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <small>@item.SaiLechBanGiao.HuongXuLy</small>
+                        }
+                    }
+                    else
+                    {
+                        <span>—</span>
+                    }
+                </td>
+                <td>@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

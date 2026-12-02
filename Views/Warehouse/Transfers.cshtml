@@ -1,0 +1,44 @@
+@model IEnumerable<SDMS.Models.LenhChuyenKho>
+@{
+    ViewData["Title"] = "Nhập xuất chuyển kho";
+}
+
+<h2>Nhập xuất hàng chuyển kho</h2>
+<p>Quét hoặc nhập mã đơn hàng; hệ thống chỉ chấp nhận kho đang được phân công.</p>
+
+@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
+@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:1.5rem;">
+    <form asp-action="ConfirmTransferExport" method="post" class="glass" style="padding:1.5rem;">
+        <h3>Xác nhận xuất kho nguồn</h3>
+        <input name="maDonHang" maxlength="20" required autocomplete="off" placeholder="Quét MaDonHang" style="width:100%;margin:.5rem 0 1rem;" />
+        <button type="submit" class="btn-premium">Xác nhận xuất kho</button>
+    </form>
+    <form asp-action="ConfirmTransferReceipt" method="post" class="glass" style="padding:1.5rem;">
+        <h3>Nhập kho đích</h3>
+        <input name="maDonHang" maxlength="20" required autocomplete="off" placeholder="Quét MaDonHang" style="width:100%;margin:.5rem 0;" />
+        <input name="viTri" maxlength="100" required placeholder="Vị trí lưu kho" style="width:100%;margin:.5rem 0 1rem;" />
+        <button type="submit" class="btn-premium">Xác nhận nhập kho đích</button>
+    </form>
+</div>
+
+<div class="glass" style="padding:1.5rem;overflow-x:auto;">
+    <table class="premium-table">
+        <thead><tr><th>Chặng</th><th>Mã đơn</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Số kiện</th></tr></thead>
+        <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.SoThuTuChang</td>
+                <td>@item.MaDonHang</td>
+                <td>@item.KhoNguon?.TenKho</td>
+                <td>@item.KhoDich?.TenKho</td>
+                <td>@item.ShipperLienKho?.HoTen</td>
+                <td><span class="badge">@item.TrangThai</span></td>
+                <td>@(item.SoKienBanGiaoThucTe ?? item.SoKienXuat)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

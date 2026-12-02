@@ -27,10 +27,22 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<PhanCongTuyen> PhanCongTuyens { get; set; }
     public DbSet<CaLamViec> CaLamViecs { get; set; }
     public DbSet<PhanCongCa> PhanCongCas { get; set; }
+    public DbSet<DotGiaoHang> DotGiaoHangs { get; set; }
+    public DbSet<TonKho> TonKhos { get; set; }
+    public DbSet<XuatKho> XuatKhos { get; set; }
+    public DbSet<PhanCongKho> PhanCongKhos { get; set; }
+    public DbSet<LenhChuyenKho> LenhChuyenKhos { get; set; }
+    public DbSet<SaiLechBanGiao> SaiLechBanGiaos { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasOne(h => h.TuyenGiao)
+            .WithMany()
+            .HasForeignKey(h => h.MaTuyen)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Many-to-Many: DonHang and HangHoa via ChiTietDonHang
         builder.Entity<ChiTietDonHang>()
@@ -59,6 +71,10 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .Property(d => d.PhiGiaoHang)
             .HasPrecision(18, 2);
 
+        builder.Entity<DonHang>()
+            .Property(d => d.SoTienCOD)
+            .HasPrecision(18, 2);
+
         builder.Entity<KhoHang>()
             .Property(k => k.DienTichKho)
             .HasPrecision(10, 2);
@@ -67,9 +83,261 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .Property(t => t.SoTienThanhToan)
             .HasPrecision(18, 2);
 
+        builder.Entity<KhachHang>()
+            .HasIndex(k => k.UserId)
+            .IsUnique()
+            .HasFilter("[UserId] IS NOT NULL");
+
+        builder.Entity<KhachHang>()
+            .HasIndex(k => k.SoDienThoai)
+            .IsUnique();
+
+        builder.Entity<NhanVien>()
+            .HasIndex(n => n.UserId)
+            .IsUnique()
+            .HasFilter("[UserId] IS NOT NULL");
+
+        builder.Entity<NhanVien>()
+            .HasIndex(n => n.SoDienThoai)
+            .IsUnique()
+            .HasFilter("[SoDienThoai] IS NOT NULL");
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasIndex(h => h.MaDonHang)
+            .IsUnique()
+            .HasFilter("[TrangThai] IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao')");
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasIndex(h => new { h.MaDotGiaoHang, h.MaDonHang })
+            .IsUnique()
+            .HasFilter("[MaDotGiaoHang] IS NOT NULL");
+
+        builder.Entity<PhanCongCa>()
+            .HasIndex(p => new { p.MaCa, p.MaNhanVien, p.NgayLam })
+            .IsUnique();
+
+        builder.Entity<DotGiaoHang>()
+            .HasIndex(d => new { d.MaPhanCongCa, d.SoThuTu })
+            .IsUnique();
+
+        builder.Entity<DotGiaoHang>()
+            .HasIndex(d => d.MaPhanCongCa)
+            .IsUnique()
+            .HasFilter("[TrangThai] IN (N'Đang nhận đơn', N'Đang giao')");
+
+        builder.Entity<DotGiaoHang>()
+            .ToTable(t => t.HasCheckConstraint("CK_DotGiaoHang_SoThuTu", "[SoThuTu] > 0"));
+
+        builder.Entity<ThanhToan>()
+            .HasIndex(t => t.MaDonHang)
+            .IsUnique()
+            .HasFilter("[PhuongThucThanhToan] IN (N'COD', N'Tiền mặt (COD)')");
+
+        builder.Entity<ThanhToan>()
+            .HasOne(t => t.NguoiNhanNop)
+            .WithMany()
+            .HasForeignKey(t => t.MaNguoiNhanNop)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<ThanhToan>()
+            .HasOne(t => t.NguoiDoiSoat)
+            .WithMany()
+            .HasForeignKey(t => t.MaNguoiDoiSoat)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasOne<KhoHang>()
+            .WithMany()
+            .HasForeignKey(h => h.MaKhoHoan)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasOne<NhanVien>()
+            .WithMany()
+            .HasForeignKey(h => h.MaNguoiXuLyThatBai)
+            .OnDelete(DeleteBehavior.Restrict);
+
         builder.Entity<NhapKho>()
             .Property(q => q.KhoiLuongThucTe)
             .HasPrecision(10, 2);
+
+        builder.Entity<TonKho>()
+            .HasKey(t => new { t.MaKhoHang, t.MaDonHang });
+
+        builder.Entity<TonKho>()
+            .HasIndex(t => t.MaDonHang)
+            .IsUnique()
+            .HasFilter("[TrangThai] = N'Trong kho'");
+
+        builder.Entity<TonKho>()
+            .Property(t => t.KhoiLuongThucTe)
+            .HasPrecision(10, 2);
+
+        builder.Entity<TonKho>()
+            .HasOne(t => t.KhoHang)
+            .WithMany(k => k.TonKhos)
+            .HasForeignKey(t => t.MaKhoHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<TonKho>()
+            .HasOne(t => t.DonHang)
+            .WithMany(d => d.TonKhos)
+            .HasForeignKey(t => t.MaDonHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<XuatKho>()
+            .HasIndex(x => x.MaHanhTrinh)
+            .IsUnique()
+            .HasFilter("[MaHanhTrinh] IS NOT NULL");
+
+        builder.Entity<XuatKho>()
+            .HasIndex(x => x.MaLenhChuyen)
+            .IsUnique()
+            .HasFilter("[MaLenhChuyen] IS NOT NULL");
+
+        builder.Entity<XuatKho>()
+            .ToTable(table => table.HasCheckConstraint(
+                "CK_XuatKho_MotLoaiHanhTrinh",
+                "([MaHanhTrinh] IS NOT NULL AND [MaLenhChuyen] IS NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NOT NULL)"));
+
+        builder.Entity<XuatKho>()
+            .HasOne(x => x.DonHang)
+            .WithMany(d => d.XuatKhos)
+            .HasForeignKey(x => x.MaDonHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<XuatKho>()
+            .HasOne(x => x.KhoHang)
+            .WithMany(k => k.XuatKhos)
+            .HasForeignKey(x => x.MaKhoHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<XuatKho>()
+            .HasOne(x => x.NhanVien)
+            .WithMany()
+            .HasForeignKey(x => x.MaNhanVien)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<XuatKho>()
+            .HasOne(x => x.HanhTrinhDonHang)
+            .WithMany()
+            .HasForeignKey(x => x.MaHanhTrinh)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<XuatKho>()
+            .HasOne(x => x.LenhChuyenKho)
+            .WithMany()
+            .HasForeignKey(x => x.MaLenhChuyen)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<PhanCongKho>()
+            .HasIndex(p => new { p.MaNhanVien, p.MaKhoHang, p.NgayBatDau })
+            .IsUnique();
+
+        builder.Entity<PhanCongKho>()
+            .HasOne(p => p.NhanVien)
+            .WithMany(n => n.PhanCongKhos)
+            .HasForeignKey(p => p.MaNhanVien)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<PhanCongKho>()
+            .HasOne(p => p.KhoHang)
+            .WithMany(k => k.PhanCongKhos)
+            .HasForeignKey(p => p.MaKhoHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasIndex(l => l.MaDonHang)
+            .IsUnique()
+            .HasFilter("[TrangThai] IN (N'Chờ xác nhận xuất kho', N'Chờ Shipper liên kho nhận', N'Đang vận chuyển', N'Chờ xử lý sai lệch', N'Chờ nhập kho đích')");
+
+        builder.Entity<LenhChuyenKho>()
+            .HasIndex(l => l.MaLenhTruoc)
+            .IsUnique()
+            .HasFilter("[MaLenhTruoc] IS NOT NULL");
+
+        builder.Entity<LenhChuyenKho>()
+            .ToTable(table =>
+            {
+                table.HasCheckConstraint(
+                    "CK_LenhChuyenKho_KhoNguonKhacKhoDich",
+                    "[MaKhoNguon] <> [MaKhoDich]");
+                table.HasCheckConstraint(
+                    "CK_LenhChuyenKho_SoThuTuChang",
+                    "[SoThuTuChang] > 0");
+                table.HasCheckConstraint(
+                    "CK_LenhChuyenKho_SoKien",
+                    "([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0)");
+            });
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.DonHang)
+            .WithMany()
+            .HasForeignKey(l => l.MaDonHang)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.KhoNguon)
+            .WithMany()
+            .HasForeignKey(l => l.MaKhoNguon)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.KhoDich)
+            .WithMany()
+            .HasForeignKey(l => l.MaKhoDich)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.ShipperLienKho)
+            .WithMany()
+            .HasForeignKey(l => l.MaShipperLienKho)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.NguoiTao)
+            .WithMany()
+            .HasForeignKey(l => l.MaNguoiTao)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.LenhTruoc)
+            .WithMany()
+            .HasForeignKey(l => l.MaLenhTruoc)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.NguoiXuatKho)
+            .WithMany()
+            .HasForeignKey(l => l.MaNguoiXuatKho)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<LenhChuyenKho>()
+            .HasOne(l => l.NguoiNhapKhoDich)
+            .WithMany()
+            .HasForeignKey(l => l.MaNguoiNhapKhoDich)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<SaiLechBanGiao>()
+            .HasIndex(s => s.MaLenhChuyen)
+            .IsUnique();
+
+        builder.Entity<SaiLechBanGiao>()
+            .ToTable(table => table.HasCheckConstraint(
+                "CK_SaiLechBanGiao_ChenhLech",
+                "[ChenhLech] = [SoKienThucNhan] - [SoKienDuKien] AND [ChenhLech] <> 0 AND [SoKienDuKien] > 0 AND [SoKienThucNhan] >= 0"));
+
+        builder.Entity<SaiLechBanGiao>()
+            .HasOne(s => s.LenhChuyenKho)
+            .WithOne(l => l.SaiLechBanGiao)
+            .HasForeignKey<SaiLechBanGiao>(s => s.MaLenhChuyen)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<SaiLechBanGiao>()
+            .HasOne(s => s.NguoiXuLy)
+            .WithMany()
+            .HasForeignKey(s => s.MaNguoiXuLy)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Relationships and Cascade Rules
         builder.Entity<NhapKho>()
@@ -155,5 +423,17 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany(n => n.PhanCongCas)
             .HasForeignKey(p => p.MaNhanVien)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Entity<DotGiaoHang>()
+            .HasOne(d => d.PhanCongCa)
+            .WithMany(p => p.DotGiaoHangs)
+            .HasForeignKey(d => d.MaPhanCongCa)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<HanhTrinhDonHang>()
+            .HasOne(h => h.DotGiaoHang)
+            .WithMany(d => d.HanhTrinhDonHangs)
+            .HasForeignKey(h => h.MaDotGiaoHang)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

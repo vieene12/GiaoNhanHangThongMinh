@@ -6,14 +6,14 @@
 @functions {
     public string GetActionBadgeClass(string action)
     {
-        if (string.IsNullOrEmpty(action)) return "background: rgba(139, 92, 246, 0.08); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.15);";
+        if (string.IsNullOrEmpty(action)) return "background: var(--status-purple-bg); color: var(--status-purple); border: 1px solid var(--status-purple-border);";
         if (action.Contains("Thêm") || action.Contains("Tạo") || action.Contains("Nhập"))
-            return "background: rgba(16, 185, 129, 0.08); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.15);";
+            return "background: var(--status-success-bg); color: var(--status-success); border: 1px solid var(--status-success-border);";
         if (action.Contains("Sửa") || action.Contains("Cập nhật") || action.Contains("Thay đổi"))
-            return "background: rgba(37, 99, 235, 0.08); color: var(--primary); border: 1px solid rgba(37, 99, 235, 0.15);";
+            return "background: var(--primary-bg-light); color: var(--primary); border: 1px solid var(--primary-border-light);";
         if (action.Contains("Xóa") || action.Contains("Hủy") || action.Contains("Bảo trì"))
-            return "background: rgba(239, 68, 68, 0.08); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.15);";
-        return "background: rgba(139, 92, 246, 0.08); color: #8b5cf6; border: 1px solid rgba(139, 92, 246, 0.15);";
+            return "background: var(--status-danger-bg); color: var(--status-danger); border: 1px solid var(--status-danger-border);";
+        return "background: var(--status-purple-bg); color: var(--status-purple); border: 1px solid var(--status-purple-border);";
     }
 
     public string GetActionIcon(string action)
@@ -30,8 +30,7 @@
 }
 
 <!-- Welcome Banner Cockpit -->
-<div class="dashboard-welcome-banner glass" style="padding: 2.25rem 2.5rem; border-radius: var(--radius-lg); margin-bottom: 2.5rem; position: relative; overflow: hidden; border-color: rgba(37, 99, 235, 0.15); background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(6, 182, 212, 0.05));">
-    <div style="position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: linear-gradient(to bottom, var(--primary), var(--cyan-accent));"></div>
+<div class="dashboard-welcome-banner glass" style="padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-md); margin-bottom: var(--space-2xl); position: relative; overflow: hidden; border-color: rgba(37, 99, 235, 0.15); background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(6, 182, 212, 0.05));">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
         <div>
             <h1 style="font-size: 1.85rem; font-weight: 900; color: var(--text-main); margin: 0; letter-spacing: -0.03em;">Bảng Điều Khiển Quản Trị</h1>
@@ -45,23 +44,23 @@
 </div>
 
 <!-- Stats Grid -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.08);">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
+    <div class="glass stat-card" style="grid-column: span 2;">
+        <div class="stat-card-icon" style="color: var(--status-success); background: var(--status-success-bg);">
             <i class="fas fa-wallet"></i>
         </div>
         <span class="stat-label">Doanh thu thu hộ (COD)</span>
         <span class="stat-value">@string.Format("{0:N0} VNĐ", ViewBag.Stats.TotalRevenue)</span>
-        <div style="color: #10b981; font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-check-circle"></i> Tổng tiền mặt đã thu</div>
+        <div style="color: var(--status-success); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-check-circle"></i> Tổng tiền mặt đã thu</div>
     </div>
     <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--primary); background: rgba(37, 99, 235, 0.08);">
+        <div class="stat-card-icon" style="color: var(--primary); background: var(--primary-bg-light);">
             <i class="fas fa-percent"></i>
         </div>
         <span class="stat-label">Tỷ lệ Giao thành công</span>
         <span class="stat-value">@ViewBag.Stats.SuccessRate%</span>
-        <div style="width: 100%; height: 6px; background: var(--border-color); border-radius: 10px; overflow: hidden; margin-top: 0.75rem;">
-            <div style="width: @ViewBag.Stats.SuccessRate%; height: 100%; background: var(--primary); border-radius: 10px;"></div>
+        <div style="width: 100%; height: 6px; background: var(--border-color); border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.75rem;">
+            <div style="width: @ViewBag.Stats.SuccessRate%; height: 100%; background: var(--primary); border-radius: var(--radius-sm);"></div>
         </div>
     </div>
     <div class="glass stat-card">
@@ -73,18 +72,18 @@
         <div style="color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-shipping-fast"></i> Đang trong ca làm việc</div>
     </div>
     <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: #ef4444; background: rgba(239, 68, 68, 0.08);">
+        <div class="stat-card-icon" style="color: var(--status-danger); background: var(--status-danger-bg);">
             <i class="fas fa-exclamation-triangle"></i>
         </div>
         <span class="stat-label">Đơn hàng tồn kho</span>
         <span class="stat-value">@ViewBag.Stats.PendingBacklog</span>
-        <div style="color: #ef4444; font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-exclamation-circle"></i> Cần xử lý điều phối</div>
+        <div style="color: var(--status-danger); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-exclamation-circle"></i> Cần xử lý điều phối</div>
     </div>
 </div>
 
 <!-- Activity Log Panel -->
-<div class="glass" style="padding: 2rem; border-radius: var(--radius-md);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+<div class="glass" style="padding: var(--space-xl); border-radius: var(--radius-md);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
         <div>
             <h2 style="font-size: 1.5rem; font-weight: 850; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Nhật ký Hoạt động Hệ thống</h2>
             <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0; font-weight: 550;">Ghi nhận tất cả các tác vụ quản trị cốt lõi thời gian thực</p>
@@ -109,7 +108,7 @@
                         <td style="font-size: 0.85rem; color: var(--text-muted); font-weight: 550;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
                         <td style="font-weight: 700; color: var(--text-main);">@log.NhanVien?.HoTen</td>
                         <td>
-                            <span class="badge" style="padding: 0.4rem 0.8rem; border-radius: 6px; font-weight: 750; font-size: 0.775rem; display: inline-flex; align-items: center; gap: 0.35rem; @GetActionBadgeClass(log.HanhDong)">
+                            <span class="badge" style="padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-weight: 750; font-size: 0.775rem; display: inline-flex; align-items: center; gap: 0.35rem; @GetActionBadgeClass(log.HanhDong)">
                                 <i class="fas @GetActionIcon(log.HanhDong)"></i> @log.HanhDong
                             </span>
                         </td>

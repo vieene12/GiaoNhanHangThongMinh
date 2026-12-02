@@ -1,6 +1,8 @@
 @model IEnumerable<SDMS.Models.CaLamViec>
 @{
     ViewData["Title"] = "Quản lý Ca làm việc";
+    var warehouseShippers = ViewBag.WarehouseShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+    var assignments = ViewBag.ShiftAssignments as IEnumerable<SDMS.Models.PhanCongCa> ?? Enumerable.Empty<SDMS.Models.PhanCongCa>();
 }
 
 <!-- Tab Navigation Header -->
@@ -84,7 +86,8 @@
                         <td style="font-weight: 600; color: #ef4444;"><i class="far fa-clock" style="margin-right: 0.25rem;"></i> @shift.GioKetThuc.ToString("HH:mm")</td>
                         <td style="font-weight: 600;">
                             @{
-                                var duration = shift.GioKetThuc - shift.GioBatDau;
+                                var duration = shift.GioKetThuc.TimeOfDay - shift.GioBatDau.TimeOfDay;
+                                if (duration <= TimeSpan.Zero) duration = duration.Add(TimeSpan.FromDays(1));
                                 var durationText = $"{duration.Hours} tiếng";
                                 if (duration.Minutes > 0)
                                 {
@@ -99,6 +102,59 @@
                     </tr>
                 }
             }
+        </tbody>
+    </table>
+</div>
+
+<div class="glass" style="padding: 1.5rem; margin-top: 2rem;">
+    <h3 style="margin-top:0;">Phân công WarehouseShipper vào ca</h3>
+    <form asp-action="AssignShift" method="post" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;align-items:end;">
+        <div>
+            <label>Ca làm việc</label>
+            <select name="maCa" required style="width:100%;padding:.75rem;">
+                <option value="">-- Chọn ca --</option>
+                @foreach (var shift in Model)
+                {
+                    <option value="@shift.MaCa">@shift.TenCa (@shift.GioBatDau.ToString("HH:mm")–@shift.GioKetThuc.ToString("HH:mm"))</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>WarehouseShipper</label>
+            <select name="maNhanVien" required style="width:100%;padding:.75rem;">
+                <option value="">-- Chọn Shipper --</option>
+                @foreach (var shipper in warehouseShippers)
+                {
+                    <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label>Ngày làm</label>
+            <input name="ngayLam" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" required style="width:100%;padding:.75rem;" />
+        </div>
+        <button type="submit" class="btn-premium">Phân công ca</button>
+    </form>
+</div>
+
+<div class="glass" style="padding: 1.5rem; margin-top: 2rem; overflow-x:auto;">
+    <h3 style="margin-top:0;">Lịch phân công ca</h3>
+    <table class="premium-table">
+        <thead><tr><th>Ngày</th><th>Ca</th><th>WarehouseShipper</th><th>Trạng thái</th></tr></thead>
+        <tbody>
+        @foreach (var assignment in assignments)
+        {
+            <tr>
+                <td>@assignment.NgayLam.ToString("dd/MM/yyyy")</td>
+                <td>@assignment.CaLamViec?.TenCa (@assignment.CaLamViec?.GioBatDau.ToString("HH:mm")–@assignment.CaLamViec?.GioKetThuc.ToString("HH:mm"))</td>
+                <td>@assignment.NhanVien?.HoTen (@assignment.MaNhanVien)</td>
+                <td>@assignment.TrangThai</td>
+            </tr>
+        }
+        @if (!assignments.Any())
+        {
+            <tr><td colspan="4" style="text-align:center;">Chưa có phân công ca.</td></tr>
+        }
         </tbody>
     </table>
 </div>

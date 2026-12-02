@@ -3,6 +3,7 @@
     var byStatus = ViewBag.ByStatus as List<dynamic> ?? new List<dynamic>();
     var byMonth  = ViewBag.ByMonth  as List<dynamic> ?? new List<dynamic>();
     var byShipper = ViewBag.ByShipper as List<dynamic> ?? new List<dynamic>();
+    var codPayments = ViewBag.CodPayments as IEnumerable<SDMS.Models.ThanhToan> ?? Enumerable.Empty<SDMS.Models.ThanhToan>();
 
     // Màu sắc theo trạng thái
     var statusColors = new Dictionary<string, string>
@@ -211,6 +212,8 @@
 </style>
 
 <div class="rpt-wrapper" id="reportContent">
+    @if (TempData["Success"] != null) { <div class="alert alert-success no-print">@TempData["Success"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger no-print">@TempData["Error"]</div> }
     <!-- Page Header -->
     <div class="rpt-page-header">
         <div>
@@ -259,9 +262,9 @@
             <i class="fas fa-tags kpi-icon"></i>
         </div>
         <div class="kpi-card" style="--kpi-color:#E30613;">
-            <span class="kpi-label">Doanh thu COD</span>
-            <span class="kpi-value" style="font-size:1.4rem;">@string.Format("{0:N0}", ViewBag.TongDoanhThu)</span>
-            <span class="kpi-sub">VNĐ đã thu hộ</span>
+            <span class="kpi-label">COD đã thu hộ</span>
+            <span class="kpi-value" style="font-size:1.4rem;">@string.Format("{0:N0}", ViewBag.TongCodDaThu)</span>
+            <span class="kpi-sub">VNĐ, tách biệt phí vận chuyển</span>
             <i class="fas fa-wallet kpi-icon"></i>
         </div>
     </div>
@@ -359,6 +362,48 @@
                 {
                     <tr><td colspan="6" style="text-align:center;color:var(--rpt-muted);padding:2rem;">Chưa có dữ liệu shipper</td></tr>
                 }
+            </tbody>
+        </table>
+    </div>
+
+    <div class="section-card">
+        <h3 class="section-title"><i class="fas fa-money-bill-wave"></i> Bàn giao và đối soát COD</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.25rem;">
+            <div><strong>Shipper đang giữ:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodChoNop)</div>
+            <div><strong>Đã nộp, chờ đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaNop)</div>
+            <div><strong>Đã đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaDoiSoat)</div>
+        </div>
+        <table class="rpt-table">
+            <thead><tr><th>Mã đơn</th><th>Shipper</th><th>Số tiền COD</th><th>Trạng thái</th><th>Nộp lúc</th><th>Đối soát lúc</th><th class="no-print">Thao tác</th></tr></thead>
+            <tbody>
+            @foreach (var payment in codPayments)
+            {
+                <tr>
+                    <td>@payment.MaDonHang</td>
+                    <td>@payment.MaShipper</td>
+                    <td>@string.Format("{0:N0} VNĐ", payment.SoTienThanhToan)</td>
+                    <td>@payment.TrangThaiThanhToan</td>
+                    <td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td class="no-print">
+                        @if (payment.TrangThaiThanhToan == SDMS.Services.CodPaymentState.Collected)
+                        {
+                            <form asp-action="ConfirmCodRemittance" method="post">
+                                <input type="hidden" name="maThanhToan" value="@payment.MaThanhToan" />
+                                <button type="submit" class="btn-premium">Xác nhận đã nộp</button>
+                            </form>
+                        }
+                        else if (payment.TrangThaiThanhToan == SDMS.Services.CodPaymentState.Submitted)
+                        {
+                            <form asp-action="ReconcileCod" method="post">
+                                <input type="hidden" name="maThanhToan" value="@payment.MaThanhToan" />
+                                <button type="submit" class="btn-premium">Đối soát</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            @if (!codPayments.Any()) { <tr><td colspan="7" style="text-align:center;">Chưa có khoản COD đã thu.</td></tr> }
             </tbody>
         </table>
     </div>
