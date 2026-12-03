@@ -4,6 +4,20 @@
 
 @{
     ViewData["Title"] = "Trang chủ";
+    var provinces = new[]
+    {
+        "An Giang", "Bà Rịa - Vũng Tàu", "Bạc Liêu", "Bắc Giang", "Bắc Kạn", "Bắc Ninh",
+        "Bến Tre", "Bình Dương", "Bình Định", "Bình Phước", "Bình Thuận", "Cà Mau",
+        "Cao Bằng", "Cần Thơ", "Đà Nẵng", "Đắk Lắk", "Đắk Nông", "Điện Biên",
+        "Đồng Nai", "Đồng Tháp", "Gia Lai", "Hà Giang", "Hà Nam", "Hà Nội",
+        "Hà Tĩnh", "Hải Dương", "Hải Phòng", "Hậu Giang", "Hòa Bình", "Hưng Yên",
+        "Khánh Hòa", "Kiên Giang", "Kon Tum", "Lai Châu", "Lạng Sơn", "Lào Cai",
+        "Lâm Đồng", "Long An", "Nam Định", "Nghệ An", "Ninh Bình", "Ninh Thuận",
+        "Phú Thọ", "Phú Yên", "Quảng Bình", "Quảng Nam", "Quảng Ngãi", "Quảng Ninh",
+        "Quảng Trị", "Sóc Trăng", "Sơn La", "Tây Ninh", "Thái Bình", "Thái Nguyên",
+        "Thanh Hóa", "Thừa Thiên Huế", "Tiền Giang", "TP. Hồ Chí Minh", "Trà Vinh",
+        "Tuyên Quang", "Vĩnh Long", "Vĩnh Phúc", "Yên Bái"
+    };
 }
 
 @if (SignInManager.IsSignedIn(User))
@@ -15,7 +29,7 @@
                 <i class="fas fa-box"></i>
             </div>
             <span class="stat-label">Đơn hàng đang xử lý</span>
-            <span class="stat-value">1.284</span>
+            <span class="stat-value sd-tabular">1.284</span>
             <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
                 <i class="fas fa-arrow-up"></i> +12% so với tháng trước
             </div>
@@ -25,9 +39,9 @@
                 <i class="fas fa-percent"></i>
             </div>
             <span class="stat-label">Tỷ lệ thành công</span>
-            <span class="stat-value">98.2%</span>
+            <span class="stat-value sd-tabular">98.2%</span>
             <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
-                <i class="fas fa-check-circle"></i> Đang cực kỳ ổn định
+                <i class="fas fa-check-circle"></i> Đang ổn định
             </div>
         </div>
         <div class="glass stat-card">
@@ -35,7 +49,7 @@
                 <i class="fas fa-warehouse"></i>
             </div>
             <span class="stat-label">Hiệu suất kho</span>
-            <span class="stat-value">64%</span>
+            <span class="stat-value sd-tabular">64%</span>
             <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.75rem;">
                 <div style="width: 64%; height: 100%; background: var(--primary); border-radius: var(--radius-sm);"></div>
             </div>
@@ -45,7 +59,7 @@
                 <i class="fas fa-wallet"></i>
             </div>
             <span class="stat-label">Doanh thu COD</span>
-            <span class="stat-value">12.400.000đ</span>
+            <span class="stat-value sd-tabular">12.400.000đ</span>
             <div style="color: var(--text-muted); font-size: 0.875rem; font-weight: 550; margin-top: 0.5rem;">
                 <i class="far fa-calendar-alt"></i> 7 ngày qua
             </div>
@@ -58,7 +72,9 @@
                 <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Hoạt động gần đây</h2>
                 <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0;">Cập nhật trạng thái đơn hàng thời gian thực</p>
             </div>
-            <button class="btn-premium">Xem tất cả <i class="fas fa-arrow-right" style="font-size: 0.8rem; margin-left: 0.25rem;"></i></button>
+            <a asp-controller="Customer" asp-action="Orders" class="btn-premium" style="text-decoration: none;">
+                Xem tất cả <i class="fas fa-arrow-right" style="font-size: 0.8rem; margin-left: 0.25rem;"></i>
+            </a>
         </div>
         <div style="overflow-x: auto;">
             <table class="premium-table">
@@ -73,14 +89,14 @@
                 </thead>
                 <tbody>
                     <tr>
-                        <td style="font-weight: 750; color: var(--primary);">#ORD-8291</td>
+                        <td class="sd-tabular" style="font-weight: 750; color: var(--primary);">#ORD-8291</td>
                         <td style="font-weight: 600;">Nguyễn Văn A</td>
                         <td><span class="badge badge-success"><i class="fas fa-shipping-fast"></i> Đang giao</span></td>
                         <td><span style="color: var(--status-danger); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-exclamation-circle"></i> Cao</span></td>
                         <td style="color: var(--text-muted); font-weight: 550;">Vừa xong</td>
                     </tr>
                     <tr>
-                        <td style="font-weight: 750; color: var(--primary);">#ORD-8290</td>
+                        <td class="sd-tabular" style="font-weight: 750; color: var(--primary);">#ORD-8290</td>
                         <td style="font-weight: 600;">Trần Thị B</td>
                         <td><span class="badge badge-warning"><i class="fas fa-spinner"></i> Đang xử lý</span></td>
                         <td><span style="color: var(--status-warning); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-minus-circle"></i> Trung bình</span></td>
@@ -93,415 +109,572 @@
 }
 else
 {
-    @* Glow containers removed for design compliance *@
+    <!-- 1. COMMANDING ENTERPRISE HERO (MURPHY LOGISTICS STYLE — 100% NỘI ĐỊA VIỆT NAM) -->
+    <section class="sd-fullbleed sd-m-hero" aria-label="Giải pháp giao nhận hàng hóa toàn quốc">
+        <div class="sd-container" style="width: 100%;">
+            <div class="sd-m-hero-content">
+                <div class="sd-m-kicker">
+                    <span class="sd-m-kicker-line" aria-hidden="true"></span>
+                    SmartDelivery · Giao nhận toàn quốc 63 tỉnh thành
+                </div>
 
-    @* Landing Page cho khách vãng lai *@
-    <div class="hero-section" style="padding: 4rem 0 3rem 0; position: relative; z-index: 5;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 3.5rem; text-align: left; align-items: start; margin-bottom: 4rem;">
-            
-            <!-- Cột trái: Tiêu đề & Tra cứu & Stepper -->
-            <div style="display: flex; flex-direction: column;">
-                <span style="background: var(--accent-secondary); color: var(--primary); padding: 0.45rem 1.25rem; border-radius: var(--radius-sm); font-weight: 800; font-size: var(--font-size-xs); letter-spacing: 0.08em; text-transform: uppercase; align-self: flex-start; margin-bottom: 1.25rem; border: 1px solid rgba(37,99,235,0.12);">
-                    SmartDelivery Logistics
-                </span>
-                <h1 class="hero-title hero-title-responsive" style="text-align: left; margin-bottom: 1.25rem;">
-                    Hệ thống Giao nhận <br/>
-                    <span>SmartDelivery</span>
+                <h1>
+                    Giải pháp giao nhận<br />
+                    <span>hàng hóa toàn quốc</span>
                 </h1>
-                <p style="font-size: 1.05rem; color: var(--text-muted); line-height: 1.7; font-weight: 550; margin: 0 0 2.25rem 0;">
-                    Tra cứu bưu gửi thời gian thực, tự động hóa quy trình quản lý kho bãi và tối ưu hóa tuyến đường vận chuyển một cách chuyên nghiệp nhất.
+
+                <p class="sd-m-hero-lead">
+                    Kết nối vận chuyển thông suốt 3 miền Bắc – Trung – Nam. Quản lý kho bãi bằng mã vạch, cước phí niêm yết minh bạch và theo dõi hành trình trực tuyến 24/7.
                 </p>
 
-                <!-- Tra cứu mã vận đơn -->
-                <div class="search-container" style="margin: 0 0 1.75rem 0; max-width: 100%;">
-                    <input id="input-track" type="text" placeholder="Nhập mã vận đơn (ví dụ: DH123456, SDMS-8291)..." />
-                    <button id="btn-track" class="btn-premium" style="padding: 0.8rem 2.25rem;">
-                        <i class="fas fa-search"></i> Tra cứu
+                <!-- Thanh tra cứu vận đơn kích thước lớn -->
+                <label for="input-track" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Nhập mã vận đơn để tra cứu</label>
+                <div class="sd-m-track-bar">
+                    <i class="fas fa-barcode sd-track-icon" style="font-size: 1.2rem;" aria-hidden="true"></i>
+                    <input id="input-track" type="text" placeholder="Nhập mã vận đơn để tra cứu (VD: DH123456, SDMS-8291)..." autocomplete="off" />
+                    <button id="btn-track" type="button" class="sd-m-track-btn">
+                        <i class="fas fa-search" aria-hidden="true"></i> Tra cứu ngay
                     </button>
                 </div>
 
-                <!-- Nút điều hướng -->
-                <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem;">
-                    <a asp-area="Identity" asp-page="/Account/Login" class="btn-premium" style="padding: 0.8rem 2.25rem; text-decoration: none;">
-                        Đăng nhập ngay
+                <!-- 2 Nút CTA chính lớn -->
+                <div class="sd-m-hero-actions">
+                    <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent sd-m-btn-lg">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn gửi hàng
                     </a>
-                    <a asp-area="Identity" asp-page="/Account/Register" class="btn-premium btn-secondary-premium" style="padding: 0.8rem 2.25rem; text-decoration: none;">
-                        Tạo tài khoản mới
+                    <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg">
+                        <i class="fas fa-tags" aria-hidden="true"></i> Xem bảng giá cước
                     </a>
                 </div>
 
-                <!-- STEPPER TIMELINE CONTAINER (Ẩn mặc định, hiển thị khi bấm tìm kiếm) -->
-                <div id="tracking-result-container" class="tracking-timeline-card" style="display: none;">
-                    <div class="stepper-header">
-                        <div>
-                            <span style="font-size: 0.75rem; font-weight: 750; text-transform: uppercase; color: var(--text-light); letter-spacing: 0.05em;">Đơn hàng của bạn</span>
-                            <h4 id="track-code-disp" style="margin: 0.15rem 0 0; font-size: 1.15rem; font-weight: 850; color: var(--primary);">DH123456</h4>
-                        </div>
-                        <span id="track-status-badge" class="badge badge-info">Đang vận chuyển</span>
-                    </div>
-
-                    <!-- Truck animation line -->
-                    <div class="truck-line-anim-wrapper">
-                        <div class="truck-line-progress"></div>
-                        <div class="truck-icon-anim">
-                            <i class="fas fa-truck-fast"></i>
-                        </div>
-                    </div>
-
-                    <!-- Stepper Timeline steps -->
-                    <div class="stepper-timeline">
-                        <div class="stepper-progress-line"></div>
-                        
-                        <div class="step-item">
-                            <div class="step-marker"></div>
-                            <span class="step-title">Đã tiếp nhận yêu cầu</span>
-                            <span class="step-desc">Hệ thống ghi nhận bưu gửi mới thành công.</span>
-                            <span class="step-time">Hôm qua, 09:30</span>
-                        </div>
-                        
-                        <div class="step-item">
-                            <div class="step-marker"></div>
-                            <span class="step-title">Đang xử lý tại kho bãi</span>
-                            <span class="step-desc">Đã kiểm đếm trọng lượng và đóng gói bưu kiện hoàn tất.</span>
-                            <span class="step-time">Hôm nay, 08:15</span>
-                        </div>
-                        
-                        <div class="step-item">
-                            <div class="step-marker"></div>
-                            <span class="step-title">Đang vận chuyển liên tỉnh</span>
-                            <span class="step-desc">Bưu gửi đang được luân chuyển trực tiếp bằng xe trung chuyển lớn.</span>
-                            <span class="step-time">Hôm nay, 14:00</span>
-                        </div>
-                        
-                        <div class="step-item">
-                            <div class="step-marker"></div>
-                            <span class="step-title">Giao hàng thành công</span>
-                            <span class="step-desc">Người nhận đã xác nhận ký nhận đơn hàng an toàn.</span>
-                            <span class="step-time">Đang đợi cập nhật...</span>
-                        </div>
-                    </div>
-                </div>
-
-            </div>
-
-            <!-- Cột phải: Widget tính cước trực quan -->
-            <div class="estimator-card glass" style="margin-top: 1rem;">
-                <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
-                    <div style="width: 44px; height: 44px; background: var(--accent-secondary); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; color: var(--primary); font-size: 1.25rem;">
-                        <i class="fas fa-calculator"></i>
-                    </div>
-                    <div>
-                        <h3 style="font-size: 1.35rem; font-weight: 850; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Tính Cước Giao Hàng Nhanh</h3>
-                        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0; font-weight: 550;">Nhận báo giá cước dự kiến tức thì theo mô hình 3 tuyến</p>
-                    </div>
-                </div>
-
-                <!-- Sender Province -->
-                <div style="margin-bottom: 0.85rem; text-align: left;">
-                    <label style="display: block; font-weight: 750; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; letter-spacing: 0.04em;">Tỉnh/thành gửi</label>
-                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--card-bg, white);">
-                        <select id="home-sender-prov" style="width: 100%; padding: 0.75rem 1rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;">
-                            <option value="Hà Nội" selected>Hà Nội</option>
-                            <option value="An Giang">An Giang</option>
-                            <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
-                            <option value="Bạc Liêu">Bạc Liêu</option>
-                            <option value="Bắc Giang">Bắc Giang</option>
-                            <option value="Bắc Kạn">Bắc Kạn</option>
-                            <option value="Bắc Ninh">Bắc Ninh</option>
-                            <option value="Bến Tre">Bến Tre</option>
-                            <option value="Bình Dương">Bình Dương</option>
-                            <option value="Bình Định">Bình Định</option>
-                            <option value="Bình Phước">Bình Phước</option>
-                            <option value="Bình Thuận">Bình Thuận</option>
-                            <option value="Cà Mau">Cà Mau</option>
-                            <option value="Cao Bằng">Cao Bằng</option>
-                            <option value="Cần Thơ">Cần Thơ</option>
-                            <option value="Đà Nẵng">Đà Nẵng</option>
-                            <option value="Đắk Lắk">Đắk Lắk</option>
-                            <option value="Đắk Nông">Đắk Nông</option>
-                            <option value="Điện Biên">Điện Biên</option>
-                            <option value="Đồng Nai">Đồng Nai</option>
-                            <option value="Đồng Tháp">Đồng Tháp</option>
-                            <option value="Gia Lai">Gia Lai</option>
-                            <option value="Hà Giang">Hà Giang</option>
-                            <option value="Hà Nam">Hà Nam</option>
-                            <option value="Hà Tĩnh">Hà Tĩnh</option>
-                            <option value="Hải Dương">Hải Dương</option>
-                            <option value="Hải Phòng">Hải Phòng</option>
-                            <option value="Hậu Giang">Hậu Giang</option>
-                            <option value="Hòa Bình">Hòa Bình</option>
-                            <option value="Hưng Yên">Hưng Yên</option>
-                            <option value="Khánh Hòa">Khánh Hòa</option>
-                            <option value="Kiên Giang">Kiên Giang</option>
-                            <option value="Kon Tum">Kon Tum</option>
-                            <option value="Lai Châu">Lai Châu</option>
-                            <option value="Lạng Sơn">Lạng Sơn</option>
-                            <option value="Lào Cai">Lào Cai</option>
-                            <option value="Lâm Đồng">Lâm Đồng</option>
-                            <option value="Long An">Long An</option>
-                            <option value="Nam Định">Nam Định</option>
-                            <option value="Nghệ An">Nghệ An</option>
-                            <option value="Ninh Binh">Ninh Bình</option>
-                            <option value="Ninh Thuận">Ninh Thuận</option>
-                            <option value="Phú Thọ">Phú Thọ</option>
-                            <option value="Phú Yên">Phú Yên</option>
-                            <option value="Quảng Bình">Quảng Bình</option>
-                            <option value="Quảng Nam">Quảng Nam</option>
-                            <option value="Quảng Ngãi">Quảng Ngãi</option>
-                            <option value="Quảng Ninh">Quảng Ninh</option>
-                            <option value="Quảng Trị">Quảng Trị</option>
-                            <option value="Sóc Trăng">Sóc Trăng</option>
-                            <option value="Sơn La">Sơn La</option>
-                            <option value="Tây Ninh">Tây Ninh</option>
-                            <option value="Thái Bình">Thái Bình</option>
-                            <option value="Thái Nguyên">Thái Nguyên</option>
-                            <option value="Thanh Hóa">Thanh Hóa</option>
-                            <option value="Thừa Thiên Huế">Thừa Thiên Huế</option>
-                            <option value="Tiền Giang">Tiền Giang</option>
-                            <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-                            <option value="Trà Vinh">Trà Vinh</option>
-                            <option value="Tuyên Quang">Tuyên Quang</option>
-                            <option value="Vĩnh Long">Vĩnh Long</option>
-                            <option value="Vĩnh Phúc">Vĩnh Phúc</option>
-                            <option value="Yên Bái">Yên Bái</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Receiver Province -->
-                <div style="margin-bottom: 0.85rem; text-align: left;">
-                    <label style="display: block; font-weight: 750; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; letter-spacing: 0.04em;">Tỉnh/thành nhận</label>
-                    <div class="select-custom-wrapper" style="border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; background: var(--card-bg, white);">
-                        <select id="home-receiver-prov" style="width: 100%; padding: 0.75rem 1rem; border: none; background: transparent; font-weight: 700; color: var(--text-main); outline: none;">
-                            <option value="TP. Hồ Chí Minh" selected>TP. Hồ Chí Minh</option>
-                            <option value="An Giang">An Giang</option>
-                            <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
-                            <option value="Bạc Liêu">Bạc Liêu</option>
-                            <option value="Bắc Giang">Bắc Giang</option>
-                            <option value="Bắc Kạn">Bắc Kạn</option>
-                            <option value="Bắc Ninh">Bắc Ninh</option>
-                            <option value="Bến Tre">Bến Tre</option>
-                            <option value="Bình Dương">Bình Dương</option>
-                            <option value="Bình Định">Bình Định</option>
-                            <option value="Bình Phước">Bình Phước</option>
-                            <option value="Bình Thuận">Bình Thuận</option>
-                            <option value="Cà Mau">Cà Mau</option>
-                            <option value="Cao Bằng">Cao Bằng</option>
-                            <option value="Cần Thơ">Cần Thơ</option>
-                            <option value="Đà Nẵng">Đà Nẵng</option>
-                            <option value="Đắk Lắk">Đắk Lắk</option>
-                            <option value="Đắk Nông">Đắk Nông</option>
-                            <option value="Điện Biên">Điện Biên</option>
-                            <option value="Đồng Nai">Đồng Nai</option>
-                            <option value="Đồng Tháp">Đồng Tháp</option>
-                            <option value="Gia Lai">Gia Lai</option>
-                            <option value="Hà Giang">Hà Giang</option>
-                            <option value="Hà Nam">Hà Nam</option>
-                            <option value="Hà Nội">Hà Nội</option>
-                            <option value="Hà Tĩnh">Hà Tĩnh</option>
-                            <option value="Hải Dương">Hải Dương</option>
-                            <option value="Hải Phòng">Hải Phòng</option>
-                            <option value="Hậu Giang">Hậu Giang</option>
-                            <option value="Hòa Bình">Hòa Bình</option>
-                            <option value="Hưng Yên">Hưng Yên</option>
-                            <option value="Khánh Hòa">Khánh Hòa</option>
-                            <option value="Kiên Giang">Kiên Giang</option>
-                            <option value="Kon Tum">Kon Tum</option>
-                            <option value="Lai Châu">Lai Châu</option>
-                            <option value="Lạng Sơn">Lạng Sơn</option>
-                            <option value="Lào Cai">Lào Cai</option>
-                            <option value="Lâm Đồng">Lâm Đồng</option>
-                            <option value="Long An">Long An</option>
-                            <option value="Nam Định">Nam Định</option>
-                            <option value="Nghệ An">Nghệ An</option>
-                            <option value="Ninh Bình">Ninh Bình</option>
-                            <option value="Ninh Thuận">Ninh Thuận</option>
-                            <option value="Phú Thọ">Phú Thọ</option>
-                            <option value="Phú Yên">Phú Yên</option>
-                            <option value="Quảng Bình">Quảng Bình</option>
-                            <option value="Quảng Nam">Quảng Nam</option>
-                            <option value="Quảng Ngãi">Quảng Ngãi</option>
-                            <option value="Quảng Ninh">Quảng Ninh</option>
-                            <option value="Quảng Trị">Quảng Trị</option>
-                            <option value="Sóc Trăng">Sóc Trăng</option>
-                            <option value="Sơn La">Sơn La</option>
-                            <option value="Tây Ninh">Tây Ninh</option>
-                            <option value="Thái Bình">Thái Bình</option>
-                            <option value="Thái Nguyên">Thái Nguyên</option>
-                            <option value="Thanh Hóa">Thanh Hóa</option>
-                            <option value="Thừa Thiên Huế">Thừa Thiên Huế</option>
-                            <option value="Tiền Giang">Tiền Giang</option>
-                            <option value="Trà Vinh">Trà Vinh</option>
-                            <option value="Tuyên Quang">Tuyên Quang</option>
-                            <option value="Vĩnh Long">Vĩnh Long</option>
-                            <option value="Vĩnh Phúc">Vĩnh Phúc</option>
-                            <option value="Yên Bái">Yên Bái</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Weight Input -->
-                <div style="margin-bottom: 1.25rem; text-align: left;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                        <label style="font-weight: 750; font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em; margin: 0;">Khối lượng bưu gửi</label>
-                        <span class="weight-value-display" style="font-weight: 800; color: var(--primary); font-size: 0.95rem;"><span id="home-weight-val">1.50</span> kg</span>
-                    </div>
-                    <div style="display: flex; gap: 0.75rem; align-items: center;">
-                        <input id="home-weight-slider" type="range" min="0.01" max="150" step="0.05" value="1.5" class="slider-premium" style="flex: 1;" />
-                        <input id="home-weight-num" type="number" step="0.01" min="0.01" max="5000" value="1.5" style="width: 85px; padding: 0.5rem; border-radius: 8px; border: 1.5px solid var(--border-color); font-weight: 800; text-align: right; color: var(--text-main); outline: none; background: var(--card-bg, white);" />
-                    </div>
-                </div>
-
-                <!-- Calculate Button -->
-                <div style="margin-bottom: 1.25rem;">
-                    <button id="btn-home-calculate" class="btn-premium" style="width: 100%; padding: 0.85rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: var(--radius-sm); border: none; cursor: pointer; color: white;">
-                        <i class="fas fa-calculator"></i> Tính cước
-                    </button>
-                </div>
-
-                <!-- Ledger Receipt Display -->
-                <div class="ledger-screen" style="flex-direction: column; gap: 0.65rem; align-items: stretch; text-align: left; padding: 1.15rem; display: flex; background: rgba(15, 23, 42, 0.95); border-radius: var(--radius-sm); color: white;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Tuyến vận chuyển:</span>
-                        <span id="home-route-type" style="font-size: var(--font-size-sm); font-weight: 800; color: var(--status-info);">--</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Khối lượng:</span>
-                        <span id="home-result-weight" style="font-size: var(--font-size-sm); font-weight: 800; color: var(--status-info);">-- kg</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Phí cơ bản:</span>
-                        <span id="home-base-price" style="font-size: var(--font-size-sm); font-weight: 700; color: #e2e8f0;">--</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed rgba(255,255,255,0.15); padding-bottom: 0.5rem;">
-                        <span style="font-size: var(--font-size-xs); opacity: 0.85; font-weight: 600;">Phụ phí:</span>
-                        <span id="home-overweight-price" style="font-size: var(--font-size-sm); font-weight: 700; color: #e2e8f0;">--</span>
-                    </div>
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding-top: 0.25rem;">
-                        <span style="font-size: var(--font-size-sm); font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-light);">Tổng cước:</span>
-                        <div style="display: flex; align-items: baseline; gap: 0.15rem;">
-                            <span id="home-result-price" style="font-size: var(--font-size-xl); font-weight: 900; color: var(--status-info); letter-spacing: -0.02em; line-height: 1;">0</span>
-                            <span style="font-size: var(--font-size-xs); font-weight: 800; color: var(--status-info);">đ</span>
-                        </div>
-                    </div>
-                </div>
-                
-                <div style="margin-top: 1.25rem; text-align: center;">
-                    <a asp-controller="Home" asp-action="Pricing" style="font-size: 0.85rem; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 0.35rem; transition: var(--transition-fast); text-decoration: none;">
-                        Xem biểu phí chi tiết đầy đủ <i class="fas fa-arrow-right" style="font-size: 0.75rem;"></i>
-                    </a>
+                <div class="sd-m-hero-proof">
+                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Phủ sóng 63 tỉnh thành</span>
+                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Cước chỉ từ 8.000đ</span>
+                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Đối soát COD minh bạch</span>
                 </div>
             </div>
+        </div>
+    </section>
 
+    <!-- KẾT QUẢ TRA CỨU VẬN ĐƠN (Ẩn mặc định, hiện mượt khi bấm Tra cứu) -->
+    <div id="tracking-result-container" class="tracking-timeline-card" style="display: none; text-align: left; max-width: 860px; margin: 2rem auto 0;">
+        <div class="stepper-header">
+            <div>
+                <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-light); letter-spacing: 0.05em;">Đơn hàng của bạn</span>
+                <h4 id="track-code-disp" class="sd-tabular" style="margin: 0.15rem 0 0; font-size: 1.3rem; font-weight: 800; color: var(--primary);">DH123456</h4>
+            </div>
+            <span id="track-status-badge" class="badge badge-info">Đang vận chuyển</span>
         </div>
 
-        @* Tính năng *@
-        <div style="margin-top: 7rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 2.5rem;">
-            <div class="feature-card">
-                <div class="feature-icon-wrapper">
-                    <i class="fas fa-bolt"></i>
-                </div>
-                <h4 style="margin-bottom: 0.75rem; font-size: 1.25rem; font-weight: 800; color: var(--text-main);">Siêu tốc</h4>
-                <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin: 0;">Cập nhật trạng thái vận đơn thời gian thực theo từng giây.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon-wrapper" style="color: var(--secondary); background: rgba(255, 107, 53, 0.08);">
-                    <i class="fas fa-shield-alt"></i>
-                </div>
-                <h4 style="margin-bottom: 0.75rem; font-size: 1.25rem; font-weight: 800; color: var(--text-main);">Bảo mật</h4>
-                <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin: 0;">An toàn dữ liệu tuyệt đối với công nghệ mã hóa đầu cuối cao cấp.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon-wrapper" style="color: var(--cyan-accent); background: rgba(6, 182, 212, 0.08);">
-                    <i class="fas fa-chart-line"></i>
-                </div>
-                <h4 style="margin-bottom: 0.75rem; font-size: 1.25rem; font-weight: 800; color: var(--text-main);">Chính xác</h4>
-                <p style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; margin: 0;">Thống kê thông minh và báo cáo chi tiết giúp tối ưu hóa doanh nghiệp.</p>
+        <div class="truck-line-anim-wrapper" aria-hidden="true">
+            <div class="truck-line-progress"></div>
+            <div class="truck-icon-anim">
+                <i class="fas fa-truck-fast"></i>
             </div>
         </div>
 
-        <!-- Bảng giá Section (Teaser) -->
-        <div id="pricing-section" class="pricing-section" style="padding: 5rem 0;">
-            <h2 class="pricing-title">Bảng Giá Dịch Vụ Giao Nhận</h2>
-            <p class="pricing-subtitle">SmartDelivery cung cấp giải pháp vận chuyển đa vùng với mức cước phí minh bạch, kinh tế và tối ưu nhất theo trọng lượng.</p>
-
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem; max-width: 1000px; margin: 0 auto; text-align: left;">
-                <!-- Card 1: Hanoi - HCM -->
-                <div class="price-card-red" style="display: flex; flex-direction: column; height: 100%;">
-                    <div class="price-header">
-                        <div class="price-header-icon" style="background: rgba(255,255,255,0.18);">
-                            <i class="fas fa-city"></i>
-                        </div>
-                        <div class="price-header-content">
-                            <h3 style="color: white;">Hà Nội ↔ TP. HCM</h3>
-                            <p style="color: rgba(255,255,255,0.9);">Tuyến kết nối liên vùng đặc biệt</p>
-                        </div>
-                    </div>
-                    <div style="padding: 2.5rem 2rem; display: flex; flex-direction: column; flex: 1; justify-content: space-between; background: white;">
-                        <div>
-                            <div style="display: flex; align-items: baseline; gap: 0.25rem; margin-bottom: 1.75rem;">
-                                <span style="font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
-                                <span style="font-size: var(--font-size-3xl); font-weight: 900; color: var(--status-orange); line-height: 1; letter-spacing: -0.03em;">25.000đ</span>
-                                <span style="font-size: var(--font-size-sm); color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
-                            </div>
-                            <ul style="list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-direction: column; gap: 1.15rem;">
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Áp dụng cước siêu ưu đãi cho bưu gửi từ 0 - 3 kg
-                                </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Phụ trội cực thấp chỉ 5.000đ cho mỗi 0,5 kg tiếp theo
-                                </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--status-orange); font-size: var(--font-size-lg);"></i> Tối ưu thời gian bằng đường bay vận tải chuyên dụng trực tiếp
-                                </li>
-                            </ul>
-                        </div>
-                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="hcm-hn" class="btn-premium btn-speed" style="display: block; text-align: center; text-decoration: none; font-size: var(--font-size-base); padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
-                            Xem chi tiết bảng cước <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.85rem;"></i>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Card 2: Rest of Vietnam -->
-                <div class="price-card-blue" style="display: flex; flex-direction: column; height: 100%;">
-                    <div class="price-header">
-                        <div class="price-header-icon" style="background: rgba(255,255,255,0.18);">
-                            <i class="fas fa-map-marked-alt"></i>
-                        </div>
-                        <div class="price-header-content">
-                            <h3 style="color: white;">Tỉnh thành khác</h3>
-                            <p style="color: rgba(255,255,255,0.9);">Kết nối 63 tỉnh thành toàn quốc</p>
-                        </div>
-                    </div>
-                    <div style="padding: 2.5rem 2rem; display: flex; flex-direction: column; flex: 1; justify-content: space-between; background: white;">
-                        <div>
-                            <div style="display: flex; align-items: baseline; gap: 0.25rem; margin-bottom: 1.75rem;">
-                                <span style="font-size: var(--font-size-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Chỉ từ</span>
-                                <span style="font-size: var(--font-size-3xl); font-weight: 900; color: var(--primary); line-height: 1; letter-spacing: -0.03em;">29.000đ</span>
-                                <span style="font-size: var(--font-size-sm); color: var(--text-muted); font-weight: 600;">/ 0 - 3 kg</span>
-                            </div>
-                            <ul style="list-style: none; padding: 0; margin: 0 0 2.5rem; display: flex; flex-direction: column; gap: 1.15rem;">
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Cước phí khởi điểm kinh tế chỉ 29.000đ cho bưu gửi từ 0 - 3 kg
-                                </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Chỉ thêm 5.000đ cho mỗi 0,5 kg vượt thêm cước hạn định
-                                </li>
-                                <li style="display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); font-size: var(--font-size-base); font-weight: 600;">
-                                    <i class="fas fa-check-circle" style="color: var(--primary); font-size: var(--font-size-lg);"></i> Mạng lưới bưu cục rộng khắp phủ sóng tận thôn bản
-                                </li>
-                            </ul>
-                        </div>
-                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="others" class="btn-premium" style="display: block; text-align: center; text-decoration: none; font-size: var(--font-size-base); padding: 0.85rem 1.5rem; border-radius: var(--radius-sm);">
-                            Xem chi tiết bảng cước <i class="fas fa-arrow-right" style="margin-left: 0.5rem; font-size: 0.85rem;"></i>
-                        </a>
-                    </div>
-                </div>
+        <div class="stepper-timeline">
+            <div class="stepper-progress-line"></div>
+            <div class="step-item">
+                <div class="step-marker"></div>
+                <span class="step-title">Đã tiếp nhận yêu cầu</span>
+                <span class="step-desc">Hệ thống ghi nhận bưu gửi mới thành công.</span>
+                <span class="step-time">Đang cập nhật...</span>
+            </div>
+            <div class="step-item">
+                <div class="step-marker"></div>
+                <span class="step-title">Đang xử lý tại kho bãi</span>
+                <span class="step-desc">Kiểm đếm trọng lượng và phân loại tuyến.</span>
+                <span class="step-time">Đang cập nhật...</span>
+            </div>
+            <div class="step-item">
+                <div class="step-marker"></div>
+                <span class="step-title">Đang vận chuyển</span>
+                <span class="step-desc">Bưu gửi đang được luân chuyển tới người nhận.</span>
+                <span class="step-time">Đang cập nhật...</span>
+            </div>
+            <div class="step-item">
+                <div class="step-marker"></div>
+                <span class="step-title">Giao hàng thành công</span>
+                <span class="step-desc">Người nhận đã xác nhận ký nhận đơn hàng.</span>
+                <span class="step-time">Đang đợi cập nhật...</span>
             </div>
         </div>
     </div>
+
+    <!-- 2. 3 THẺ GIẢI PHÁP CỐT LÕI DẠNG ẢNH NỀN LỚN (MURPHY SIGNATURE) -->
+    <section class="sd-fullbleed sd-m-section sd-m-section--white" aria-labelledby="sd-sol-title">
+        <div class="sd-container">
+            <div class="sd-m-head sd-reveal">
+                <span class="sd-m-tag">Giải pháp trọng tâm</span>
+                <h2 id="sd-sol-title" class="sd-m-h2">Vận hành trọn gói từ kho đến tay người nhận</h2>
+                <p class="sd-m-lead">Ba trụ cột dịch vụ nội địa giúp tối ưu tốc độ giao hàng, kiểm soát tồn kho và tiết kiệm chi phí vận chuyển cho bạn.</p>
+            </div>
+
+            <div class="sd-m-sol-grid">
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-m-sol-card sd-reveal">
+                    <div class="sd-m-sol-bg" style="background-image: url('/images/hero-logistics-bg.jpg');"></div>
+                    <div class="sd-m-sol-overlay"></div>
+                    <div class="sd-m-sol-body">
+                        <span class="sd-m-sol-pill orange">≤ 2 kg · Từ 8.000đ</span>
+                        <div class="sd-m-sol-bar"></div>
+                        <h3>Chuyển phát nhanh toàn quốc</h3>
+                        <p>Đồng giá minh bạch cho bưu gửi nhẹ trên cả 3 tuyến Nội miền, Cận miền và Liên miền.</p>
+                        <span class="sd-m-sol-cta">Xem biểu phí cơ bản <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                    </div>
+                </a>
+
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-m-sol-card sd-reveal sd-delay-1">
+                    <div class="sd-m-sol-bg" style="background-image: url('/images/hero-fleet.jpg'); background-position: center 65%;"></div>
+                    <div class="sd-m-sol-overlay"></div>
+                    <div class="sd-m-sol-body">
+                        <span class="sd-m-sol-pill">&gt; 2 kg · Từ +2.800đ/kg</span>
+                        <div class="sd-m-sol-bar"></div>
+                        <h3>Vận tải hàng nặng &amp; Vượt cân</h3>
+                        <p>Tối ưu cước lũy tiến cho kiện hàng lớn và đơn sỉ liên tỉnh, giảm đơn giá sâu khi trên 100kg.</p>
+                        <span class="sd-m-sol-cta">Xem bảng phụ phí <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                    </div>
+                </a>
+
+                <a asp-controller="Customer" asp-action="CreateOrder" class="sd-m-sol-card sd-reveal sd-delay-2">
+                    <div class="sd-m-sol-bg" style="background-image: url('/images/about-warehouse.jpg');"></div>
+                    <div class="sd-m-sol-overlay"></div>
+                    <div class="sd-m-sol-body">
+                        <span class="sd-m-sol-pill cyan">Kho vận &amp; COD 24/7</span>
+                        <div class="sd-m-sol-bar"></div>
+                        <h3>Kho bãi thông minh &amp; Thu hộ COD</h3>
+                        <p>Kiểm đếm mã vạch, điều phối trung chuyển liên kho và đối soát tiền thu hộ minh bạch.</p>
+                        <span class="sd-m-sol-cta">Tạo đơn hàng ngay <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. PHẦN GIỚI THIỆU CHUNG (VỀ SMARTDELIVERY) -->
+    <section id="about-section" class="sd-fullbleed sd-m-section sd-m-section--tint" style="border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;" aria-labelledby="sd-about-title">
+        <div class="sd-container">
+            <div class="sd-about-grid">
+                <div class="sd-about-media sd-reveal">
+                    <div class="sd-about-img-frame">
+                        <img src="~/images/about-warehouse.jpg" asp-append-version="true" alt="Nhân viên kho SmartDelivery quét mã vạch phân loại bưu kiện" />
+                    </div>
+                    <div class="sd-about-badge">
+                        <strong class="sd-tabular">63 Tỉnh / Thành</strong>
+                        <span>Mạng lưới giao nhận nội địa toàn quốc</span>
+                    </div>
+                </div>
+
+                <div class="sd-about-content sd-reveal sd-delay-1">
+                    <span class="sd-m-tag">Giới thiệu chung · Về chúng tôi</span>
+                    <h2 id="sd-about-title" class="sd-m-h2" style="text-align: left;">Nền tảng giao nhận hàng thông minh phủ sóng toàn quốc</h2>
+                    <div class="sd-gold-bar sd-gold-bar--left" aria-hidden="true"></div>
+
+                    <p class="sd-m-about-p">
+                        <strong>SmartDelivery</strong> là hệ thống quản lý và vận hành giao nhận hàng hóa nội địa toàn quốc, kết nối đồng bộ giữa khách hàng, mạng lưới kho trung chuyển và đội ngũ shipper trên khắp 63 tỉnh thành Việt Nam.
+                    </p>
+                    <p class="sd-m-about-p">
+                        Mọi đơn hàng từ bưu kiện thương mại điện tử đến kiện hàng sỉ liên miền đều được số hóa toàn trình: tự động phân tuyến 3 miền, kiểm soát nhập xuất kho bằng mã vận đơn và cập nhật trạng thái trực tuyến.
+                    </p>
+
+                    <div class="sd-about-pillars">
+                        <div class="sd-pillar-item">
+                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-route"></i></div>
+                            <div>
+                                <strong style="font-size: 1rem;">Phân tuyến 3 miền tự động &amp; chính xác</strong>
+                                <span style="font-size: 0.92rem;">Tối ưu luồng vận chuyển Nội miền, Cận miền và Liên miền giúp rút ngắn thời gian giao hàng.</span>
+                            </div>
+                        </div>
+                        <div class="sd-pillar-item">
+                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-barcode"></i></div>
+                            <div>
+                                <strong style="font-size: 1rem;">Kiểm soát kho bãi minh bạch theo thời gian thực</strong>
+                                <span style="font-size: 0.92rem;">Ghi nhận rõ từng mốc nhập kho, luân chuyển liên tỉnh và bàn giao shipper.</span>
+                            </div>
+                        </div>
+                        <div class="sd-pillar-item">
+                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-hand-holding-dollar"></i></div>
+                            <div>
+                                <strong style="font-size: 1rem;">Cước phí công khai &amp; Đối soát COD nhanh gọn</strong>
+                                <span style="font-size: 0.92rem;">Biểu phí niêm yết rõ ràng theo trọng lượng thực tế, không phát sinh phụ phí ẩn.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
+                        <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-primary sd-m-btn-lg">
+                            Khám phá biểu phí <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                        </a>
+                        <a href="#home-estimator" class="sd-btn sd-btn-outline sd-m-btn-lg">
+                            <i class="fas fa-calculator" aria-hidden="true"></i> Ước tính cước ngay
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. DẢI THỐNG KÊ QUY MÔ (ANIMATED COUNT-UP STATS) -->
+    <section class="sd-fullbleed sd-m-stats-band" aria-label="Thống kê năng lực vận hành">
+        <div class="sd-container">
+            <div class="sd-m-stats-grid">
+                <div class="sd-m-stat-box sd-reveal">
+                    <span class="sd-m-stat-num" data-count-target="63" data-count-suffix="">63</span>
+                    <span class="sd-m-stat-title">Tỉnh / Thành phố</span>
+                    <span class="sd-m-stat-sub">Phủ sóng toàn quốc Việt Nam</span>
+                </div>
+                <div class="sd-m-stat-box sd-reveal sd-delay-1">
+                    <span class="sd-m-stat-num" data-count-target="98.2" data-count-decimals="1" data-count-suffix="%">98.2%</span>
+                    <span class="sd-m-stat-title">Giao hàng đúng hẹn</span>
+                    <span class="sd-m-stat-sub">Tỷ lệ hoàn thành đơn ổn định</span>
+                </div>
+                <div class="sd-m-stat-box sd-reveal sd-delay-2">
+                    <span class="sd-m-stat-num" data-count-target="3" data-count-suffix=" Tuyến">3 Tuyến</span>
+                    <span class="sd-m-stat-title">Nội · Cận · Liên miền</span>
+                    <span class="sd-m-stat-sub">Phân loại tự động chuẩn xác</span>
+                </div>
+                <div class="sd-m-stat-box sd-reveal sd-delay-3">
+                    <span class="sd-m-stat-num">24/7</span>
+                    <span class="sd-m-stat-title">Theo dõi trực tuyến</span>
+                    <span class="sd-m-stat-sub">Cập nhật hành trình theo từng chặng</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. LĨNH VỰC & NGÀNH HÀNG PHỤC VỤ (MURPHY INDUSTRIES SECTION — 100% NỘI ĐỊA) -->
+    <section class="sd-fullbleed sd-m-section sd-m-section--white" aria-labelledby="sd-ind-title">
+        <div class="sd-container">
+            <div class="sd-m-head sd-reveal">
+                <span class="sd-m-tag">Lĩnh vực phục vụ</span>
+                <h2 id="sd-ind-title" class="sd-m-h2">Tối ưu cho từng nhóm ngành hàng nội địa</h2>
+                <p class="sd-m-lead">Quy trình đóng gói, phân loại và giao nhận linh hoạt đáp ứng đặc thù hàng hóa của shop online lẫn doanh nghiệp phân phối.</p>
+            </div>
+
+            <div class="sd-m-ind-grid">
+                <article class="sd-m-ind-card sd-reveal">
+                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-cart-shopping"></i></div>
+                    <h3>Thương mại điện tử</h3>
+                    <p>Xử lý đơn số lượng lớn, in nhãn mã vạch nhanh, thu hộ COD và cập nhật trạng thái tự động cho shop online.</p>
+                </article>
+                <article class="sd-m-ind-card sd-reveal sd-delay-1">
+                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-shirt"></i></div>
+                    <h3>Thời trang &amp; Mỹ phẩm</h3>
+                    <p>Cước siêu tiết kiệm cho bưu gửi nhẹ dưới 2kg, bảo quản sạch sẽ và giao nhanh tận tay người mua toàn quốc.</p>
+                </article>
+                <article class="sd-m-ind-card sd-reveal sd-delay-2">
+                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-microchip"></i></div>
+                    <h3>Điện tử &amp; Gia dụng</h3>
+                    <p>Kiểm đếm chặt chẽ tại kho trung chuyển, phân luồng hàng dễ vỡ và theo dõi hành trình rõ ràng từng chặng.</p>
+                </article>
+                <article class="sd-m-ind-card sd-reveal sd-delay-3">
+                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-boxes-packing"></i></div>
+                    <h3>Hàng sỉ &amp; Phân phối</h3>
+                    <p>Vận chuyển kiện nặng liên tỉnh với đơn giá vượt cân ưu đãi, giảm sâu từ mốc 101kg trở lên cho đại lý.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. CÔNG CỤ ƯỚC TÍNH CƯỚC NHANH -->
+    <section id="home-estimator" class="sd-fullbleed sd-m-section sd-m-section--tint" style="border-top: 1px solid #e2e8f0;" aria-labelledby="sd-estimator-title">
+        <div class="sd-container">
+            <div class="sd-m-head sd-reveal">
+                <span class="sd-m-tag">Ước tính cước nhanh</span>
+                <h2 id="sd-estimator-title" class="sd-m-h2">Tính Cước Giao Hàng Toàn Quốc Tức Thì</h2>
+                <p class="sd-m-lead">Chọn tỉnh gửi, tỉnh nhận và trọng lượng thực tế để xem báo giá chuẩn theo hệ thống 3 tuyến.</p>
+            </div>
+
+            <div class="sd-calc-split sd-reveal" style="margin-bottom: 0;">
+                <div>
+                    <div class="sd-route-inputs">
+                        <div>
+                            <label for="home-sender-prov" class="sd-field-label">Tỉnh/thành gửi</label>
+                            <div class="sd-select-wrap">
+                                <select id="home-sender-prov" style="font-size: 1rem; padding: 0.8rem 0.95rem;">
+                                    @foreach (var prov in provinces)
+                                    {
+                                        if (prov == "Hà Nội")
+                                        {
+                                            <option value="@prov" selected>@prov</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@prov">@prov</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+
+                        <button id="btn-home-swap" type="button" class="sd-swap-btn" title="Đảo ngược tỉnh gửi và nhận" aria-label="Đảo ngược tỉnh gửi và nhận">
+                            <i class="fas fa-right-left" aria-hidden="true"></i>
+                        </button>
+
+                        <div>
+                            <label for="home-receiver-prov" class="sd-field-label">Tỉnh/thành nhận</label>
+                            <div class="sd-select-wrap">
+                                <select id="home-receiver-prov" style="font-size: 1rem; padding: 0.8rem 0.95rem;">
+                                    @foreach (var prov in provinces)
+                                    {
+                                        if (prov == "TP. Hồ Chí Minh")
+                                        {
+                                            <option value="@prov" selected>@prov</option>
+                                        }
+                                        else
+                                        {
+                                            <option value="@prov">@prov</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="sd-weight-block">
+                        <div class="sd-weight-header">
+                            <label for="home-weight-num" class="sd-field-label" style="margin: 0;">Khối lượng bưu gửi</label>
+                            <span class="sd-weight-badge" style="font-size: 1.08rem;"><span id="home-weight-val">1.50</span> kg</span>
+                        </div>
+                        <div class="sd-weight-controls">
+                            <input id="home-weight-slider" type="range" min="0.01" max="150" step="0.05" value="1.5" class="slider-premium" style="flex: 1;" aria-label="Thanh trượt khối lượng" />
+                            <input id="home-weight-num" type="number" step="0.01" min="0.01" max="5000" value="1.5" class="sd-number-input" style="font-size: 1rem; padding: 0.65rem 0.85rem;" aria-label="Nhập khối lượng (kg)" />
+                        </div>
+                        <div class="sd-presets" aria-label="Chọn nhanh khối lượng">
+                            <button type="button" class="sd-preset-chip" data-home-weight="0.5">0.5 kg</button>
+                            <button type="button" class="sd-preset-chip" data-home-weight="1">1 kg</button>
+                            <button type="button" class="sd-preset-chip active" data-home-weight="1.5">1.5 kg</button>
+                            <button type="button" class="sd-preset-chip" data-home-weight="2">2 kg</button>
+                            <button type="button" class="sd-preset-chip" data-home-weight="5">5 kg</button>
+                            <button type="button" class="sd-preset-chip" data-home-weight="10">10 kg</button>
+                        </div>
+                    </div>
+
+                    <button id="btn-home-calculate" type="button" class="sd-btn sd-btn-primary sd-m-btn-lg" style="width: 100%;">
+                        <i class="fas fa-calculator" aria-hidden="true"></i> Tính cước dự kiến
+                    </button>
+                </div>
+
+                <div class="sd-calc-panel-right" aria-live="polite">
+                    <div>
+                        <span class="sd-receipt-total-label">Tổng cước dự kiến</span>
+                        <div class="sd-calc-big-price sd-m-big-price">
+                            <span id="home-result-price" class="sd-num">0</span>
+                            <span class="sd-unit">đ</span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                            <span>Tuyến vận chuyển</span>
+                            <span id="home-route-type" class="sd-receipt-route">--</span>
+                        </div>
+                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                            <span>Khối lượng tính cước</span>
+                            <span id="home-result-weight" class="sd-receipt-val">-- kg</span>
+                        </div>
+                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                            <span>Phí cơ bản</span>
+                            <span id="home-base-price" class="sd-receipt-val">--</span>
+                        </div>
+                        <div class="sd-receipt-row" style="border-bottom: none; padding-bottom: 0; font-size: 0.95rem;">
+                            <span>Phụ phí vượt cân</span>
+                            <span id="home-overweight-price" class="sd-receipt-val">--</span>
+                        </div>
+                    </div>
+
+                    <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg" style="width: 100%;">
+                        Xem biểu phí chi tiết <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. BẢNG GIÁ TỔNG QUAN & CTA CUỐI TRANG -->
+    <section id="pricing-section" class="sd-section" style="border-top: 1px solid #e2e8f0;" aria-labelledby="sd-pricing-teaser-title">
+        <div class="sd-m-head sd-reveal">
+            <span class="sd-m-tag">Biểu phí niêm yết</span>
+            <h2 id="sd-pricing-teaser-title" class="sd-m-h2">Bảng Giá Giao Nhận Toàn Quốc</h2>
+            <p class="sd-m-lead">Minh bạch theo từng nấc trọng lượng, tối ưu cho cả đơn lẻ lẫn hàng nặng liên tỉnh.</p>
+        </div>
+
+        <div class="sd-pricing-teaser-grid">
+            <div class="sd-tier-card featured sd-reveal">
+                <div>
+                    <div class="sd-tier-top">
+                        <div>
+                            <h3 class="sd-tier-title" style="font-size: 1.5rem;">Biểu phí cơ bản</h3>
+                            <p class="sd-tier-desc" style="font-size: 0.95rem;">Bưu gửi nhẹ, tài liệu &amp; đơn thương mại điện tử</p>
+                        </div>
+                        <span class="sd-tier-badge orange">≤ 2 kg</span>
+                    </div>
+
+                    <div class="sd-tier-price">
+                        <span class="sd-tier-price-prefix">Chỉ từ</span>
+                        <span class="sd-tier-price-value accent" style="font-size: 2.75rem;">8.000đ</span>
+                        <span class="sd-tier-price-unit">/ 0 – 100g</span>
+                    </div>
+
+                    <ul class="sd-tier-list" style="font-size: 0.98rem;">
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
+                            <span>6 nấc khối lượng rõ ràng từ <strong>100g đến 2kg</strong> (tối đa 30.000đ).</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
+                            <span>Đồng giá minh bạch cho cả 3 tuyến Nội miền, Cận miền và Liên miền.</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
+                            <span>Giao nhận tận nơi trên toàn bộ 63 tỉnh thành Việt Nam.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-btn sd-btn-accent sd-m-btn-lg" style="width: 100%;">
+                    Xem bảng cước dưới 2kg <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div class="sd-tier-card sd-reveal sd-delay-1">
+                <div>
+                    <div class="sd-tier-top">
+                        <div>
+                            <h3 class="sd-tier-title" style="font-size: 1.5rem;">Hàng vượt cân</h3>
+                            <p class="sd-tier-desc" style="font-size: 0.95rem;">Kiện hàng nặng &amp; vận chuyển sỉ liên tỉnh</p>
+                        </div>
+                        <span class="sd-tier-badge blue">&gt; 2 kg</span>
+                    </div>
+
+                    <div class="sd-tier-price">
+                        <span class="sd-tier-price-prefix">Phụ phí từ</span>
+                        <span class="sd-tier-price-value primary" style="font-size: 2.75rem;">+2.800đ</span>
+                        <span class="sd-tier-price-unit">/ kg tiếp theo</span>
+                    </div>
+
+                    <ul class="sd-tier-list" style="font-size: 0.98rem;">
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
+                            <span><strong>3kg – 100kg:</strong> +2.800đ (Nội miền), +3.900đ (Cận miền), +5.000đ (Liên miền).</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
+                            <span><strong>Trên 100kg:</strong> Đơn giá giảm sâu chỉ còn từ +1.300đ đến +3.200đ / kg.</span>
+                        </li>
+                        <li>
+                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
+                            <span>Chiết khấu lên đến 30% cho doanh nghiệp gửi từ 100 đơn/tháng.</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-btn sd-btn-primary sd-m-btn-lg" style="width: 100%;">
+                    Xem bảng phụ phí vượt cân <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <section class="sd-cta-banner sd-reveal" aria-label="Bắt đầu gửi hàng cùng SmartDelivery">
+        <div class="sd-cta-banner-copy">
+            <span class="sd-cta-banner-tag" style="font-size: 0.82rem;">Đồng hành cùng doanh nghiệp Việt</span>
+            <h3 style="font-size: clamp(1.6rem, 2.8vw, 2.1rem);">Sẵn sàng tối ưu quy trình giao nhận của bạn?</h3>
+            <p style="font-size: 1.02rem;">Tạo tài khoản miễn phí để lên đơn nhanh chóng, in vận đơn tự động và quản lý toàn bộ hành trình hàng hóa trên một nền tảng duy nhất.</p>
+        </div>
+        <div class="sd-cta-banner-actions">
+            <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent sd-m-btn-lg">
+                <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn mới ngay
+            </a>
+            <a asp-area="Identity" asp-page="/Account/Register" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg">
+                <i class="fas fa-user-plus" aria-hidden="true"></i> Đăng ký tài khoản
+            </a>
+        </div>
+    </section>
 }
 
 @section Scripts {
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Đảo ngược tỉnh gửi / nhận
+            const swapBtn = document.getElementById('btn-home-swap');
+            const senderSelect = document.getElementById('home-sender-prov');
+            const receiverSelect = document.getElementById('home-receiver-prov');
+
+            if (swapBtn && senderSelect && receiverSelect) {
+                swapBtn.addEventListener('click', function () {
+                    const temp = senderSelect.value;
+                    senderSelect.value = receiverSelect.value;
+                    receiverSelect.value = temp;
+                    senderSelect.dispatchEvent(new Event('change'));
+                });
+            }
+
+            // Preset khối lượng
+            const presetBtns = document.querySelectorAll('[data-home-weight]');
+            const weightNum = document.getElementById('home-weight-num');
+            const weightSlider = document.getElementById('home-weight-slider');
+
+            presetBtns.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const val = this.getAttribute('data-home-weight');
+                    presetBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    if (weightNum && weightSlider) {
+                        weightNum.value = val;
+                        weightSlider.value = val;
+                        weightNum.dispatchEvent(new Event('input'));
+                        weightNum.dispatchEvent(new Event('change'));
+                    }
+                });
+            });
+
+            // Scroll Reveal & Animated Count-Up (tôn trọng prefers-reduced-motion)
+            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const revealEls = document.querySelectorAll('.sd-reveal');
+
+            if (prefersReduced || !('IntersectionObserver' in window)) {
+                revealEls.forEach(el => el.classList.add('is-visible'));
+            } else {
+                const revealObs = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            obs.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+                revealEls.forEach(el => revealObs.observe(el));
+
+                // Count-up cho chỉ số thống kê
+                const statEls = document.querySelectorAll('[data-count-target]');
+                const statObs = new IntersectionObserver((entries, obs) => {
+                    entries.forEach(entry => {
+                        if (!entry.isIntersecting) return;
+                        const el = entry.target;
+                        const target = parseFloat(el.getAttribute('data-count-target'));
+                        const decimals = parseInt(el.getAttribute('data-count-decimals') || '0', 10);
+                        const suffix = el.getAttribute('data-count-suffix') || '';
+                        const duration = 900;
+                        let startTime = null;
+
+                        function tick(ts) {
+                            if (!startTime) startTime = ts;
+                            const progress = Math.min((ts - startTime) / duration, 1);
+                            const eased = 1 - Math.pow(1 - progress, 3);
+                            const val = target * eased;
+                            el.textContent = (decimals > 0 ? val.toFixed(decimals) : Math.round(val)) + suffix;
+                            if (progress < 1) requestAnimationFrame(tick);
+                            else el.textContent = (decimals > 0 ? target.toFixed(decimals) : target) + suffix;
+                        }
+
+                        requestAnimationFrame(tick);
+                        obs.unobserve(el);
+                    });
+                }, { threshold: 0.35 });
+                statEls.forEach(el => statObs.observe(el));
+            }
+        });
+    </script>
 }

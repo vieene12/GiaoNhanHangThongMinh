@@ -1,6 +1,6 @@
-@model IEnumerable<SDMS.Models.NhatKyHeThong>
+@model SDMS.Models.AdminDashboardViewModel
 @{
-    ViewData["Title"] = "Quản trị Hệ thống";
+    ViewData["Title"] = "Bảng Điều Khiển Quản Trị";
 }
 
 @functions {
@@ -29,68 +29,139 @@
     }
 }
 
-<!-- Welcome Banner Cockpit -->
-<div class="dashboard-welcome-banner glass" style="padding: var(--space-lg) var(--space-xl); border-radius: var(--radius-md); margin-bottom: var(--space-2xl); position: relative; overflow: hidden; border-color: rgba(37, 99, 235, 0.15); background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(6, 182, 212, 0.05));">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1.5rem;">
-        <div>
-            <h1 style="font-size: 1.85rem; font-weight: 900; color: var(--text-main); margin: 0; letter-spacing: -0.03em;">Bảng Điều Khiển Quản Trị</h1>
-            <p style="font-size: 0.95rem; color: var(--text-muted); margin: 0.5rem 0 0; font-weight: 550;">Chào mừng trở lại! Hệ thống SmartDelivery đang hoạt động ổn định và hiệu quả.</p>
+<!-- 1. Dark Navy Operations Command Header -->
+<section class="sd-adm-hero" aria-label="Trung tâm điều hành quản trị">
+    <div>
+        <div class="sd-adm-status-pill">
+            <span class="sd-adm-status-dot" aria-hidden="true"></span>
+            Hệ thống vận hành ổn định · @DateTime.Now.ToString("dd/MM/yyyy")
         </div>
-        <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
-            <a asp-controller="Admin" asp-action="Staff" class="btn-premium" style="padding: 0.7rem 1.35rem; text-decoration: none; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fas fa-users-cog"></i> Quản lý Nhân sự</a>
-            <a asp-controller="Admin" asp-action="Warehouses" class="btn-premium btn-secondary-premium" style="padding: 0.7rem 1.35rem; text-decoration: none; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 0.5rem;"><i class="fas fa-warehouse"></i> Quản lý Kho bãi</a>
-        </div>
+        <h1>Bảng Điều Khiển Quản Trị</h1>
+        <p>Theo dõi tổng quan doanh thu COD, hiệu suất giao nhận và điều phối kho bãi toàn quốc theo thời gian thực.</p>
     </div>
-</div>
 
-<!-- Stats Grid -->
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
-    <div class="glass stat-card" style="grid-column: span 2;">
-        <div class="stat-card-icon" style="color: var(--status-success); background: var(--status-success-bg);">
-            <i class="fas fa-wallet"></i>
-        </div>
-        <span class="stat-label">Doanh thu thu hộ (COD)</span>
-        <span class="stat-value">@string.Format("{0:N0} VNĐ", ViewBag.Stats.TotalRevenue)</span>
-        <div style="color: var(--status-success); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-check-circle"></i> Tổng tiền mặt đã thu</div>
+    <div class="sd-adm-hero-actions">
+        <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-btn sd-btn-accent">
+            <i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công giao
+        </a>
+        <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-btn sd-btn-ghost-dark">
+            <i class="fas fa-exchange-alt" aria-hidden="true"></i> Chuyển kho
+        </a>
+        <a asp-controller="Admin" asp-action="OrderReport" class="sd-btn sd-btn-ghost-dark">
+            <i class="fas fa-chart-line" aria-hidden="true"></i> Báo cáo
+        </a>
     </div>
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--primary); background: var(--primary-bg-light);">
-            <i class="fas fa-percent"></i>
-        </div>
-        <span class="stat-label">Tỷ lệ Giao thành công</span>
-        <span class="stat-value">@ViewBag.Stats.SuccessRate%</span>
-        <div style="width: 100%; height: 6px; background: var(--border-color); border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.75rem;">
-            <div style="width: @ViewBag.Stats.SuccessRate%; height: 100%; background: var(--primary); border-radius: var(--radius-sm);"></div>
-        </div>
-    </div>
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--cyan-accent); background: rgba(6, 182, 212, 0.08);">
-            <i class="fas fa-user-check"></i>
-        </div>
-        <span class="stat-label">Shipper đang hoạt động</span>
-        <span class="stat-value">@ViewBag.Stats.ActiveShippers</span>
-        <div style="color: var(--text-muted); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-shipping-fast"></i> Đang trong ca làm việc</div>
-    </div>
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--status-danger); background: var(--status-danger-bg);">
-            <i class="fas fa-exclamation-triangle"></i>
-        </div>
-        <span class="stat-label">Đơn hàng tồn kho</span>
-        <span class="stat-value">@ViewBag.Stats.PendingBacklog</span>
-        <div style="color: var(--status-danger); font-size: 0.8125rem; font-weight: 600; margin-top: 0.5rem;"><i class="fas fa-exclamation-circle"></i> Cần xử lý điều phối</div>
-    </div>
-</div>
+</section>
 
-<!-- Activity Log Panel -->
-<div class="glass" style="padding: var(--space-xl); border-radius: var(--radius-md);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
-        <div>
-            <h2 style="font-size: 1.5rem; font-weight: 850; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Nhật ký Hoạt động Hệ thống</h2>
-            <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0.25rem 0 0; font-weight: 550;">Ghi nhận tất cả các tác vụ quản trị cốt lõi thời gian thực</p>
+<!-- 2. Balanced 4-Column KPI Grid -->
+<section class="sd-adm-kpi-grid" aria-label="Chỉ số vận hành chính">
+    <div class="sd-adm-kpi" style="--kpi-accent: #10b981;">
+        <div class="sd-adm-kpi-top">
+            <span class="sd-adm-kpi-label">Doanh thu thu hộ (COD)</span>
+            <span class="sd-adm-kpi-icon" style="background: rgba(16, 185, 129, 0.12); color: #059669;" aria-hidden="true">
+                <i class="fas fa-wallet"></i>
+            </span>
         </div>
-        <a asp-action="AuditLogs" class="btn-premium btn-secondary-premium" style="text-decoration: none; font-size: 0.85rem; padding: 0.65rem 1.25rem;">Xem toàn bộ lịch sử <i class="fas fa-arrow-right" style="margin-left: 0.25rem; font-size: 0.75rem;"></i></a>
+        <div class="sd-adm-kpi-val">@string.Format("{0:N0} đ", Model.TotalRevenue)</div>
+        <div class="sd-adm-kpi-sub" style="color: #059669;">
+            <i class="fas fa-check-circle" aria-hidden="true"></i> Tổng tiền mặt đã thu
+        </div>
     </div>
-    
+
+    <div class="sd-adm-kpi" style="--kpi-accent: #2563eb;">
+        <div class="sd-adm-kpi-top">
+            <span class="sd-adm-kpi-label">Tỷ lệ giao thành công</span>
+            <span class="sd-adm-kpi-icon" style="background: #eff6ff; color: #2563eb;" aria-hidden="true">
+                <i class="fas fa-percent"></i>
+            </span>
+        </div>
+        <div class="sd-adm-kpi-val">@Model.SuccessRate%</div>
+        <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 0.25rem;">
+            <div style="width: @Model.SuccessRate%; height: 100%; background: #2563eb; border-radius: 999px;"></div>
+        </div>
+    </div>
+
+    <div class="sd-adm-kpi" style="--kpi-accent: #0891b2;">
+        <div class="sd-adm-kpi-top">
+            <span class="sd-adm-kpi-label">Shipper hoạt động</span>
+            <span class="sd-adm-kpi-icon" style="background: #ecfeff; color: #0891b2;" aria-hidden="true">
+                <i class="fas fa-user-check"></i>
+            </span>
+        </div>
+        <div class="sd-adm-kpi-val">@Model.ActiveShippers</div>
+        <div class="sd-adm-kpi-sub">
+            <i class="fas fa-shipping-fast" aria-hidden="true"></i> Đang trong ca làm việc
+        </div>
+    </div>
+
+    <div class="sd-adm-kpi" style="--kpi-accent: #dc2626;">
+        <div class="sd-adm-kpi-top">
+            <span class="sd-adm-kpi-label">Đơn hàng tồn kho</span>
+            <span class="sd-adm-kpi-icon" style="background: #fef2f2; color: #dc2626;" aria-hidden="true">
+                <i class="fas fa-exclamation-triangle"></i>
+            </span>
+        </div>
+        <div class="sd-adm-kpi-val">@Model.PendingBacklog</div>
+        <div class="sd-adm-kpi-sub" style="color: #dc2626;">
+            <i class="fas fa-exclamation-circle" aria-hidden="true"></i> Cần xử lý điều phối
+        </div>
+    </div>
+</section>
+
+<!-- 3. Portal 3-Group Navigation Hub (Khớp 100% cây thư mục Sidebar) -->
+<section class="sd-portal-hub-grid" aria-label="Điều hướng theo nhóm nghiệp vụ">
+    <div class="sd-portal-hub-card">
+        <div class="sd-portal-hub-head">
+            <span class="sd-adm-quick-ico" aria-hidden="true"><i class="fas fa-folder-tree"></i></span>
+            <h3>Quản lý Danh mục</h3>
+        </div>
+        <div class="sd-portal-hub-links">
+            <a asp-controller="Admin" asp-action="Staff" class="sd-portal-hub-link"><i class="fas fa-users-cog" aria-hidden="true"></i> Nhân sự</a>
+            <a asp-controller="Admin" asp-action="Customers" class="sd-portal-hub-link"><i class="fas fa-user-friends" aria-hidden="true"></i> Khách hàng</a>
+            <a asp-controller="Admin" asp-action="Warehouses" class="sd-portal-hub-link"><i class="fas fa-warehouse" aria-hidden="true"></i> Kho bãi</a>
+            <a asp-controller="Admin" asp-action="Categories" class="sd-portal-hub-link"><i class="fas fa-tags" aria-hidden="true"></i> Nhóm hàng</a>
+            <a asp-controller="Admin" asp-action="Routes" class="sd-portal-hub-link"><i class="fas fa-route" aria-hidden="true"></i> Tuyến đường</a>
+            <a asp-controller="Admin" asp-action="Shifts" class="sd-portal-hub-link"><i class="fas fa-clock" aria-hidden="true"></i> Ca làm việc</a>
+        </div>
+    </div>
+
+    <div class="sd-portal-hub-card">
+        <div class="sd-portal-hub-head">
+            <span class="sd-adm-quick-ico" style="background: #fff7ed; color: #ea580c;" aria-hidden="true"><i class="fas fa-diagram-project"></i></span>
+            <h3>Điều phối &amp; Vận hành</h3>
+        </div>
+        <div class="sd-portal-hub-links" style="grid-template-columns: 1fr;">
+            <a asp-controller="Admin" asp-action="WarehouseAssignments" class="sd-portal-hub-link"><i class="fas fa-user-tag" style="color: #ea580c;" aria-hidden="true"></i> Phân công kho</a>
+            <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-portal-hub-link"><i class="fas fa-truck-loading" style="color: #ea580c;" aria-hidden="true"></i> Phân công giao hàng</a>
+            <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-portal-hub-link"><i class="fas fa-exchange-alt" style="color: #ea580c;" aria-hidden="true"></i> Điều chuyển liên kho</a>
+        </div>
+    </div>
+
+    <div class="sd-portal-hub-card">
+        <div class="sd-portal-hub-head">
+            <span class="sd-adm-quick-ico" style="background: #ecfdf5; color: #059669;" aria-hidden="true"><i class="fas fa-chart-pie"></i></span>
+            <h3>Báo cáo &amp; Hệ thống</h3>
+        </div>
+        <div class="sd-portal-hub-links" style="grid-template-columns: 1fr;">
+            <a asp-controller="Admin" asp-action="OrderReport" class="sd-portal-hub-link"><i class="fas fa-chart-line" style="color: #059669;" aria-hidden="true"></i> Báo cáo &amp; Thống kê COD</a>
+            <a asp-controller="Admin" asp-action="AuditLogs" class="sd-portal-hub-link"><i class="fas fa-clipboard-list" style="color: #059669;" aria-hidden="true"></i> Nhật ký hoạt động</a>
+            <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link"><i class="fas fa-user-circle" style="color: #059669;" aria-hidden="true"></i> Thông tin cá nhân</a>
+        </div>
+    </div>
+</section>
+
+<!-- 4. Recent Activity Log Panel -->
+<section class="glass" style="padding: 1.75rem; background: #ffffff;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h2 style="font-size: 1.35rem; font-weight: 800; margin: 0; color: #0f172a; letter-spacing: -0.02em;">Nhật ký Hoạt động Hệ thống</h2>
+            <p style="font-size: 0.875rem; color: #64748b; margin: 0.25rem 0 0;">Ghi nhận các tác vụ quản trị và điều phối cốt lõi gần đây</p>
+        </div>
+        <a asp-action="AuditLogs" class="sd-btn sd-btn-outline" style="padding: 0.6rem 1.15rem; font-size: 0.85rem;">
+            Xem toàn bộ lịch sử <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>
+    </div>
+
     <div style="overflow-x: auto;">
         <table class="premium-table">
             <thead>
@@ -102,21 +173,20 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var log in Model)
+                @foreach (var log in Model.RecentLogs)
                 {
                     <tr>
-                        <td style="font-size: 0.85rem; color: var(--text-muted); font-weight: 550;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                        <td style="font-weight: 700; color: var(--text-main);">@log.NhanVien?.HoTen</td>
+                        <td class="sd-tabular" style="font-size: 0.85rem; color: #64748b; font-weight: 600; white-space: nowrap;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        <td style="font-weight: 700; color: #0f172a;">@log.NhanVien?.HoTen</td>
                         <td>
-                            <span class="badge" style="padding: 0.4rem 0.8rem; border-radius: var(--radius-sm); font-weight: 750; font-size: 0.775rem; display: inline-flex; align-items: center; gap: 0.35rem; @GetActionBadgeClass(log.HanhDong)">
-                                <i class="fas @GetActionIcon(log.HanhDong)"></i> @log.HanhDong
+                            <span class="badge" style="padding: 0.35rem 0.75rem; border-radius: 8px; font-weight: 700; font-size: 0.775rem; display: inline-flex; align-items: center; gap: 0.35rem; @GetActionBadgeClass(log.HanhDong)">
+                                <i class="fas @GetActionIcon(log.HanhDong)" aria-hidden="true"></i> @log.HanhDong
                             </span>
                         </td>
-                        <td style="color: var(--text-muted); font-size: 0.9rem; font-weight: 550;">@log.DuLieuTacDong</td>
+                        <td style="color: #475569; font-size: 0.9rem;">@log.DuLieuTacDong</td>
                     </tr>
                 }
             </tbody>
         </table>
     </div>
-</div>
-
+</section>
