@@ -447,6 +447,7 @@ public class LenhChuyenKho
     public int? SoKienXuat { get; set; }
     public int? SoKienShipperNhan { get; set; }
     public int? SoKienBanGiaoThucTe { get; set; }
+    public int? SoKienNhapKhoThucTe { get; set; }
     public DateTime? ThoiGianXuatKho { get; set; }
     public DateTime? ThoiGianNhanVanChuyen { get; set; }
     public DateTime? ThoiGianBanGiao { get; set; }
@@ -485,7 +486,7 @@ public class LenhChuyenKho
     [ForeignKey(nameof(MaNguoiNhapKhoDich))]
     public NhanVien? NguoiNhapKhoDich { get; set; }
 
-    public SaiLechBanGiao? SaiLechBanGiao { get; set; }
+    public ICollection<SaiLechBanGiao> SaiLechBanGiaos { get; set; } = new List<SaiLechBanGiao>();
 }
 
 [Table("SaiLechBanGiao")]
@@ -496,6 +497,9 @@ public class SaiLechBanGiao
 
     [Required, StringLength(20)]
     public string MaLenhChuyen { get; set; } = string.Empty;
+
+    [Required, StringLength(30)]
+    public string GiaiDoan { get; set; } = SDMS.Services.TransferDiscrepancyStage.Handover;
 
     public int SoKienDuKien { get; set; }
     public int SoKienThucNhan { get; set; }

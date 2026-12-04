@@ -368,6 +368,10 @@
 
     <div class="section-card">
         <h3 class="section-title"><i class="fas fa-money-bill-wave"></i> Bàn giao và đối soát COD</h3>
+        @if (ViewBag.SoKhoanCodCanKiemTra > 0)
+        {
+            <p role="status">Có @ViewBag.SoKhoanCodCanKiemTra khoản COD có trạng thái chưa xác minh, chưa tính vào tổng COD đã thu. Cần kiểm tra chứng từ trước khi xử lý.</p>
+        }
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.25rem;">
             <div><strong>Shipper đang giữ:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodChoNop)</div>
             <div><strong>Đã nộp, chờ đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaNop)</div>
@@ -382,7 +386,13 @@
                     <td>@payment.MaDonHang</td>
                     <td>@payment.MaShipper</td>
                     <td>@string.Format("{0:N0} VNĐ", payment.SoTienThanhToan)</td>
-                    <td>@payment.TrangThaiThanhToan</td>
+                    <td>
+                        @(payment.TrangThaiThanhToan ?? "Chưa rõ trạng thái")
+                        @if (!SDMS.Services.CodPaymentState.HasConfirmedCollection(payment.TrangThaiThanhToan))
+                        {
+                            <small> — Cần xác minh, chưa tính đã thu</small>
+                        }
+                    </td>
                     <td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td>
                     <td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td>
                     <td class="no-print">
@@ -403,7 +413,7 @@
                     </td>
                 </tr>
             }
-            @if (!codPayments.Any()) { <tr><td colspan="7" style="text-align:center;">Chưa có khoản COD đã thu.</td></tr> }
+            @if (!codPayments.Any()) { <tr><td colspan="7" style="text-align:center;">Chưa có khoản COD.</td></tr> }
             </tbody>
         </table>
     </div>

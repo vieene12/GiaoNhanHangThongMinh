@@ -22,7 +22,7 @@
                 <tr style="border-bottom: 2px solid var(--border-color); color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; font-weight: 700;">
                     <th style="padding: 1rem 0.75rem;">Mã đơn hàng</th>
                     <th style="padding: 1rem 0.75rem;">Người nhận & Địa chỉ</th>
-                    <th style="padding: 1rem 0.75rem;">Thời gian hoàn thành</th>
+                    <th style="padding: 1rem 0.75rem;">Thời gian kết thúc</th>
                     <th style="padding: 1rem 0.75rem;">Trạng thái</th>
                     <th style="padding: 1rem 0.75rem;">Minh chứng / Ghi chú</th>
                 </tr>
@@ -64,6 +64,10 @@
                                     <span style="display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.35rem 0.75rem; background: rgba(22, 163, 74, 0.1); border: 1px solid rgba(22, 163, 74, 0.2); color: #16a34a; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">
                                         <i class="fas fa-check-circle" style="font-size: 0.85rem;"></i> Thành công
                                     </span>
+                                }
+                                else if (item.TrangThai == SDMS.Services.DeliveryJourneyState.Withdrawn)
+                                {
+                                    <span style="color: var(--text-muted);">Đã thu hồi phân công (hết ca)</span>
                                 }
                                 else
                                 {

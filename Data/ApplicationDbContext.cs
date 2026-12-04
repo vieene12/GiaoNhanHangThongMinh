@@ -267,7 +267,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
                     "[SoThuTuChang] > 0");
                 table.HasCheckConstraint(
                     "CK_LenhChuyenKho_SoKien",
-                    "([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0)");
+                    "([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0) AND ([SoKienNhapKhoThucTe] IS NULL OR [SoKienNhapKhoThucTe] >= 0)");
             });
 
         builder.Entity<LenhChuyenKho>()
@@ -319,18 +319,32 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<SaiLechBanGiao>()
-            .HasIndex(s => s.MaLenhChuyen)
+            .HasIndex(s => new { s.MaLenhChuyen, s.GiaiDoan })
             .IsUnique();
 
         builder.Entity<SaiLechBanGiao>()
-            .ToTable(table => table.HasCheckConstraint(
+            .HasIndex(s => s.MaLenhChuyen)
+            .IsUnique()
+            .HasFilter("[TrangThai] = N'Chờ xử lý'");
+
+        builder.Entity<SaiLechBanGiao>()
+            .Property(s => s.GiaiDoan)
+            .HasDefaultValue(SDMS.Services.TransferDiscrepancyStage.Handover);
+
+        builder.Entity<SaiLechBanGiao>()
+            .ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_SaiLechBanGiao_GiaiDoan",
+                    "[GiaiDoan] IN (N'Nhận vận chuyển', N'Bàn giao', N'Nhập kho đích')");
+                table.HasCheckConstraint(
                 "CK_SaiLechBanGiao_ChenhLech",
-                "[ChenhLech] = [SoKienThucNhan] - [SoKienDuKien] AND [ChenhLech] <> 0 AND [SoKienDuKien] > 0 AND [SoKienThucNhan] >= 0"));
+                "[ChenhLech] = [SoKienThucNhan] - [SoKienDuKien] AND [ChenhLech] <> 0 AND [SoKienDuKien] > 0 AND [SoKienThucNhan] >= 0");
+            });
 
         builder.Entity<SaiLechBanGiao>()
             .HasOne(s => s.LenhChuyenKho)
-            .WithOne(l => l.SaiLechBanGiao)
-            .HasForeignKey<SaiLechBanGiao>(s => s.MaLenhChuyen)
+            .WithMany(l => l.SaiLechBanGiaos)
+            .HasForeignKey(s => s.MaLenhChuyen)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<SaiLechBanGiao>()

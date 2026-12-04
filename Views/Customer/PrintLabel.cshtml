@@ -137,11 +137,13 @@
                 <div style="text-align: left;">
                     <div style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569;">HÌNH THỨC THANH TOÁN</div>
                     <strong style="font-size: 0.8rem; display: block; margin-top: 0.15rem; color: black;">@Model.HinhThucThanhToan</strong>
+                    <div style="font-size: 0.65rem; font-weight: 800; margin-top: 0.5rem;">PHÍ VẬN CHUYỂN (RIÊNG)</div>
+                    <strong style="font-size: 0.8rem; display: block; color: black;">@Model.PhiGiaoHang.ToString("N0") đ</strong>
                 </div>
                 <div style="text-align: right; border-left: 1px solid black; padding-left: 0.5rem;">
                     <div style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569;">TIỀN THU HỘ (COD)</div>
                     <strong style="font-size: 1.15rem; font-weight: 850; color: black; display: block; margin-top: 0.15rem;">
-                        @Model.PhiGiaoHang.ToString("N0") đ
+                        @Model.SoTienCOD.ToString("N0") đ
                     </strong>
                 </div>
             </div>

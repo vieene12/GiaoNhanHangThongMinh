@@ -82,7 +82,7 @@ public class WarehouseController : Controller
             .Include(l => l.KhoNguon)
             .Include(l => l.KhoDich)
             .Include(l => l.ShipperLienKho)
-            .Include(l => l.SaiLechBanGiao)
+            .Include(l => l.SaiLechBanGiaos)
             .Where(l => allowedWarehouseIds.Contains(l.MaKhoNguon)
                 || allowedWarehouseIds.Contains(l.MaKhoDich))
             .OrderByDescending(l => l.ThoiGianTao)
@@ -421,14 +421,15 @@ public class WarehouseController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ConfirmTransferReceipt(string maDonHang, string viTri)
+    public async Task<IActionResult> ConfirmTransferReceipt(string maDonHang, string viTri, int? soKienThucNhan, string? moTa)
     {
-        if (string.IsNullOrWhiteSpace(maDonHang)
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(maDonHang)
             || maDonHang.Trim().Length > 20
+            || soKienThucNhan is null or < 0 || moTa?.Length > 255
             || string.IsNullOrWhiteSpace(viTri)
             || viTri.Trim().Length > 100)
         {
-            TempData["ErrorMessage"] = "Mã đơn hàng hoặc vị trí lưu kho đích không hợp lệ.";
+            TempData["ErrorMessage"] = "Mã đơn hàng, số kiện thực nhận, mô tả hoặc vị trí lưu kho đích không hợp lệ.";
             return RedirectToAction(nameof(Transfers));
         }
         maDonHang = maDonHang.Trim();
@@ -441,7 +442,7 @@ public class WarehouseController : Controller
         await using var transaction = await _context.Database.BeginTransactionAsync();
         var transfer = await _context.LenhChuyenKhos
             .Include(l => l.DonHang)
-            .Include(l => l.SaiLechBanGiao)
+            .Include(l => l.SaiLechBanGiaos)
             .FirstOrDefaultAsync(l => l.MaDonHang == maDonHang
                 && l.TrangThai == WarehouseTransferState.WaitingForDestinationReceipt);
         if (transfer == null || !allowedWarehouseIds.Contains(transfer.MaKhoDich))
@@ -450,10 +451,9 @@ public class WarehouseController : Controller
             return Forbid();
         }
 
-        var actualPackages = transfer.SoKienBanGiaoThucTe ?? transfer.SoKienXuat;
         var sourceStock = await _context.TonKhos.FirstOrDefaultAsync(t =>
             t.MaDonHang == maDonHang && t.MaKhoHang == transfer.MaKhoNguon);
-        if (actualPackages is null or <= 0
+        if (transfer.SoKienBanGiaoThucTe is null or <= 0
             || sourceStock == null
             || transfer.DonHang == null
             || !OrderStateMachine.CanTransition(
@@ -474,46 +474,59 @@ public class WarehouseController : Controller
             return RedirectToAction(nameof(Transfers));
         }
 
-        var now = DateTime.Now;
-        if (destinationStock == null)
+        var countError = WarehouseTransferWorkflow.ConfirmCount(transfer, TransferDiscrepancyStage.DestinationReceipt, soKienThucNhan.Value, moTa);
+        if (countError != null)
         {
-            destinationStock = new TonKho
-            {
-                MaKhoHang = transfer.MaKhoDich,
-                MaDonHang = transfer.MaDonHang
-            };
-            _context.TonKhos.Add(destinationStock);
+            TempData["ErrorMessage"] = countError;
+            return RedirectToAction(nameof(Transfers));
         }
-        destinationStock.SoLuongKienHang = actualPackages.Value;
-        destinationStock.KhoiLuongThucTe = sourceStock.KhoiLuongThucTe;
-        destinationStock.ViTriLuuTru = viTri.Trim();
-        destinationStock.TrangThai = "Trong kho";
-        destinationStock.ThoiGianCapNhat = now;
-
-        _context.NhapKhos.Add(new NhapKho
+        var awaitingResolution = transfer.TrangThai == WarehouseTransferState.AwaitingDiscrepancyResolution;
+        var now = DateTime.Now;
+        if (!awaitingResolution)
         {
-            MaNhapKho = "NK" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
-            MaDonHang = transfer.MaDonHang,
-            MaKhoHang = transfer.MaKhoDich,
-            MaNhanVien = actor.MaNhanVien,
-            ThoiGianNhap = now,
-            ViTriLuuTru = viTri.Trim(),
-            TrangThaiKho = "Đã nhập kho đích",
-            TinhTrangDonHang = transfer.SaiLechBanGiao == null ? "Đủ kiện" : "Đã xử lý sai lệch",
-            KhoiLuongThucTe = sourceStock.KhoiLuongThucTe,
-            SoLuongKienHang = actualPackages.Value
-        });
-        transfer.DonHang.TrangThaiDonHang = OrderStateMachine.DaNhapKho;
-        transfer.TrangThai = WarehouseTransferState.Completed;
-        transfer.ThoiGianNhapKhoDich = now;
-        transfer.MaNguoiNhapKhoDich = actor.MaNhanVien;
-        AddAudit(actor.MaNhanVien, "Nhập kho đích", $"Lệnh: {transfer.MaLenhChuyen}; Đơn: {maDonHang}");
+            if (destinationStock == null)
+            {
+                destinationStock = new TonKho
+                {
+                    MaKhoHang = transfer.MaKhoDich,
+                    MaDonHang = transfer.MaDonHang
+                };
+                _context.TonKhos.Add(destinationStock);
+            }
+            destinationStock.SoLuongKienHang = transfer.SoKienNhapKhoThucTe!.Value;
+            destinationStock.KhoiLuongThucTe = sourceStock.KhoiLuongThucTe;
+            destinationStock.ViTriLuuTru = viTri.Trim();
+            destinationStock.TrangThai = "Trong kho";
+            destinationStock.ThoiGianCapNhat = now;
+
+            _context.NhapKhos.Add(new NhapKho
+            {
+                MaNhapKho = "NK" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
+                MaDonHang = transfer.MaDonHang,
+                MaKhoHang = transfer.MaKhoDich,
+                MaNhanVien = actor.MaNhanVien,
+                ThoiGianNhap = now,
+                ViTriLuuTru = viTri.Trim(),
+                TrangThaiKho = "Đã nhập kho đích",
+                TinhTrangDonHang = transfer.SaiLechBanGiaos.Count == 0 ? "Đủ kiện" : "Đã xử lý sai lệch",
+                KhoiLuongThucTe = sourceStock.KhoiLuongThucTe,
+                SoLuongKienHang = transfer.SoKienNhapKhoThucTe.Value
+            });
+            transfer.DonHang.TrangThaiDonHang = OrderStateMachine.DaNhapKho;
+            transfer.TrangThai = WarehouseTransferState.Completed;
+            transfer.ThoiGianNhapKhoDich = now;
+            transfer.MaNguoiNhapKhoDich = actor.MaNhanVien;
+        }
+        AddAudit(actor.MaNhanVien, awaitingResolution ? "Kiểm đếm kho đích" : "Nhập kho đích",
+            $"Lệnh: {transfer.MaLenhChuyen}; Đếm: {soKienThucNhan}; Bàn giao: {transfer.SoKienBanGiaoThucTe}");
 
         try
         {
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
-            TempData["SuccessMessage"] = "Đã nhập kho đích và hoàn thành chặng chuyển kho.";
+            TempData["SuccessMessage"] = awaitingResolution
+                ? "Đã lưu sai lệch kiểm đếm tại kho đích; chưa nhập tồn kho. Chờ Admin xử lý rồi xác nhận nhập lại."
+                : "Đã nhập kho đích theo số kiện thực nhận và hoàn thành chặng chuyển kho.";
         }
         catch (DbUpdateException)
         {

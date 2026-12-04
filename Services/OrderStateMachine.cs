@@ -20,7 +20,7 @@ public static class OrderStateMachine
             [DaNhapKho] = new(StringComparer.Ordinal) { DaPhanCong, ChoChuyenKho },
             [ChoChuyenKho] = new(StringComparer.Ordinal) { DangChuyenKho },
             [DangChuyenKho] = new(StringComparer.Ordinal) { DaNhapKho, SuCoChuyenKho },
-            [DaPhanCong] = new(StringComparer.Ordinal) { ChoXuatPhat },
+            [DaPhanCong] = new(StringComparer.Ordinal) { ChoXuatPhat, DaNhapKho },
             [ChoXuatPhat] = new(StringComparer.Ordinal) { DangGiaoHang },
             [DangGiaoHang] = new(StringComparer.Ordinal) { GiaoThanhCong, GiaoThatBai },
             [GiaoThatBai] = new(StringComparer.Ordinal) { DaNhapKho }

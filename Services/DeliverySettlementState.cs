@@ -12,6 +12,9 @@ public static class CodPaymentState
     public const string Submitted = "Đã nộp";
     public const string Reconciled = "Đã đối soát";
 
+    public static bool HasConfirmedCollection(string? state) =>
+        state is Collected or Submitted or Reconciled;
+
     public static bool CanTransition(string? currentState, string nextState) =>
         (currentState == Collected && nextState == Submitted)
         || (currentState == Submitted && nextState == Reconciled);

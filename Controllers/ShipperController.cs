@@ -486,7 +486,8 @@ public class ShipperController : Controller
         var history = await _context.HanhTrinhDonHangs
             .Include(p => p.DonHang)
                 .ThenInclude(d => d!.KhachHang)
-            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == DeliveryJourneyState.Succeeded || p.TrangThai == DeliveryJourneyState.Failed))
+            .Where(p => p.MaNhanVien == shipper.MaNhanVien && (p.TrangThai == DeliveryJourneyState.Succeeded
+                || p.TrangThai == DeliveryJourneyState.Failed || p.TrangThai == DeliveryJourneyState.Withdrawn))
             .OrderByDescending(p => p.ThoiGianHoanThanh)
             .ToListAsync();
 
@@ -495,7 +496,7 @@ public class ShipperController : Controller
 
     private async Task<string?> CompletePickupAsync(
         HanhTrinhDonHang assignment,
-        NhanVien shipper,
+        NhanVien actor,
         TonKho stock)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -503,14 +504,14 @@ public class ShipperController : Controller
         if (batch == null || batch.TrangThai != DeliveryBatchState.Open)
             return "Đợt không còn nhận đơn; không thể quét nhận thêm sau khi bắt đầu giao.";
 
+        var now = DateTime.Now;
+        var batchError = await _deliveryShiftService.ValidatePickupAsync(assignment, now);
+        if (batchError != null) return batchError;
+
         if (!User.IsInRole(RoleNames.Admin))
         {
-            var now = DateTime.Now;
-            var batchError = await _deliveryShiftService.ValidatePickupAsync(assignment, shipper.MaNhanVien, now);
-            if (batchError != null) return batchError;
-
             var canOperateWarehouse = await _context.PhanCongKhos.AnyAsync(p =>
-                p.MaNhanVien == shipper.MaNhanVien
+                p.MaNhanVien == actor.MaNhanVien
                 && p.MaKhoHang == stock.MaKhoHang
                 && p.TrangThai == "Hoạt động"
                 && p.NgayBatDau <= now
@@ -547,7 +548,7 @@ public class ShipperController : Controller
             MaXuatKho = "XK" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
             MaDonHang = assignment.MaDonHang,
             MaKhoHang = stock.MaKhoHang,
-            MaNhanVien = shipper.MaNhanVien,
+            MaNhanVien = actor.MaNhanVien,
             MaHanhTrinh = assignment.MaHanhTrinh,
             ThoiGianXuat = DateTime.Now,
             SoLuongKienHang = stock.SoLuongKienHang,
@@ -556,7 +557,7 @@ public class ShipperController : Controller
         _context.NhatKyHeThongs.Add(new NhatKyHeThong
         {
             MaNhatKy = "LOG" + Guid.NewGuid().ToString("N")[..17].ToUpperInvariant(),
-            MaNhanVien = shipper.MaNhanVien,
+            MaNhanVien = actor.MaNhanVien,
             HanhDong = "Xuất kho giao khách",
             DuLieuTacDong = $"Đơn: {assignment.MaDonHang}; Kho: {stock.MaKhoHang}; Hành trình: {assignment.MaHanhTrinh}",
             ThoiGian = DateTime.Now
