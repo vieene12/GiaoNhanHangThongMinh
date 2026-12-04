@@ -2,6 +2,17 @@
     bool isStaffOrAdmin = User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("WarehouseShipper") || User.IsInRole("InterWarehouseShipper"));
     string currentController = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
     string currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
+
+    bool inCatalogGroup = currentController == "Admin" && new[] { "Staff", "Customers", "Warehouses", "Categories", "Routes", "Shifts" }.Contains(currentAction);
+    bool inDispatchGroup = currentController == "Admin" && new[] { "WarehouseAssignments", "DeliveryAssignments", "WarehouseTransfers" }.Contains(currentAction);
+    bool inOpsGroup = currentController == "Warehouse" || currentController == "Shipper" || currentController == "InterWarehouse";
+    bool inSystemGroup = (currentController == "Admin" && new[] { "OrderReport", "AuditLogs" }.Contains(currentAction)) || (currentController == "Home" && currentAction == "Profile");
+
+    string currentGroupLabel = inCatalogGroup ? "Quản lý Danh mục"
+        : inDispatchGroup ? "Điều phối & Vận hành"
+        : inOpsGroup ? "Nghiệp vụ Kho & Giao hàng"
+        : inSystemGroup ? "Báo cáo & Hệ thống"
+        : "Tổng quan";
 }
 <!DOCTYPE html>
 <html lang="vi">
@@ -155,87 +166,145 @@
             </a>
 
             <div class="sidebar-nav">
-                <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 0 1.1rem 0.5rem; letter-spacing: 0.05em;">Hệ Thống</div>
-                
-                <a class="sidebar-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index">
-                    <i class="fas fa-home" style="width: 20px; font-size: 0.95rem;"></i> Trang Chủ
-                </a>
-
-                <a class="sidebar-item @(currentController == "Home" && currentAction == "Profile" ? "active" : "")" asp-controller="Home" asp-action="Profile">
-                    <i class="fas fa-user-circle" style="width: 20px; font-size: 0.95rem;"></i> Thông tin cá nhân
-                </a>
-
                 @if (User.IsInRole("Admin"))
                 {
-                    <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Quản trị viên</div>
-                    
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "Staff" ? "active" : "")" asp-controller="Admin" asp-action="Staff">
-                        <i class="fas fa-users" style="width: 20px; font-size: 0.95rem;"></i> Nhân sự
+                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index" title="Tổng quan">
+                        <i class="fas fa-gauge-high"></i> <span class="sd-nav-label">Tổng quan</span>
                     </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "Customers" ? "active" : "")" asp-controller="Admin" asp-action="Customers">
-                        <i class="fas fa-user-friends" style="width: 20px; font-size: 0.95rem;"></i> Khách hàng
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "Warehouses" ? "active" : "")" asp-controller="Admin" asp-action="Warehouses">
-                        <i class="fas fa-warehouse" style="width: 20px; font-size: 0.95rem;"></i> Kho bãi
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseAssignments" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseAssignments">
-                        <i class="fas fa-user-tag" style="width: 20px; font-size: 0.95rem;"></i> Phân công kho
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "DeliveryAssignments" ? "active" : "")" asp-controller="Admin" asp-action="DeliveryAssignments">
-                        <i class="fas fa-truck-loading" style="width: 20px; font-size: 0.95rem;"></i> Phân công giao
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseTransfers" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseTransfers">
-                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Chuyển kho
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs">
-                        <i class="fas fa-history" style="width: 20px; font-size: 0.95rem;"></i> Nhật ký
-                    </a>
-                    <a class="sidebar-item @(currentController == "Admin" && currentAction == "OrderReport" ? "active" : "")" asp-controller="Admin" asp-action="OrderReport">
-                        <i class="fas fa-chart-bar" style="width: 20px; font-size: 0.95rem;"></i> Báo cáo
-                    </a>
-                }
 
-                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
+                    <!-- Nhóm 1: Quản lý Danh mục -->
+                    <div class="sd-nav-group @(inCatalogGroup ? "open" : "")" data-group="catalog">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inCatalogGroup ? "true" : "false")" title="Quản lý Danh mục">
+                            <span class="sd-nav-group-left">
+                                <i class="fas fa-folder-tree"></i>
+                                <span class="sd-nav-label">Quản lý Danh mục</span>
+                            </span>
+                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Staff" ? "active" : "")" asp-controller="Admin" asp-action="Staff" title="Nhân sự">
+                                <i class="fas fa-users-cog"></i> <span class="sd-nav-label">Nhân sự</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Customers" ? "active" : "")" asp-controller="Admin" asp-action="Customers" title="Khách hàng">
+                                <i class="fas fa-user-friends"></i> <span class="sd-nav-label">Khách hàng</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Warehouses" ? "active" : "")" asp-controller="Admin" asp-action="Warehouses" title="Kho bãi">
+                                <i class="fas fa-warehouse"></i> <span class="sd-nav-label">Kho bãi</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Categories" ? "active" : "")" asp-controller="Admin" asp-action="Categories" title="Nhóm hàng">
+                                <i class="fas fa-tags"></i> <span class="sd-nav-label">Nhóm hàng</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Routes" ? "active" : "")" asp-controller="Admin" asp-action="Routes" title="Tuyến đường">
+                                <i class="fas fa-route"></i> <span class="sd-nav-label">Tuyến đường</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "Shifts" ? "active" : "")" asp-controller="Admin" asp-action="Shifts" title="Ca làm việc">
+                                <i class="fas fa-clock"></i> <span class="sd-nav-label">Ca làm việc</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 2: Điều phối & Vận hành -->
+                    <div class="sd-nav-group @(inDispatchGroup ? "open" : "")" data-group="dispatch">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inDispatchGroup ? "true" : "false")" title="Điều phối &amp; Vận hành">
+                            <span class="sd-nav-group-left">
+                                <i class="fas fa-diagram-project"></i>
+                                <span class="sd-nav-label">Điều phối &amp; Vận hành</span>
+                            </span>
+                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseAssignments" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseAssignments" title="Phân công kho">
+                                <i class="fas fa-user-tag"></i> <span class="sd-nav-label">Phân công kho</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "DeliveryAssignments" ? "active" : "")" asp-controller="Admin" asp-action="DeliveryAssignments" title="Phân công giao hàng">
+                                <i class="fas fa-truck-loading"></i> <span class="sd-nav-label">Phân công giao hàng</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseTransfers" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseTransfers" title="Điều chuyển liên kho">
+                                <i class="fas fa-exchange-alt"></i> <span class="sd-nav-label">Điều chuyển liên kho</span>
+                            </a>
+                        </div>
+                    </div>
+                }
+                else
                 {
-                    <a class="sidebar-item" asp-controller="Shipper" asp-action="WorkSchedule"><i class="fas fa-calendar-alt"></i> Ca, đợt giao và COD</a>
-                    <a class="sidebar-item" asp-controller="Warehouse" asp-action="Index"><i class="fas fa-box-open"></i> Nhập hàng / Hoàn kho</a>
-                    <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Thủ kho</div>
-                    
-                    <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory">
-                        <i class="fas fa-boxes" style="width: 20px; font-size: 0.95rem;"></i> Kho hàng
+                    <a class="sidebar-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index" title="Trang chủ">
+                        <i class="fas fa-home"></i> <span class="sd-nav-label">Trang chủ</span>
                     </a>
-                    <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers">
-                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Nhập xuất liên kho
-                    </a>
-
                 }
 
-                @if (User.IsInRole("InterWarehouseShipper"))
+                <!-- Nhóm 3: Nghiệp vụ Kho & Giao hàng -->
+                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("InterWarehouseShipper") || User.IsInRole("Admin"))
                 {
-                    <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Shipper liên kho</div>
-                    <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index">
-                        <i class="fas fa-exchange-alt" style="width: 20px; font-size: 0.95rem;"></i> Lệnh chuyển kho
-                    </a>
+                    <div class="sd-nav-group @(inOpsGroup || !User.IsInRole("Admin") ? "open" : "")" data-group="ops">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inOpsGroup || !User.IsInRole("Admin") ? "true" : "false")" title="Kho &amp; Giao hàng">
+                            <span class="sd-nav-group-left">
+                                <i class="fas fa-boxes-stacked"></i>
+                                <span class="sd-nav-label">Kho &amp; Giao hàng</span>
+                            </span>
+                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
+                            {
+                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Index" ? "active" : "")" asp-controller="Warehouse" asp-action="Index" title="Nhập hàng / Hoàn kho">
+                                    <i class="fas fa-box-open"></i> <span class="sd-nav-label">Nhập hàng / Hoàn kho</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory" title="Tồn kho">
+                                    <i class="fas fa-boxes"></i> <span class="sd-nav-label">Tồn kho</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers" title="Nhập xuất liên kho">
+                                    <i class="fas fa-dolly"></i> <span class="sd-nav-label">Nhập xuất liên kho</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Shipper" asp-action="WorkSchedule" title="Ca, đợt giao &amp; COD">
+                                    <i class="fas fa-calendar-alt"></i> <span class="sd-nav-label">Ca, đợt giao &amp; COD</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries" title="Đơn đang giao">
+                                    <i class="fas fa-shipping-fast"></i> <span class="sd-nav-label">Đơn đang giao</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory" title="Lịch sử giao hàng">
+                                    <i class="fas fa-history"></i> <span class="sd-nav-label">Lịch sử giao hàng</span>
+                                </a>
+                            }
+                            @if (User.IsInRole("InterWarehouseShipper"))
+                            {
+                                <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho">
+                                    <i class="fas fa-exchange-alt"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
+                                </a>
+                            }
+                        </div>
+                    </div>
                 }
 
-                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
-                {
-                    <div style="font-size: 0.725rem; color: var(--text-light); text-transform: uppercase; font-weight: 750; padding: 1.25rem 1.1rem 0.5rem; letter-spacing: 0.05em;">Nhân viên giao hàng</div>
-                    
-                    <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries">
-                        <i class="fas fa-truck-loading" style="width: 20px; font-size: 0.95rem;"></i> Vận chuyển
-                    </a>
-
-                    <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory">
-                        <i class="fas fa-history" style="width: 20px; font-size: 0.95rem;"></i> Lịch sử giao hàng
-                    </a>
-                }
+                <!-- Nhóm 4: Báo cáo & Hệ thống -->
+                <div class="sd-nav-group @(inSystemGroup ? "open" : "")" data-group="system">
+                    <button type="button" class="sd-nav-group-btn" aria-expanded="@(inSystemGroup ? "true" : "false")" title="Báo cáo &amp; Hệ thống">
+                        <span class="sd-nav-group-left">
+                            <i class="fas fa-chart-pie"></i>
+                            <span class="sd-nav-label">Báo cáo &amp; Hệ thống</span>
+                        </span>
+                        <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                    </button>
+                    <div class="sd-nav-group-items">
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "OrderReport" ? "active" : "")" asp-controller="Admin" asp-action="OrderReport" title="Báo cáo &amp; Thống kê">
+                                <i class="fas fa-chart-line"></i> <span class="sd-nav-label">Báo cáo &amp; Thống kê</span>
+                            </a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs" title="Nhật ký hoạt động">
+                                <i class="fas fa-clipboard-list"></i> <span class="sd-nav-label">Nhật ký hoạt động</span>
+                            </a>
+                        }
+                        <a class="sidebar-item @(currentController == "Home" && currentAction == "Profile" ? "active" : "")" asp-controller="Home" asp-action="Profile" title="Thông tin cá nhân">
+                            <i class="fas fa-user-circle"></i> <span class="sd-nav-label">Thông tin cá nhân</span>
+                        </a>
+                    </div>
+                </div>
             </div>
 
             <div class="sidebar-footer">
                 <a asp-controller="Home" asp-action="Profile" style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; background: rgba(37, 99, 235, 0.05); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(37, 99, 235, 0.1); text-decoration: none; width: 100%; transition: background-color 0.2s;" title="Thông tin cá nhân">
                     <i class="fas fa-user-circle" style="font-size: 1.25rem; color: var(--primary);"></i>
-                    <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.825rem; flex: 1;">
+                    <div class="sidebar-footer-text" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.825rem; flex: 1;">
                         @User.Identity?.Name
                     </div>
                     <i class="fas fa-cog" style="font-size: 0.85rem; opacity: 0.6; color: var(--text-light);"></i>
@@ -280,10 +349,18 @@
             }
             else
             {
-                <!-- Clean Page title for Administrative consoles -->
-                <span class="brand-name" style="font-size: 1.25rem; font-weight: 800; color: var(--text-main); letter-spacing: -0.02em;">
-                    Trang Quản Trị Hệ Thống
-                </span>
+                <div class="sd-adm-topbar-title">
+                    <button id="sidebar-collapse-btn" type="button" class="sd-collapse-btn" title="Thu gọn / Mở rộng menu" aria-label="Thu gọn hoặc mở rộng menu">
+                        <i class="fas fa-bars-staggered" aria-hidden="true"></i>
+                    </button>
+                    <nav class="sd-breadcrumb" aria-label="Điều hướng phân cấp">
+                        <a asp-controller="@(User.IsInRole("Admin") ? "Admin" : "Home")" asp-action="Index">Quản trị</a>
+                        <i class="fas fa-chevron-right sd-breadcrumb-sep" aria-hidden="true"></i>
+                        <span>@currentGroupLabel</span>
+                        <i class="fas fa-chevron-right sd-breadcrumb-sep" aria-hidden="true"></i>
+                        <span class="sd-breadcrumb-current">@(ViewData["Title"] ?? "Tổng quan")</span>
+                    </nav>
+                </div>
             }
         </div>
 
@@ -298,20 +375,7 @@
                 {
                     <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")">Trang Chủ</a>
                 }
-                <div class="dropdown">
-                    <a class="nav-item dropdown-toggle @(currentController == "Home" && currentAction == "Pricing" ? "active" : "")" id="pricingDropdown" style="display: inline-flex; align-items: center; gap: 0.25rem; cursor: pointer;">
-                        Bảng giá <i class="fas fa-caret-down" style="font-size: 0.8rem; margin-left: 0.2rem;"></i>
-                    </a>
-                    <div class="dropdown-menu">
-                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban">
-                            📦 Biểu phí cơ bản (Dưới 2kg)
-                        </a>
-                        <div class="dropdown-divider"></div>
-                        <a class="dropdown-item" asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can">
-                            ⚖️ Hàng trên 2kg (Vượt cân)
-                        </a>
-                    </div>
-                </div>
+                <a asp-controller="Home" asp-action="Pricing" class="nav-item @(currentController == "Home" && currentAction == "Pricing" ? "active" : "")">Bảng giá</a>
 
                 @if (User.IsInRole("Customer") || User.IsInRole("Admin"))
                 {
@@ -322,9 +386,12 @@
 
         <div style="display: flex; align-items: center; gap: 1.25rem;">
             <partial name="_LoginPartial" />
-            <a asp-controller="Customer" asp-action="CreateOrder" class="btn-premium">
-                <i class="fas fa-plus"></i> Tạo đơn mới
-            </a>
+            @if (!isStaffOrAdmin)
+            {
+                <a asp-controller="Customer" asp-action="CreateOrder" class="btn-premium">
+                    <i class="fas fa-plus"></i> Tạo đơn mới
+                </a>
+            }
         </div>
     </header>
 
@@ -488,6 +555,76 @@
                 if (dropdownParent && !dropdownParent.contains(e.target)) {
                     dropdownParent.classList.remove('active');
                 }
+            });
+        });
+
+        // Auto-inject Quick Table Search Bar on Admin/Staff tables (client-side only)
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!document.body.classList.contains('staff-layout')) return;
+            document.querySelectorAll('table.premium-table').forEach(function(table, idx) {
+                const tbody = table.querySelector('tbody');
+                if (!tbody) return;
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                if (rows.length < 2) return;
+
+                const toolbar = document.createElement('div');
+                toolbar.className = 'sd-table-toolbar';
+                toolbar.innerHTML = `
+                    <div class="sd-table-search">
+                        <i class="fas fa-search" aria-hidden="true"></i>
+                        <input type="search" placeholder="Tìm kiếm nhanh trong bảng..." aria-label="Tìm kiếm nhanh trong bảng" />
+                    </div>
+                    <span class="sd-table-count">Hiển thị <strong>${rows.length}</strong> / ${rows.length} mục</span>
+                `;
+
+                const parent = table.parentElement;
+                if (parent) {
+                    parent.insertBefore(toolbar, table);
+                }
+
+                const input = toolbar.querySelector('input');
+                const counter = toolbar.querySelector('.sd-table-count');
+                input.addEventListener('input', function() {
+                    const q = this.value.trim().toLowerCase();
+                    let visible = 0;
+                    rows.forEach(function(row) {
+                        const match = !q || row.textContent.toLowerCase().includes(q);
+                        row.style.display = match ? '' : 'none';
+                        if (match) visible++;
+                    });
+                    counter.innerHTML = `Hiển thị <strong>${visible}</strong> / ${rows.length} mục`;
+                });
+            });
+        });
+
+        // Collapsible Sidebar Accordion & Desktop Icon-Rail Collapse
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.sd-nav-group-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    const group = this.closest('.sd-nav-group');
+                    if (!group) return;
+                    if (document.body.classList.contains('sidebar-collapsed')) {
+                        document.body.classList.remove('sidebar-collapsed');
+                        try { localStorage.setItem('sd_sidebar_collapsed', '0'); } catch(e) {}
+                        group.classList.add('open');
+                        this.setAttribute('aria-expanded', 'true');
+                        return;
+                    }
+                    const isOpen = group.classList.toggle('open');
+                    this.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                });
+            });
+
+            const collapseBtn = document.getElementById('sidebar-collapse-btn');
+            try {
+                if (localStorage.getItem('sd_sidebar_collapsed') === '1' && window.innerWidth >= 992) {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+            } catch(e) {}
+
+            collapseBtn?.addEventListener('click', function() {
+                const collapsed = document.body.classList.toggle('sidebar-collapsed');
+                try { localStorage.setItem('sd_sidebar_collapsed', collapsed ? '1' : '0'); } catch(e) {}
             });
         });
     </script>

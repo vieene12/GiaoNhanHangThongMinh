@@ -36,7 +36,7 @@ public class AdminController : Controller
     public async Task<IActionResult> Index()
     {
         // High-level reports
-        var stats = new
+        var stats = new AdminDashboardViewModel
         {
             TotalRevenue = await _context.DonHangs
                 .Where(d => d.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong)
@@ -45,15 +45,13 @@ public class AdminController : Controller
             SuccessRate = await GetDeliverySuccessRate(),
             PendingBacklog = await _context.DonHangs.CountAsync(d => d.TrangThaiDonHang == "Đã nhập kho" || d.TrangThaiDonHang == "Mới tạo")
         };
-        ViewBag.Stats = stats;
-
         var recentLogs = await _context.NhatKyHeThongs
             .Include(l => l.NhanVien)
             .OrderByDescending(l => l.ThoiGian)
             .Take(10)
             .ToListAsync();
 
-        return View(recentLogs);
+        return View(stats with { RecentLogs = recentLogs });
     }
 
     private async Task<double> GetDeliverySuccessRate()
