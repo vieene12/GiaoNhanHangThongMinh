@@ -8,6 +8,7 @@ public static class DeliveryJourneyState
     public const string Delivering = "Đang giao";
     public const string Succeeded = OrderStateMachine.GiaoThanhCong;
     public const string Failed = OrderStateMachine.GiaoThatBai;
+    public const string Withdrawn = "Đã thu hồi phân công";
 
     public static readonly string[] ActiveStates = { WaitingForPickup, LegacyWaitingForPickup, Received, Delivering };
 
@@ -15,5 +16,5 @@ public static class DeliveryJourneyState
         state == WaitingForPickup || state == LegacyWaitingForPickup;
 
     public static bool IsTerminal(string state) =>
-        state == Succeeded || state == Failed;
+        state == Succeeded || state == Failed || state == Withdrawn;
 }

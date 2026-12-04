@@ -688,6 +688,9 @@ namespace SDMS.Data.Migrations
                     b.Property<int?>("SoKienBanGiaoThucTe")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SoKienNhapKhoThucTe")
+                        .HasColumnType("int");
+
                     b.Property<int?>("SoKienShipperNhan")
                         .HasColumnType("int");
 
@@ -743,7 +746,7 @@ namespace SDMS.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_LenhChuyenKho_KhoNguonKhacKhoDich", "[MaKhoNguon] <> [MaKhoDich]");
 
-                            t.HasCheckConstraint("CK_LenhChuyenKho_SoKien", "([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0)");
+                            t.HasCheckConstraint("CK_LenhChuyenKho_SoKien", "([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0) AND ([SoKienNhapKhoThucTe] IS NULL OR [SoKienNhapKhoThucTe] >= 0)");
 
                             t.HasCheckConstraint("CK_LenhChuyenKho_SoThuTuChang", "[SoThuTuChang] > 0");
                         });
@@ -1022,6 +1025,13 @@ namespace SDMS.Data.Migrations
                     b.Property<int>("ChenhLech")
                         .HasColumnType("int");
 
+                    b.Property<string>("GiaiDoan")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Bàn giao");
+
                     b.Property<string>("HuongXuLy")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -1070,13 +1080,19 @@ namespace SDMS.Data.Migrations
                     b.HasKey("MaSaiLech");
 
                     b.HasIndex("MaLenhChuyen")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[TrangThai] = N'Chờ xử lý'");
 
                     b.HasIndex("MaNguoiXuLy");
+
+                    b.HasIndex("MaLenhChuyen", "GiaiDoan")
+                        .IsUnique();
 
                     b.ToTable("SaiLechBanGiao", t =>
                         {
                             t.HasCheckConstraint("CK_SaiLechBanGiao_ChenhLech", "[ChenhLech] = [SoKienThucNhan] - [SoKienDuKien] AND [ChenhLech] <> 0 AND [SoKienDuKien] > 0 AND [SoKienThucNhan] >= 0");
+
+                            t.HasCheckConstraint("CK_SaiLechBanGiao_GiaiDoan", "[GiaiDoan] IN (N'Nhận vận chuyển', N'Bàn giao', N'Nhập kho đích')");
                         });
                 });
 
@@ -1594,8 +1610,8 @@ namespace SDMS.Data.Migrations
             modelBuilder.Entity("SDMS.Models.SaiLechBanGiao", b =>
                 {
                     b.HasOne("SDMS.Models.LenhChuyenKho", "LenhChuyenKho")
-                        .WithOne("SaiLechBanGiao")
-                        .HasForeignKey("SDMS.Models.SaiLechBanGiao", "MaLenhChuyen")
+                        .WithMany("SaiLechBanGiaos")
+                        .HasForeignKey("MaLenhChuyen")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1742,7 +1758,7 @@ namespace SDMS.Data.Migrations
 
             modelBuilder.Entity("SDMS.Models.LenhChuyenKho", b =>
                 {
-                    b.Navigation("SaiLechBanGiao");
+                    b.Navigation("SaiLechBanGiaos");
                 });
 
             modelBuilder.Entity("SDMS.Models.NhanVien", b =>

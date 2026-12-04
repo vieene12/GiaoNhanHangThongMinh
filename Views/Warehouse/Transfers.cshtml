@@ -18,14 +18,18 @@
     <form asp-action="ConfirmTransferReceipt" method="post" class="glass" style="padding:1.5rem;">
         <h3>Nhập kho đích</h3>
         <input name="maDonHang" maxlength="20" required autocomplete="off" placeholder="Quét MaDonHang" style="width:100%;margin:.5rem 0;" />
+        <label for="destination-count">Số kiện kho đích kiểm đếm thực nhận</label>
+        <input id="destination-count" name="soKienThucNhan" type="number" min="0" max="2147483647" required style="width:100%;margin:.5rem 0;" />
+        <input name="moTa" maxlength="255" aria-label="Mô tả sai lệch tại kho đích" placeholder="Mô tả nếu thiếu/thừa" style="width:100%;margin:.5rem 0;" />
         <input name="viTri" maxlength="100" required placeholder="Vị trí lưu kho" style="width:100%;margin:.5rem 0 1rem;" />
+        <p>Nếu có sai lệch: chưa nhập tồn kho; chờ Admin xử lý rồi xác nhận lại đúng số kiện trong biên bản.</p>
         <button type="submit" class="btn-premium">Xác nhận nhập kho đích</button>
     </form>
 </div>
 
 <div class="glass" style="padding:1.5rem;overflow-x:auto;">
     <table class="premium-table">
-        <thead><tr><th>Chặng</th><th>Mã đơn</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Số kiện</th></tr></thead>
+        <thead><tr><th>Chặng</th><th>Mã đơn</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Kiện xuất / Shipper nhận / bàn giao / kho đích đếm</th></tr></thead>
         <tbody>
         @foreach (var item in Model)
         {
@@ -35,8 +39,13 @@
                 <td>@item.KhoNguon?.TenKho</td>
                 <td>@item.KhoDich?.TenKho</td>
                 <td>@item.ShipperLienKho?.HoTen</td>
-                <td><span class="badge">@item.TrangThai</span></td>
-                <td>@(item.SoKienBanGiaoThucTe ?? item.SoKienXuat)</td>
+                <td><span class="badge">@item.TrangThai</span>
+                    @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
+                    {
+                        <p>@discrepancy.GiaiDoan: @discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan kiện · @discrepancy.TrangThai · @discrepancy.HuongXuLy</p>
+                    }
+                </td>
+                <td>@(item.SoKienXuat?.ToString() ?? "—") / @(item.SoKienShipperNhan?.ToString() ?? "—") / @(item.SoKienBanGiaoThucTe?.ToString() ?? "—") / @(item.SoKienNhapKhoThucTe?.ToString() ?? "—")</td>
             </tr>
         }
         </tbody>

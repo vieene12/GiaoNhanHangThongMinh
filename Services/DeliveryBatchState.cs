@@ -12,6 +12,11 @@ public static class DeliveryBatchState
     public const string Completed = "Đã hoàn thành";
     public static readonly string[] ActiveStates = { Open, Delivering };
 
+    public static IQueryable<string> OrdersInUnclosedBatches(IQueryable<HanhTrinhDonHang> journeys) =>
+        journeys.Where(h => h.TrangThai != DeliveryJourneyState.Withdrawn
+                && h.DotGiaoHang != null && h.DotGiaoHang.TrangThai != Completed)
+            .Select(h => h.MaDonHang);
+
     public static bool CanAcceptOrder(int currentOrderCount, string state = Open) =>
         state == Open && currentOrderCount >= 0 && currentOrderCount < MaximumOrders;
 
@@ -22,14 +27,20 @@ public static class DeliveryBatchState
             && h.DonHang?.TrangThaiDonHang == OrderStateMachine.ChoXuatPhat);
 
     public static bool IsJourneyReadyToClose(HanhTrinhDonHang journey) =>
-        journey.DonHang != null
+        journey.TrangThai == DeliveryJourneyState.Withdrawn
+        || (journey.DonHang != null
         && ((journey.TrangThai == DeliveryJourneyState.Succeeded
                 && journey.DonHang.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
                 && !journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho"))
             || (journey.TrangThai == DeliveryJourneyState.Failed
                 && journey.TrangThaiXuLyThatBai == FailedDeliveryResolutionState.Returned
                 && journey.DonHang.TrangThaiDonHang == OrderStateMachine.DaNhapKho
-                && journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho" && t.MaKhoHang == journey.MaKhoHoan)));
+                && journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho" && t.MaKhoHang == journey.MaKhoHoan))));
+
+    public static bool CanWithdrawUnpicked(HanhTrinhDonHang journey, bool hasExport) =>
+        !hasExport && DeliveryJourneyState.IsWaitingForPickup(journey.TrangThai)
+        && journey.DonHang?.TrangThaiDonHang == OrderStateMachine.DaPhanCong
+        && journey.DonHang.TonKhos.Count(t => t.TrangThai == "Trong kho") == 1;
 }
 
 public static class ShiftAssignmentState
@@ -63,8 +74,13 @@ public sealed class DeliveryShiftService
             .FirstOrDefault();
     }
 
-    public async Task<string?> ValidatePickupAsync(HanhTrinhDonHang journey, string employeeId, DateTime now)
+    public async Task<string?> ValidatePickupAsync(HanhTrinhDonHang journey, DateTime now)
     {
+        var employeeId = journey.MaNhanVien;
+        if (!await _context.NhanViens.AnyAsync(n => n.MaNhanVien == employeeId
+            && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc"))
+            return "Shipper được phân công không còn hoạt động hoặc không có vai trò Shipper tại kho.";
+
         if (string.IsNullOrWhiteSpace(journey.MaTuyen)
             || !await _context.PhanCongTuyens.AnyAsync(p => p.MaNhanVien == employeeId
                 && p.MaTuyen == journey.MaTuyen && p.NgayBatDau <= now
@@ -79,12 +95,22 @@ public sealed class DeliveryShiftService
                 .ThenInclude(p => p!.CaLamViec)
             .Include(d => d.HanhTrinhDonHangs)
             .FirstOrDefaultAsync(d => d.MaDotGiaoHang == journey.MaDotGiaoHang);
+        return ValidatePickupBatch(journey, batch, now);
+    }
+
+    public static string? ValidatePickupBatch(HanhTrinhDonHang journey, DotGiaoHang? batch, DateTime now)
+    {
         if (batch?.PhanCongCa == null
+            || batch.MaDotGiaoHang != journey.MaDotGiaoHang
             || batch.TrangThai != DeliveryBatchState.Open
-            || batch.PhanCongCa.MaNhanVien != employeeId
+            || batch.PhanCongCa.MaNhanVien != journey.MaNhanVien
             || batch.PhanCongCa.TrangThai != ShiftAssignmentState.Scheduled
             || !IsActive(batch.PhanCongCa, now))
-            return "Chỉ được quét nhận đơn trong đợt đang mở và ca làm việc còn hiệu lực.";
+            return "Chỉ được quét nhận đơn trong đợt đang nhận đơn và ca còn hiệu lực của Shipper được phân công.";
+
+        if (!batch.HanhTrinhDonHangs.Any(h => h.MaHanhTrinh == journey.MaHanhTrinh
+            && h.MaDonHang == journey.MaDonHang && h.MaNhanVien == journey.MaNhanVien))
+            return "Hành trình không thuộc đợt giao của Shipper được phân công.";
 
         return batch.HanhTrinhDonHangs.Count <= DeliveryBatchState.MaximumOrders
             ? null
@@ -97,6 +123,9 @@ public sealed class DeliveryShiftService
         var (start, end) = GetWindow(assignment.CaLamViec, assignment.NgayLam);
         return now >= start && now <= end;
     }
+
+    public static bool HasEnded(PhanCongCa assignment, DateTime now) =>
+        assignment.CaLamViec != null && now > GetWindow(assignment.CaLamViec, assignment.NgayLam).End;
 
     public static bool Overlaps(CaLamViec firstShift, DateTime firstDate, CaLamViec secondShift, DateTime secondDate)
     {

@@ -44,7 +44,13 @@
         <tbody>
         @foreach (var payment in Model)
         {
-            <tr><td>@payment.MaDonHang</td><td>@payment.SoTienThanhToan.ToString("N0") đ</td><td>@payment.TrangThaiThanhToan</td><td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td><td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td></tr>
+            <tr><td>@payment.MaDonHang</td><td>@payment.SoTienThanhToan.ToString("N0") đ</td><td>
+                @(payment.TrangThaiThanhToan ?? "Chưa rõ trạng thái")
+                @if (!CodPaymentState.HasConfirmedCollection(payment.TrangThaiThanhToan))
+                {
+                    <small> — Cần xác minh với Admin, chưa tính tiền đang giữ</small>
+                }
+            </td><td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td><td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td></tr>
         }
         @if (!Model.Any()) { <tr><td colspan="5">Chưa có COD đã thu.</td></tr> }
         </tbody>

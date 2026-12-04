@@ -22,7 +22,7 @@
         }
     </div>
 }
-<p>Chỉ các đơn đã nhập kho và còn tồn kho mới được phân công.</p>
+<p>Chỉ các đơn đã nhập kho, còn tồn kho và không thuộc đợt giao chưa đóng mới được phân công. Đơn hoàn kho cần đóng đợt cũ trước khi giao lại.</p>
 @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
 @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
 <div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;">
@@ -46,11 +46,21 @@
                 <td>@batch.HanhTrinhDonHangs.Count / @SDMS.Services.DeliveryBatchState.MaximumOrders</td>
                 <td>
                     <strong>@batch.TrangThai</strong><br />
+                    Đã thu hồi: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Withdrawn),
                     Thành công: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded),
                     chờ hoàn: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Failed && h.TrangThaiXuLyThatBai != SDMS.Services.FailedDeliveryResolutionState.Returned)
                 </td>
                 <td>@batch.ThoiGianMo.ToString("dd/MM/yyyy HH:mm")</td>
                 <td>
+                    @if (batch.TrangThai == SDMS.Services.DeliveryBatchState.Open && batch.PhanCongCa != null
+                        && SDMS.Services.DeliveryShiftService.HasEnded(batch.PhanCongCa, DateTime.Now))
+                    {
+                        <form asp-action="WithdrawExpiredBatchAssignments" method="post">
+                            <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
+                            <button type="submit" class="btn-premium">Thu hồi đơn chưa nhận (hết ca)</button>
+                        </form>
+                        <small>Chỉ thu hồi đơn chưa xuất kho. Hàng đã nhận vẫn giữ nguyên.</small>
+                    }
                     <form asp-action="CloseDeliveryBatch" method="post">
                         <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
                         <button type="submit" class="btn-premium">Đóng đợt</button>

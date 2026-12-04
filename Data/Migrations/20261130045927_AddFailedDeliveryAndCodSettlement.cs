@@ -70,13 +70,9 @@ namespace SDMS.Data.Migrations
                 SET TrangThaiXuLyThatBai = N'Chờ hoàn kho'
                 WHERE TrangThai = N'Giao hàng thất bại'
                   AND TrangThaiXuLyThatBai IS NULL;
-
-                UPDATE ThanhToan
-                SET TrangThaiThanhToan = N'Đã thu hộ'
-                WHERE PhuongThucThanhToan IN (N'COD', N'Tiền mặt (COD)')
-                  AND (TrangThaiThanhToan IS NULL
-                       OR TrangThaiThanhToan NOT IN (N'Đã thu hộ', N'Đã nộp', N'Đã đối soát'));
                 """);
+
+            // Legacy COD states require verification; the payment method does not prove collection.
 
             migrationBuilder.CreateIndex(
                 name: "IX_ThanhToan_MaNguoiDoiSoat",

@@ -35,7 +35,7 @@ public class InterWarehouseController : Controller
             .Include(l => l.DonHang)
             .Include(l => l.KhoNguon)
             .Include(l => l.KhoDich)
-            .Include(l => l.SaiLechBanGiao)
+            .Include(l => l.SaiLechBanGiaos)
             .Where(l => l.MaShipperLienKho == employeeId
                 && (history ? !WarehouseTransferState.ActiveStates.Contains(l.TrangThai)
                     : WarehouseTransferState.ActiveStates.Contains(l.TrangThai)))
@@ -45,11 +45,12 @@ public class InterWarehouseController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> AcceptTransfer(string maDonHang)
+    public async Task<IActionResult> AcceptTransfer(string maDonHang, int? soKienThucNhan, string? moTa)
     {
-        if (string.IsNullOrWhiteSpace(maDonHang) || maDonHang.Trim().Length > 20)
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(maDonHang) || maDonHang.Trim().Length > 20
+            || soKienThucNhan is null or < 0 || moTa?.Length > 255)
         {
-            TempData["Error"] = "Mã đơn hàng không hợp lệ.";
+            TempData["Error"] = "Mã đơn hàng, số kiện thực nhận hoặc mô tả không hợp lệ.";
             return RedirectToAction(nameof(Index));
         }
         maDonHang = maDonHang.Trim();
@@ -58,7 +59,7 @@ public class InterWarehouseController : Controller
         if (employee == null) return Forbid();
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
-        var transfer = await _context.LenhChuyenKhos.Include(l => l.DonHang).FirstOrDefaultAsync(l =>
+        var transfer = await _context.LenhChuyenKhos.Include(l => l.DonHang).Include(l => l.SaiLechBanGiaos).FirstOrDefaultAsync(l =>
             l.MaDonHang == maDonHang
             && l.MaShipperLienKho == employee.MaNhanVien
             && l.TrangThai == WarehouseTransferState.WaitingForCarrierPickup);
@@ -70,15 +71,20 @@ public class InterWarehouseController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        transfer.SoKienShipperNhan = transfer.SoKienXuat;
-        transfer.ThoiGianNhanVanChuyen = DateTime.Now;
-        transfer.TrangThai = WarehouseTransferState.InTransit;
-        AddAudit(employee.MaNhanVien, "Nhận vận chuyển liên kho", $"Lệnh: {transfer.MaLenhChuyen}; Đơn: {maDonHang}");
+        var error = WarehouseTransferWorkflow.ConfirmCount(transfer, TransferDiscrepancyStage.Pickup, soKienThucNhan.Value, moTa);
+        if (error != null)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(nameof(Index));
+        }
+        AddAudit(employee.MaNhanVien, "Nhận vận chuyển liên kho", $"Lệnh: {transfer.MaLenhChuyen}; Nhận: {soKienThucNhan}; Xuất: {transfer.SoKienXuat}");
         try
         {
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
-            TempData["Success"] = "Đã xác nhận nhận hàng để vận chuyển.";
+            TempData["Success"] = transfer.TrangThai == WarehouseTransferState.InTransit
+                ? "Đã xác nhận số kiện thực nhận để vận chuyển."
+                : "Đã ghi nhận sai lệch lúc nhận hàng; chờ Admin xử lý trước khi vận chuyển.";
         }
         catch (DbUpdateException)
         {
@@ -89,11 +95,11 @@ public class InterWarehouseController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> ConfirmHandover(string maDonHang, int soKienThucNhan, string? moTa)
+    public async Task<IActionResult> ConfirmHandover(string maDonHang, int? soKienThucNhan, string? moTa)
     {
-        if (string.IsNullOrWhiteSpace(maDonHang)
+        if (!ModelState.IsValid || string.IsNullOrWhiteSpace(maDonHang)
             || maDonHang.Trim().Length > 20
-            || soKienThucNhan < 0
+            || soKienThucNhan is null or < 0
             || moTa?.Length > 255)
         {
             TempData["Error"] = "Số kiện thực nhận hoặc mô tả không hợp lệ.";
@@ -105,7 +111,7 @@ public class InterWarehouseController : Controller
         if (employee == null) return Forbid();
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
-        var transfer = await _context.LenhChuyenKhos.Include(l => l.DonHang).FirstOrDefaultAsync(l =>
+        var transfer = await _context.LenhChuyenKhos.Include(l => l.DonHang).Include(l => l.SaiLechBanGiaos).FirstOrDefaultAsync(l =>
             l.MaDonHang == maDonHang
             && l.MaShipperLienKho == employee.MaNhanVien
             && l.TrangThai == WarehouseTransferState.InTransit);
@@ -117,41 +123,19 @@ public class InterWarehouseController : Controller
             return RedirectToAction(nameof(Index));
         }
 
-        var difference = soKienThucNhan - transfer.SoKienXuat.Value;
-        if (difference != 0 && string.IsNullOrWhiteSpace(moTa))
+        var error = WarehouseTransferWorkflow.ConfirmCount(transfer, TransferDiscrepancyStage.Handover, soKienThucNhan.Value, moTa);
+        if (error != null)
         {
-            TempData["Error"] = "Phải ghi rõ mô tả khi số kiện bàn giao thiếu hoặc thừa.";
+            TempData["Error"] = error;
             return RedirectToAction(nameof(Index));
         }
-        transfer.SoKienBanGiaoThucTe = soKienThucNhan;
-        transfer.ThoiGianBanGiao = DateTime.Now;
-        if (difference == 0)
-        {
-            transfer.TrangThai = WarehouseTransferState.WaitingForDestinationReceipt;
-        }
-        else
-        {
-            transfer.TrangThai = WarehouseTransferState.AwaitingDiscrepancyResolution;
-            _context.SaiLechBanGiaos.Add(new SaiLechBanGiao
-            {
-                MaSaiLech = "SL" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
-                MaLenhChuyen = transfer.MaLenhChuyen,
-                SoKienDuKien = transfer.SoKienXuat.Value,
-                SoKienThucNhan = soKienThucNhan,
-                ChenhLech = difference,
-                LoaiSaiLech = difference < 0 ? "Thiếu" : "Thừa",
-                MoTa = moTa?.Trim(),
-                TrangThai = "Chờ xử lý",
-                ThoiGianGhiNhan = DateTime.Now
-            });
-        }
-        AddAudit(employee.MaNhanVien, "Bàn giao liên kho", $"Lệnh: {transfer.MaLenhChuyen}; Chênh lệch: {difference}");
+        AddAudit(employee.MaNhanVien, "Bàn giao liên kho", $"Lệnh: {transfer.MaLenhChuyen}; Bàn giao: {soKienThucNhan}; Đã nhận: {transfer.SoKienShipperNhan}");
 
         try
         {
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
-            TempData["Success"] = difference == 0
+            TempData["Success"] = transfer.TrangThai == WarehouseTransferState.WaitingForDestinationReceipt
                 ? "Bàn giao đủ kiện; chờ kho đích nhập hàng."
                 : "Đã ghi nhận sai lệch; chờ Admin xử lý.";
         }

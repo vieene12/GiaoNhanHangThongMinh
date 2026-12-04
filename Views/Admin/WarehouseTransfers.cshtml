@@ -8,6 +8,7 @@
 
 <h2>Quản lý lệnh chuyển kho</h2>
 <p>Tạo, phân công và giám sát lệnh chuyển một chặng giữa hai kho.</p>
+<p>Đơn hoàn kho còn thuộc đợt giao chưa đóng sẽ chưa xuất hiện trong danh sách tạo lệnh. Hãy đóng đợt cũ trước khi chuyển kho.</p>
 
 @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
 @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
@@ -53,23 +54,25 @@
                 <td>@item.ShipperLienKho?.HoTen</td>
                 <td><span class="badge">@item.TrangThai</span></td>
                 <td>
-                    @if (item.SaiLechBanGiao != null)
+                    @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
                     {
-                        <div>@item.SaiLechBanGiao.LoaiSaiLech @Math.Abs(item.SaiLechBanGiao.ChenhLech) kiện</div>
-                        @if (item.SaiLechBanGiao.TrangThai == "Chờ xử lý")
+                        <div><strong>@discrepancy.GiaiDoan:</strong> @discrepancy.LoaiSaiLech @Math.Abs(discrepancy.ChenhLech) kiện (@discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan)</div>
+                        <div>@discrepancy.MoTa · @discrepancy.ThoiGianGhiNhan.ToString("dd/MM/yyyy HH:mm") · @discrepancy.TrangThai</div>
+                        @if (discrepancy.TrangThai == SDMS.Services.WarehouseTransferWorkflow.Pending)
                         {
                             <form asp-action="ResolveTransferDiscrepancy" method="post" style="display:flex;gap:.5rem;margin-top:.5rem;">
                                 <input type="hidden" name="maLenhChuyen" value="@item.MaLenhChuyen" />
+                                <input type="hidden" name="maSaiLech" value="@discrepancy.MaSaiLech" />
                                 <input name="huongXuLy" maxlength="255" required placeholder="Hướng xử lý" />
                                 <button type="submit" class="btn-premium">Xử lý</button>
                             </form>
                         }
                         else
                         {
-                            <small>@item.SaiLechBanGiao.HuongXuLy</small>
+                            <small>@discrepancy.HuongXuLy · @discrepancy.MaNguoiXuLy · @discrepancy.ThoiGianXuLy?.ToString("dd/MM/yyyy HH:mm")</small>
                         }
                     }
-                    else
+                    @if (!item.SaiLechBanGiaos.Any())
                     {
                         <span>—</span>
                     }
