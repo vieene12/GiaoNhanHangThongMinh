@@ -8,10 +8,9 @@ using SDMS.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-var connectionString = builder.Configuration
-    .GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' not found.");
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Configure ConnectionStrings__DefaultConnection outside the repository.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
@@ -36,6 +35,9 @@ builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 .AddDefaultUI()
 .AddDefaultTokenProviders();
 
+builder.Services.ConfigureApplicationCookie(options =>
+    options.Events.OnValidatePrincipal = AccountSessionValidation.ValidateAsync);
+
 // Register MVC and Razor Pages
 builder.Services.AddControllersWithViews()
     .AddRazorRuntimeCompilation();
@@ -45,6 +47,12 @@ builder.Services.AddRazorPages();
 // Register application services
 builder.Services.AddScoped<AdminBootstrapper>();
 builder.Services.AddScoped<DeliveryShiftService>();
+builder.Services.AddScoped<DeliveryHandoverService>();
+builder.Services.AddScoped<WarehouseInspectionService>();
+builder.Services.AddOptions<DeliveryOperationsOptions>().Bind(builder.Configuration.GetSection("DeliveryOperations"))
+    .ValidateDataAnnotations().ValidateOnStart();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<DeliveryOperationsService>();
 
 var app = builder.Build();
 
@@ -71,40 +79,6 @@ app.MapControllerRoute(
 app.MapRazorPages();
 
 // =====================================================
-// TEMPORARILY DISABLE DATABASE SEEDING
-// Purpose: Diagnose HTTP 500.30 on SmarterASP.NET
-// =====================================================
-
-/*
-using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-
-    var context = services
-        .GetRequiredService<ApplicationDbContext>();
-
-    var userManager = services
-        .GetRequiredService<UserManager<ApplicationUser>>();
-
-    var roleManager = services
-        .GetRequiredService<RoleManager<IdentityRole>>();
-
-    var seedDemoData = builder.Configuration
-        .GetValue<bool>("SeedDemoData");
-
-    var seedDemoPassword =
-        builder.Configuration["SeedDemoPassword"];
-
-    await DbInitializer.SeedAsync(
-        context,
-        userManager,
-        roleManager,
-        seedDemoData,
-        seedDemoPassword);
-}
-*/
-
-// =====================================================
 // ADMIN BOOTSTRAPPER
 // =====================================================
 
@@ -129,6 +103,15 @@ if (args.Contains(
         await bootstrapper.RunInteractiveAsync();
 
     return;
+}
+
+// Only required roles are created during normal startup.
+using (var scope = app.Services.CreateScope())
+{
+    await DbInitializer.SeedAsync(
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+        scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),
+        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>());
 }
 
 // Start application

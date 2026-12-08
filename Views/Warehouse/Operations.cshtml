@@ -1,0 +1,37 @@
+@model IEnumerable<SDMS.Models.DonHang>
+@using SDMS.Models
+@using SDMS.Services
+@{ ViewData["Title"] = "Quản lý nghiệp vụ kho"; var transfers = ViewBag.Transfers as IEnumerable<LenhChuyenKho> ?? Array.Empty<LenhChuyenKho>(); }
+<h1>Quản lý nghiệp vụ kho</h1>
+<p>Kiểm định, đối chiếu phí và bàn giao hàng theo trách nhiệm giữ hàng thực tế.</p>
+@if (TempData["ErrorMessage"] is string error) { <p role="alert" class="warehouse-alert">@error</p> }
+@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+<nav class="warehouse-actions" aria-label="Danh sách nghiệp vụ kho">
+    <a asp-action="Operations">Tất cả</a><a asp-action="Operations" asp-route-filter="pending">Chờ tiếp nhận</a>
+    <a asp-action="Operations" asp-route-filter="held">Tạm giữ / chờ trả</a><a asp-action="Operations" asp-route-filter="fees">Chờ xác nhận phí</a>
+    <a asp-action="Operations" asp-route-filter="stock">Tồn kho</a><a asp-action="Operations" asp-route-filter="handover">Chờ bàn giao</a>
+    <a asp-action="DeliveryHandover">Xuất và thu hồi bàn giao</a><a asp-action="History">Lịch sử chứng từ</a>
+</nav>
+<form method="get" class="warehouse-actions"><label for="warehouse-code">Quét hoặc nhập mã vận đơn</label><input id="warehouse-code" name="code" maxlength="20" autofocus /><button type="submit" class="btn-premium">Tra cứu</button></form>
+<p>Hiển thị tối đa 200 đơn gần nhất; nhập mã để tìm đơn cũ.</p>
+<div class="warehouse-table-wrap"><table class="premium-table">
+<thead><tr><th>Đơn / trạng thái</th><th>Phân loại và phí</th><th>Trách nhiệm giữ hàng</th><th>Thao tác</th></tr></thead><tbody>
+@foreach (var order in Model)
+{
+    <tr><td>@order.MaDonHang<br />@order.TrangThaiDonHang</td>
+    <td><partial name="_WarehouseOrderInfo" model="order" /></td><td>@OrderCustody.Describe(order, transfers)</td><td>
+    @if (order.TrangThaiDonHang == OrderStateMachine.MoiTao || order.TrangThaiDonHang == WarehouseRules.Held || order.TrangThaiDonHang == OrderStateMachine.DaNhapKho)
+    { <a asp-action="ReceiveOrder" asp-route-id="@order.MaDonHang">Kiểm định / kiểm tra lại</a> }
+    <a asp-action="History" asp-route-id="@order.MaDonHang">Xem chứng từ</a>
+    @if (order.TrangThaiDonHang == WarehouseRules.Held || order.TrangThaiDonHang == WarehouseRules.AwaitingSender)
+    {
+        <form asp-action="ReturnAtCounter" method="post" class="warehouse-form">
+            <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
+            <label>Số kiện thực trả<input name="soKien" type="number" min="1" max="100000" required /></label>
+            <label>Người nhận lại / biên nhận<textarea name="ghiChu" maxlength="255" required></textarea></label>
+            <button type="submit" class="btn-premium">Xác nhận người gửi nhận tại kho</button>
+        </form>
+    }</td></tr>
+}
+@if (!Model.Any()) { <tr><td colspan="4">Không có đơn phù hợp. Thử mã khác hoặc chọn danh sách khác.</td></tr> }
+</tbody></table></div>

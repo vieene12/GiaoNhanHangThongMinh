@@ -31,15 +31,19 @@ public static class DbInitializer
         string[] roles =
         {
             RoleNames.Admin,
-            RoleNames.WarehouseShipper,
-            RoleNames.InterWarehouseShipper,
+            RoleNames.Shipper,
             RoleNames.Customer
         };
         foreach (var role in roles)
         {
             if (!await roleManager.RoleExistsAsync(role))
             {
-                await roleManager.CreateAsync(new IdentityRole(role));
+                var result = await roleManager.CreateAsync(new IdentityRole(role));
+                if (!result.Succeeded && !await roleManager.RoleExistsAsync(role))
+                {
+                    throw new InvalidOperationException($"Không thể tạo vai trò '{role}': "
+                        + string.Join("; ", result.Errors.Select(e => e.Description)));
+                }
             }
         }
 
@@ -60,9 +64,9 @@ public static class DbInitializer
         DemoUser[] defaultUsers =
         {
             new("admin@sdms.com", RoleNames.Admin, "System Administrator", "admin-test-id", "NV001", RoleNames.Admin),
-            new("warehouse@sdms.com", RoleNames.WarehouseShipper, "Phạm Thị Thủ Kho", "warehouse-staff-id-01", "NV002", RoleNames.WarehouseShipper),
-            new("shipper@sdms.com", RoleNames.WarehouseShipper, "Nguyễn Văn Shipper", "shipper-test-id", "NV_SHIPPER_TEST", RoleNames.WarehouseShipper),
-            new("shipper2@sdms.com", RoleNames.WarehouseShipper, "Trần Văn Bưu Tá", "shipper-staff-id-02", "NV004", RoleNames.WarehouseShipper),
+            new("warehouse@sdms.com", RoleNames.Shipper, "Phạm Thị Thủ Kho", "warehouse-staff-id-01", "NV002", RoleNames.Shipper),
+            new("shipper@sdms.com", RoleNames.Shipper, "Nguyễn Văn Shipper", "shipper-test-id", "NV_SHIPPER_TEST", RoleNames.Shipper),
+            new("shipper2@sdms.com", RoleNames.Shipper, "Trần Văn Bưu Tá", "shipper-staff-id-02", "NV004", RoleNames.Shipper),
             new("customer@sdms.com", RoleNames.Customer, "Lê Thị Khách Hàng", "customer-test-id", null, null),
             new("longnv@gmail.com", RoleNames.Customer, "Nguyễn Văn Long", "customer-long-id", null, null),
             new("hoangpm@gmail.com", RoleNames.Customer, "Phạm Minh Hoàng", "customer-hoang-id", null, null),

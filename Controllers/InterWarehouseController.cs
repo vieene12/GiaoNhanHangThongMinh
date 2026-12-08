@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace SDMS.Controllers;
 
-[Authorize(Roles = RoleNames.InterWarehouseShipper)]
+[Authorize(Roles = RoleNames.Shipper)]
 [ActiveOperationalEmployee]
 [AutoValidateAntiforgeryToken]
 public class InterWarehouseController : Controller
@@ -24,7 +24,7 @@ public class InterWarehouseController : Controller
     {
         var employeeId = await _context.NhanViens
             .Where(n => n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
-                && n.ChucVu == RoleNames.InterWarehouseShipper
+                && n.ChucVu == RoleNames.Shipper
                 && n.TrangThaiLamViec == "Đang làm việc")
             .Select(n => n.MaNhanVien)
             .FirstOrDefaultAsync();
@@ -59,6 +59,13 @@ public class InterWarehouseController : Controller
         if (employee == null) return Forbid();
 
         await using var transaction = await _context.Database.BeginTransactionAsync();
+        await ShipperTaskAccess.LockAsync(_context, employee.MaNhanVien);
+        if (await ShipperTaskAccess.HasDeliveryCustodyAsync(_context, employee.MaNhanVien)
+            || await _context.TaskHandovers.AnyAsync(b => b.MaShipperNhan == employee.MaNhanVien && TaskHandoverState.Active.Contains(b.TrangThai)))
+        {
+            TempData["Error"] = "Bạn còn giữ hàng giao khách; hoàn tất bàn giao trước khi nhận liên kho.";
+            return RedirectToAction(nameof(Index));
+        }
         var transfer = await _context.LenhChuyenKhos.Include(l => l.DonHang).Include(l => l.SaiLechBanGiaos).FirstOrDefaultAsync(l =>
             l.MaDonHang == maDonHang
             && l.MaShipperLienKho == employee.MaNhanVien
@@ -70,6 +77,26 @@ public class InterWarehouseController : Controller
             TempData["Error"] = "Không tìm thấy lệnh đã xuất kho đang chờ bạn nhận.";
             return RedirectToAction(nameof(Index));
         }
+
+        var shifts = new DeliveryShiftService(_context);
+        var shift = transfer.MaPhanCongCa == null
+            ? await shifts.FindActiveAssignmentAsync(employee.MaNhanVien, DateTime.Now)
+            : await _context.PhanCongCas.Include(p => p.CaLamViec)
+                .SingleOrDefaultAsync(p => p.MaPhanCongCa == transfer.MaPhanCongCa);
+        if (shift == null || shift.MaNhanVien != employee.MaNhanVien
+            || !DeliveryShiftService.CanReceiveNewTask(shift, DateTime.Now))
+        {
+            TempData["Error"] = "Cần ca được Admin phân công đang hiệu lực để nhận nhiệm vụ liên kho.";
+            return RedirectToAction(nameof(Index));
+        }
+        if (await _context.LenhChuyenKhos.AnyAsync(l => l.MaShipperLienKho == employee.MaNhanVien
+            && l.ThoiGianNhanVanChuyen != null && WarehouseTransferState.ActiveStates.Contains(l.TrangThai)
+            && (l.MaKhoNguon != transfer.MaKhoNguon || l.MaKhoDich != transfer.MaKhoDich)))
+        {
+            TempData["Error"] = "Bạn đang giữ hàng trên chặng liên kho khác.";
+            return RedirectToAction(nameof(Index));
+        }
+        transfer.MaPhanCongCa = shift.MaPhanCongCa;
 
         var error = WarehouseTransferWorkflow.ConfirmCount(transfer, TransferDiscrepancyStage.Pickup, soKienThucNhan.Value, moTa);
         if (error != null)
@@ -152,7 +179,7 @@ public class InterWarehouseController : Controller
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         return await _context.NhanViens.FirstOrDefaultAsync(n =>
             n.UserId == userId
-            && n.ChucVu == RoleNames.InterWarehouseShipper
+            && n.ChucVu == RoleNames.Shipper
             && n.TrangThaiLamViec == "Đang làm việc");
     }
 

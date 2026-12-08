@@ -3,6 +3,17 @@
     ViewData["Title"] = "Tra cứu hành trình #" + Model.MaDonHang;
 }
 
+<partial name="_WarehouseOrderInfo" model="Model" />
+<details class="warehouse-section"><summary>Lịch sử giao, giao lại, bàn giao và hoàn người gửi</summary>
+    <div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Nhiệm vụ / lần</th><th>Trạng thái / người thực hiện</th><th>Mốc thời gian</th><th>Bàn giao và kết quả</th></tr></thead><tbody>
+    @foreach (var task in Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan))
+    {
+        <tr><td>@SDMS.Services.DeliveryTaskKind.Label(task) / @task.LanGiao<br />@task.MaHanhTrinh</td><td>@task.TrangThai<br />@task.NhanVien?.HoTen</td>
+        <td>Nhận: @task.ThoiGianNhanHang<br />Kết quả: @task.ThoiGianHoanThanh</td><td>Người thực nhận: @task.NguoiNhanThucTe<br />@task.LyDoThatBai<br />Hoàn kho: @task.MaKhoHoan / @task.ThoiGianXuLyThatBai
+        @if (task.HinhAnhThucTe != null) { <a href="@task.HinhAnhThucTe" target="_blank" rel="noopener">Xem minh chứng</a> }</td></tr>
+    }</tbody></table></div>
+</details>
+
 <div class="glass" style="max-width: 800px; margin: 0 auto; padding: 3rem; margin-bottom: 2rem;">
     <div id="normal-track-content">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
@@ -55,7 +66,8 @@
         
         <!-- Bước 4: Kết quả giao nhận -->
         @{
-            var currentDelivery = Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan).FirstOrDefault();
+            var currentDelivery = Model.HanhTrinhDonHangs.Where(h => h.TrangThai != SDMS.Services.DeliveryJourneyState.Withdrawn)
+                .OrderByDescending(h => h.ThoiGianTiepNhan).FirstOrDefault();
             if (currentDelivery != null && (currentDelivery.TrangThai == "Giao hàng thành công" || currentDelivery.TrangThai == "Giao hàng thất bại"))
             {
                 var isSuccess = currentDelivery.TrangThai == "Giao hàng thành công";
@@ -91,14 +103,17 @@
         }
 
         <!-- Bước 3: Đang giao hàng / Bàn giao Shipper -->
-        @if (currentDelivery != null)
+        @if (currentDelivery != null && (currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Received
+            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Delivering
+            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded
+            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Failed))
         {
             <div style="position: relative; margin-bottom: 2.5rem;">
                 <div style="position: absolute; left: -3.5rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: white; border: 2px solid var(--accent-primary); display: flex; align-items: center; justify-content: center; z-index: 2;">
                     <i class="fas fa-shipping-fast" style="color: var(--accent-primary); font-size: 0.875rem;"></i>
                 </div>
                 <div class="glass" style="padding: 1.25rem; border-left: 4px solid var(--accent-primary);">
-                    <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@currentDelivery.ThoiGianTiepNhan.ToString("dd/MM/yyyy HH:mm")</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@((currentDelivery.ThoiGianNhanHang ?? currentDelivery.ThoiGianTiepNhan).ToString("dd/MM/yyyy HH:mm"))</span>
                     <h4 style="font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0; color: var(--text-main);">Tiếp nhận vận chuyển (Shipper)</h4>
                     <p style="margin: 0; font-size: 0.875rem; color: var(--text-muted);">
                         Nhân viên giao hàng <strong>@currentDelivery.NhanVien?.HoTen</strong> (@currentDelivery.NhanVien?.SoDienThoai) đã nhận bàn giao kiện hàng và đang tiến hành vận chuyển.

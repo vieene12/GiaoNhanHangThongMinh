@@ -1,5 +1,5 @@
 @{
-    bool isStaffOrAdmin = User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("WarehouseShipper") || User.IsInRole("InterWarehouseShipper"));
+    bool isStaffOrAdmin = User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Shipper"));
     string currentController = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
     string currentAction = ViewContext.RouteData.Values["Action"]?.ToString() ?? "";
 
@@ -132,7 +132,7 @@
                 padding-left: 0;
             }
             .sidebar {
-                transform: translateX(-260px);
+                transform: translateX(-100%);
             }
             .sidebar.open {
                 transform: translateX(0);
@@ -233,7 +233,7 @@
                 }
 
                 <!-- Nhóm 3: Nghiệp vụ Kho & Giao hàng -->
-                @if (User.IsInRole("WarehouseShipper") || User.IsInRole("InterWarehouseShipper") || User.IsInRole("Admin"))
+                @if (User.IsInRole("Shipper") || User.IsInRole("Admin"))
                 {
                     <div class="sd-nav-group @(inOpsGroup || !User.IsInRole("Admin") ? "open" : "")" data-group="ops">
                         <button type="button" class="sd-nav-group-btn" aria-expanded="@(inOpsGroup || !User.IsInRole("Admin") ? "true" : "false")" title="Kho &amp; Giao hàng">
@@ -244,8 +244,11 @@
                             <i class="fas fa-chevron-down sd-nav-chevron"></i>
                         </button>
                         <div class="sd-nav-group-items">
-                            @if (User.IsInRole("WarehouseShipper") || User.IsInRole("Admin"))
+                            @if (User.IsInRole("Admin"))
                             {
+                                <a class="sidebar-item" asp-controller="Admin" asp-action="ShiftOperations"><i class="fas fa-calendar-check"></i><span class="sd-nav-label">Bàn giao &amp; chốt ca</span></a>
+                                <a class="sidebar-item" asp-controller="Warehouse" asp-action="TaskReturns"><i class="fas fa-undo"></i><span class="sd-nav-label">Kiểm đếm hoàn nhập ca</span></a>
+                                <a class="sidebar-item" asp-controller="Warehouse" asp-action="Operations" title="Kiểm định, phí và tạm giữ"><i class="fas fa-clipboard-list"></i> <span class="sd-nav-label">Kiểm định, phí &amp; tạm giữ</span></a>
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Index" ? "active" : "")" asp-controller="Warehouse" asp-action="Index" title="Nhập hàng / Hoàn kho">
                                     <i class="fas fa-box-open"></i> <span class="sd-nav-label">Nhập hàng / Hoàn kho</span>
                                 </a>
@@ -255,6 +258,13 @@
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers" title="Nhập xuất liên kho">
                                     <i class="fas fa-dolly"></i> <span class="sd-nav-label">Nhập xuất liên kho</span>
                                 </a>
+                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "DeliveryHandover" ? "active" : "")" asp-controller="Warehouse" asp-action="DeliveryHandover" title="Xuất và bàn giao giao khách">
+                                    <i class="fas fa-clipboard-check"></i> <span class="sd-nav-label">Xuất &amp; bàn giao giao khách</span>
+                                </a>
+                            }
+                            @if (User.IsInRole("Shipper"))
+                            {
+                                <a class="sidebar-item" asp-controller="Shipper" asp-action="Operations"><i class="fas fa-calendar-check"></i><span class="sd-nav-label">Điểm danh &amp; bàn giao</span></a>
                                 <a class="sidebar-item @(currentController == "Shipper" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Shipper" asp-action="WorkSchedule" title="Ca, đợt giao &amp; COD">
                                     <i class="fas fa-calendar-alt"></i> <span class="sd-nav-label">Ca, đợt giao &amp; COD</span>
                                 </a>
@@ -265,7 +275,7 @@
                                     <i class="fas fa-history"></i> <span class="sd-nav-label">Lịch sử giao hàng</span>
                                 </a>
                             }
-                            @if (User.IsInRole("InterWarehouseShipper"))
+                            @if (User.IsInRole("Shipper"))
                             {
                                 <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho">
                                     <i class="fas fa-exchange-alt"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
@@ -380,6 +390,7 @@
                 @if (User.IsInRole("Customer") || User.IsInRole("Admin"))
                 {
                     <a class="nav-item @(currentController == "Customer" && currentAction == "Orders" ? "active" : "")" asp-controller="Customer" asp-action="Orders">Đơn hàng của tôi</a>
+                    <a class="nav-item" asp-controller="Customer" asp-action="Fees">Xác nhận phí</a>
                 }
             </nav>
         }

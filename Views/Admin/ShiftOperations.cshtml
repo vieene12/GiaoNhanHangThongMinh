@@ -1,0 +1,35 @@
+@model IEnumerable<SDMS.Models.PhanCongCa>
+@using SDMS.Models
+@using SDMS.Services
+@{ ViewData["Title"] = "Bàn giao, gia hạn và chốt ca"; }
+<h1>Bàn giao, gia hạn và chốt ca</h1>
+@if (TempData["Error"] is string error) { <p role="alert">@error</p> }
+@if (TempData["Success"] is string success) { <p role="status">@success</p> }
+<nav class="warehouse-actions"><a asp-action="Shifts">Tạo và phân công ca</a><a asp-action="DeliveryAssignments">Phân công/đóng đợt</a><a asp-controller="Warehouse" asp-action="TaskReturns">Kiểm đếm hàng giao lại kho</a></nav>
+<p>Hiển thị tối đa 200 ca/biên bản gần nhất. Chốt ca chỉ ghi nhận COD còn giữ; chưa xác nhận đối soát hoặc thanh toán.</p>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Ca / Shipper</th><th>Thực tế</th><th>Gia hạn có phê duyệt</th><th>Chốt ca</th></tr></thead><tbody>
+@foreach (var shift in Model)
+{
+    <tr><td>@shift.MaPhanCongCa<br />@shift.NhanVien?.HoTen<br />@shift.NgayLam.ToString("dd/MM/yyyy") / @shift.CaLamViec?.TenCa<br />@shift.TrangThai</td>
+    <td>Vào: @shift.GioVaoThucTe<br />Ra: @shift.GioRaThucTe<br />Khối lượng giới hạn: @shift.GioiHanKhoiLuong kg</td>
+    <td>Đến: @shift.ChoPhepNhanDen<br />@shift.LyDoGiaHan
+    @if (shift.GioRaThucTe == null && shift.ThoiGianChot == null) { <form asp-action="ExtendShift" method="post" class="warehouse-form"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><label>Nhận nhiệm vụ đến<input name="denLuc" type="datetime-local" required /></label><label>Lý do<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Duyệt gia hạn</button></form> }</td>
+    <td>@shift.ThoiGianChot<br />@shift.MaNguoiChot<br />COD giữ: @shift.CodDangGiuLucChot<br />@shift.GhiChuBanGiao
+    @if (shift.ThoiGianChot == null) { <form asp-action="CloseShift" method="post" class="warehouse-form"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><label>Nội dung bàn giao/đối chiếu ca<textarea name="ghiChu" maxlength="500" required></textarea></label><button type="submit">Đối chiếu và chốt ca</button></form> }</td></tr>
+}</tbody></table></div>
+<h2>Phê duyệt bàn giao nhiệm vụ đang giao</h2>
+@foreach (var task in (IEnumerable<HanhTrinhDonHang>)ViewBag.Running)
+{
+    <section class="warehouse-section"><h3>@task.MaHanhTrinh / @task.MaDonHang — @DeliveryTaskKind.Label(task)</h3><p>Shipper đang giữ: @task.MaNhanVien; @task.SoKienThucNhan kiện.</p>
+    <form asp-action="ApproveTaskHandover" method="post" class="warehouse-form"><input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
+    <label>Người nhận<select name="maShipperNhan"><option value="">Admin kho nhận hoàn nhập</option>@foreach (var shipper in (IEnumerable<NhanVien>)ViewBag.Shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select></label>
+    <label>Lý do và địa điểm bàn giao<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Duyệt bàn giao</button></form></section>
+}
+<h2>Biên bản bàn giao</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Biên bản / đơn</th><th>Trách nhiệm</th><th>Kết quả</th><th>Xử lý</th></tr></thead><tbody>
+@foreach (var item in (IEnumerable<TaskHandover>)ViewBag.Handovers)
+{
+    <tr><td>@item.MaBanGiao<br />@item.HanhTrinhNguon?.MaDonHang<br />@item.LyDo</td><td>Giao: @item.MaShipperGiao<br />Nhận: @(item.MaShipperNhan ?? "Admin kho")<br />Admin duyệt: @item.MaNguoiDuyet</td>
+    <td>@item.TrangThai<br />@item.SoKienThucNhan / @item.SoKienDuKien kiện<br />@item.GhiChuKiemDem</td><td>
+    @if (TaskHandoverState.Active.Contains(item.TrangThai)) { <form asp-action="CancelTaskHandover" method="post" class="warehouse-form"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" /><label>Số kiện người giao vẫn giữ<input name="soKienConGiu" type="number" min="1" required /></label><label>Lý do hủy / đối chiếu<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Hủy sau đối chiếu người giữ</button></form> }</td></tr>
+}</tbody></table></div>

@@ -35,7 +35,9 @@
         {
             <tr>
                 <td>@item.SoThuTuChang</td>
-                <td>@item.MaDonHang</td>
+                <td>@item.MaDonHang
+                    @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
+                </td>
                 <td>@item.KhoNguon?.TenKho</td>
                 <td>@item.KhoDich?.TenKho</td>
                 <td>@item.ShipperLienKho?.HoTen</td>

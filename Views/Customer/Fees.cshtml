@@ -1,0 +1,20 @@
+@model IEnumerable<SDMS.Models.DonHang>
+@using SDMS.Services
+@{ ViewData["Title"] = "Phí vận chuyển và xác nhận"; }
+<h1>Phí vận chuyển và xác nhận</h1>
+<p>Phí tăng chỉ được dùng để xuất vận chuyển sau khi bạn chấp thuận. Từ chối phí sẽ giữ hàng tại kho để bạn nhận lại.</p>
+@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
+@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+@foreach (var order in Model)
+{
+    <section class="warehouse-section"><h2>@order.MaDonHang</h2><partial name="_WarehouseOrderInfo" model="order" />
+    @if (order.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval)
+    {
+        <form asp-action="ConfirmFee" method="post" class="warehouse-actions">
+            <input type="hidden" name="id" value="@order.MaDonHang" /><input type="hidden" name="revision" value="@order.PhienBanPhi" />
+            <button type="submit" name="accept" value="true" class="btn-premium">Chấp thuận phí @order.PhiChinhThuc?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</button>
+            <button type="submit" name="accept" value="false">Từ chối và nhận lại hàng tại kho</button>
+        </form>
+    }<a asp-action="Track" asp-route-id="@order.MaDonHang">Theo dõi đơn</a></section>
+}
+@if (!Model.Any()) { <p>Chưa có đơn dùng quy trình kiểm định mới. Phí các đơn lịch sử được giữ nguyên.</p> }

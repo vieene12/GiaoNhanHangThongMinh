@@ -3,7 +3,7 @@
     ViewData["Title"] = "Chuyển kho";
     var inventory = ViewBag.Inventory as IEnumerable<SDMS.Models.TonKho> ?? Enumerable.Empty<SDMS.Models.TonKho>();
     var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
-    var shippers = ViewBag.InterWarehouseShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+    var shippers = ViewBag.TransferShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
 }
 
 <h2>Quản lý lệnh chuyển kho</h2>
@@ -48,7 +48,9 @@
             <tr>
                 <td>@item.SoThuTuChang</td>
                 <td>@item.MaLenhChuyen</td>
-                <td>@item.MaDonHang</td>
+                <td>@item.MaDonHang
+                    @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
+                </td>
                 <td>@item.KhoNguon?.TenKho</td>
                 <td>@item.KhoDich?.TenKho</td>
                 <td>@item.ShipperLienKho?.HoTen</td>

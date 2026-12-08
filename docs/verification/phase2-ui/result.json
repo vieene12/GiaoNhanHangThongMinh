@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "database": "SDMS_Acceptance_164b551efd",
+  "increased": "DH386663D011484376",
+  "declined": "DHADEFD65BA24F43B0",
+  "held": "DH1C669B83E9164E5D",
+  "refused": "DHE0960A5C2A224080",
+  "reduced": "DHE874CDF759CE4638",
+  "pageErrors": []
+}

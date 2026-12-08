@@ -1,0 +1,60 @@
+@model IEnumerable<SDMS.Models.HanhTrinhDonHang>
+@using SDMS.Services
+@{
+    ViewData["Title"] = "Xuất và bàn giao giao khách";
+    var exports = ViewBag.Exports as IReadOnlyDictionary<string, SDMS.Models.XuatKho>
+        ?? new Dictionary<string, SDMS.Models.XuatKho>();
+}
+<h1>Xuất và bàn giao giao khách</h1>
+<p>Admin xác nhận xuất; Shipper kiểm đếm và xác nhận nhận riêng. Hàng chờ nhận vẫn do Admin kho nguồn giữ.</p>
+@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
+@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+<div style="overflow-x:auto;">
+    <table class="premium-table">
+        <thead><tr><th>Đơn / Hành trình</th><th>Shipper</th><th>Trạng thái</th><th>Số kiện</th><th>Trách nhiệm giữ hàng</th><th>Thao tác Admin</th></tr></thead>
+        <tbody>
+        @foreach (var journey in Model)
+        {
+            exports.TryGetValue(journey.MaHanhTrinh, out var export);
+            var count = export?.SoLuongKienHang ?? journey.DonHang?.TonKhos.FirstOrDefault(t => t.TrangThai == "Trong kho")?.SoLuongKienHang;
+            var heldByShipper = journey.TrangThai == DeliveryJourneyState.Received || journey.TrangThai == DeliveryJourneyState.Delivering;
+            <tr>
+                <td>@journey.MaDonHang<br /><small>@journey.MaHanhTrinh</small></td>
+                <td>@journey.NhanVien?.HoTen (@journey.MaNhanVien)</td>
+                <td>@journey.TrangThai</td>
+                <td>Phiếu: @count<br />Đã nhận: @(journey.SoKienThucNhan?.ToString() ?? "Chưa ghi nhận")</td>
+                <td>@(heldByShipper ? "Shipper được phân công" : "Admin kho nguồn")</td>
+                <td>
+                @if (journey.TrangThai == DeliveryJourneyState.WaitingForExport)
+                {
+                    <form asp-action="ConfirmDeliveryExport" method="post">
+                        <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
+                        <button type="submit" class="btn-premium">Xác nhận xuất kho</button>
+                    </form>
+                }
+                else if (DeliveryJourneyState.IsWaitingForPickup(journey.TrangThai) && export != null)
+                {
+                    @if (journey.LyDoTuChoiNhan != null) { <p role="alert">Shipper từ chối: @journey.LyDoTuChoiNhan (@journey.SoKienTuChoiNhan kiện kiểm đếm). Admin cần đối chiếu, thu hồi trước khi kiểm định lại.</p> }
+                    <span>Chờ Shipper kiểm đếm nhận.</span>
+                    <form asp-action="RecallDeliveryExport" method="post">
+                        <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
+                        <label>Số kiện nhập lại <input name="soKienThucNhan" type="number" min="0" max="100000" required /></label>
+                        <label>Ghi chú đối chiếu <textarea name="ghiChu" maxlength="255"></textarea></label>
+                        <button type="submit">Thu hồi trước bàn giao</button>
+                    </form>
+                }
+                else if (heldByShipper && journey.SoKienThucNhan == null)
+                {
+                    <form asp-action="ConfirmLegacyDeliveryCount" method="post">
+                        <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
+                        <label>Số kiện thực tế đã đối chiếu <input name="soKienThucNhan" type="number" min="1" required /></label>
+                        <button type="submit">Đối chiếu bàn giao lịch sử</button>
+                    </form>
+                }
+                </td>
+            </tr>
+        }
+        @if (!Model.Any()) { <tr><td colspan="6">Không có nhiệm vụ giao khách đang hoạt động.</td></tr> }
+        </tbody>
+    </table>
+</div>

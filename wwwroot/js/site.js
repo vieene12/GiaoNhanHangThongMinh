@@ -2,6 +2,11 @@
    ✨ PREMIUM ACTIONS & CALCULATORS BY ANTIGRAVITY (2026)
    ========================================================================== */
 
+window.escapeHtml = function(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
+};
+
 // --- 1. GLOBAL HELPER FUNCTIONS FOR SHIPPING FEE CALCULATION ---
 window.getProvinceRegion = function(province) {
     if (!province) return "South";
@@ -286,7 +291,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (badgeElement) {
                     badgeElement.className = `badge ${badgeClass}`;
-                    badgeElement.innerHTML = `<i class="fas ${badgeIcon}"></i> ${friendlyStatus}`;
+                    badgeElement.innerHTML = `<i class="fas ${badgeIcon}"></i> ${window.escapeHtml(friendlyStatus)}`;
                 }
 
                 // Render steps
@@ -309,9 +314,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         
                         stepItem.innerHTML = `
                             <div class="step-marker"></div>
-                            <span class="step-title">${step.title}</span>
-                            <span class="step-desc">${step.desc}</span>
-                            <span class="step-time">${step.time}</span>
+                            <span class="step-title">${window.escapeHtml(step.title)}</span>
+                            <span class="step-desc">${window.escapeHtml(step.desc)}</span>
+                            <span class="step-time">${window.escapeHtml(step.time)}</span>
                         `;
                         timelineContainer.appendChild(stepItem);
                     });

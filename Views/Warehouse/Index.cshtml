@@ -37,11 +37,8 @@
 <div class="glass" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
     <h2 style="font-size:1.5rem;margin-top:0;">Hoàn kho đơn giao thất bại</h2>
     <p>Quét hoặc nhập Mã đơn hàng, sau đó xác nhận vị trí lưu tại đúng kho đã xuất giao khách.</p>
-    <form asp-action="ConfirmFailedDeliveryReturn" method="post" style="display:grid;grid-template-columns:1fr 1fr auto;gap:.75rem;margin-bottom:1rem;">
-        <input name="maDonHang" maxlength="20" placeholder="Quét Mã đơn hàng" required />
-        <input name="viTri" maxlength="100" placeholder="Vị trí lưu kho" required />
-        <button type="submit" class="btn-premium"><i class="fas fa-undo"></i> Xác nhận hoàn kho</button>
-    </form>
+    <a asp-action="TaskReturns" class="btn-premium">Kiểm đếm bàn giao ca và hoàn nhập giao thất bại</a>
+
     <table class="premium-table">
         <thead><tr><th>Mã đơn</th><th>Thời gian thất bại</th><th>Lý do</th><th>Trạng thái xử lý</th></tr></thead>
         <tbody>
@@ -398,7 +395,7 @@
                     scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Đang quét. Căn mã vào khung...';
                 }).catch(function(err) {
                     console.error("Camera startup error:", err);
-                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: var(--status-danger);"></i> Lỗi máy ảnh: ' + err;
+                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: var(--status-danger);"></i> Lỗi máy ảnh: ' + window.escapeHtml(err);
                     stopCamera();
                 });
             }
@@ -463,7 +460,7 @@
                 resultPanel.innerHTML = `
                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;">
                         <i class="fas fa-circle-notch fa-spin" style="font-size: 2.5rem; color: var(--secondary);"></i>
-                        <div style="font-size: 0.875rem; color: rgba(255,255,255,0.6);">Đang truy vấn đơn hàng: <strong style="color: #fff; font-family: monospace;">${code}</strong></div>
+                        <div style="font-size: 0.875rem; color: rgba(255,255,255,0.6);">Đang truy vấn đơn hàng: <strong style="color: #fff; font-family: monospace;">${window.escapeHtml(code)}</strong></div>
                     </div>
                 `;
 
@@ -493,7 +490,7 @@
             function renderOrderDetails(order) {
                 let itemsHtml = order.items.map(item => `
                     <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
-                        <span style="font-weight: 500;">${item.tenHangHoa}</span>
+                        <span style="font-weight: 500;">${window.escapeHtml(item.tenHangHoa)}</span>
                         <span style="color: rgba(255,255,255,0.7);">x${item.soLuong} (${item.khoiLuong}kg)</span>
                     </div>
                 `).join('');
@@ -526,23 +523,23 @@
                     <div style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 1.25rem;">
                         <!-- Header & Status -->
                         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.75rem;">
-                            <span style="font-size: 1.15rem; font-weight: 800; color: #fff; font-family: monospace;">${order.maDonHang}</span>
-                            <span class="badge ${badgeClass}">${order.trangThai}</span>
+                            <span style="font-size: 1.15rem; font-weight: 800; color: #fff; font-family: monospace;">${window.escapeHtml(order.maDonHang)}</span>
+                            <span class="badge ${badgeClass}">${window.escapeHtml(order.trangThai)}</span>
                         </div>
 
                         <!-- Sender & Receiver info -->
                         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; background: rgba(255,255,255,0.02); padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
                             <div>
                                 <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Người gửi</label>
-                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${order.nguoiGui}</div>
+                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiGui)}</div>
                             </div>
                             <div>
                                 <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Người nhận</label>
-                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${order.nguoiNhan}</div>
+                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiNhan)}</div>
                             </div>
                             <div style="grid-column: span 2;">
                                 <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Địa chỉ giao hàng</label>
-                                <div style="font-size: 0.825rem; color: rgba(255,255,255,0.85); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${order.diaChiNhan}</div>
+                                <div style="font-size: 0.825rem; color: rgba(255,255,255,0.85); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${window.escapeHtml(order.diaChiNhan)}</div>
                             </div>
                         </div>
 
@@ -567,7 +564,7 @@
                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;">
                         <i class="fas fa-exclamation-circle" style="font-size: 3rem; color: var(--status-danger);"></i>
                         <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Quét lỗi / Thất bại</div>
-                        <div style="font-size: 0.825rem; color: rgba(255,255,255,0.5);">${message}</div>
+                        <div style="font-size: 0.825rem; color: rgba(255,255,255,0.5);">${window.escapeHtml(message)}</div>
                         <button onclick="document.getElementById('input-manual-code').focus();" class="btn-premium btn-secondary-premium" style="margin-top: 0.5rem; padding: 0.5rem 1rem; font-size: 0.75rem; color: #fff; border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);">
                             Thử nhập thủ công
                         </button>

@@ -18,6 +18,7 @@ public class PickupBatchValidationTests
             {
                 MaNhanVien = "SHIPPER1", TrangThai = ShiftAssignmentState.Scheduled,
                 NgayLam = Now.Date,
+                GioVaoThucTe = Now.Date.AddHours(8),
                 CaLamViec = new CaLamViec { GioBatDau = Now.Date.AddHours(8), GioKetThuc = Now.Date.AddHours(12) }
             }
         };

@@ -854,9 +854,7 @@
                     <div class="form-group-custom">
                         <div class="select-custom-wrapper">
                             <select id="sender-info-select">
-                                <option value="" disabled selected>Chọn thông tin người gửi</option>
-                                <option value="primary">Cửa hàng chính (123 Nguyễn Huệ, Q1, TP. HCM)</option>
-                                <option value="secondary">Chi nhánh 2 (456 Lê Văn Sỹ, Q3, TP. HCM)</option>
+                                <option value="primary" data-province="@ViewBag.SenderProvince">@ViewBag.SenderAddress</option>
                             </select>
                         </div>
                         <div style="font-size: 0.75rem; color: var(--vp-red); font-weight: 600; margin-top: 0.25rem;">
@@ -1319,10 +1317,10 @@
             card.className = "catalog-item-card";
             card.innerHTML = `
                 <div class="catalog-item-info">
-                    <h4>${item.name}</h4>
-                    <p>Khối lượng: ${item.weightG.toLocaleString('vi-VN')} g &nbsp;|&nbsp; Kích thước: ${item.dimensions || "Chưa rõ"}</p>
-                    <span class="catalog-tag">${item.category}</span>
-                    ${item.description ? `<p style="margin-top:0.35rem; font-style:italic; font-size:0.775rem;">${item.description}</p>` : ''}
+                    <h4>${window.escapeHtml(item.name)}</h4>
+                    <p>Khối lượng: ${item.weightG.toLocaleString('vi-VN')} g &nbsp;|&nbsp; Kích thước: ${window.escapeHtml(item.dimensions || "Chưa rõ")}</p>
+                    <span class="catalog-tag">${window.escapeHtml(item.category)}</span>
+                    ${item.description ? `<p style="margin-top:0.35rem; font-style:italic; font-size:0.775rem;">${window.escapeHtml(item.description)}</p>` : ''}
                 </div>
                 <div class="catalog-item-actions">
                     <button type="button" class="btn-catalog-select" onclick="selectCatalogItem('${item.id}')" title="Chọn để chỉnh sửa thông tin hàng">Chọn</button>
@@ -1468,6 +1466,11 @@
         
         // Reset selections
         document.getElementById("addr-province").value = "";
+        for (const field of ['province', 'district', 'ward']) {
+            document.getElementById(`addr-${field}-code`).value = "";
+            document.getElementById(`addr-${field}-name`).value = "";
+        }
+        calculateAllTotals();
         document.getElementById("addr-district").innerHTML = '<option value="" disabled selected>Huyện/Quận *</option>';
         document.getElementById("addr-ward").innerHTML = '<option value="" disabled selected>Xã/Phường *</option>';
         document.getElementById("addr-district").disabled = true;
@@ -1487,6 +1490,7 @@
         
         document.getElementById("addr-province-code").value = provCode;
         document.getElementById("addr-province-name").value = provName;
+        calculateAllTotals();
         
         document.getElementById("addr-district-code").value = "";
         document.getElementById("addr-district-name").value = "";
@@ -1678,7 +1682,7 @@
             row.className = "added-product-row";
             row.innerHTML = `
                 <div class="prod-details">
-                    <h4>${item.name}</h4>
+                    <h4>${window.escapeHtml(item.name)}</h4>
                     <p>KL: ${item.weightG.toLocaleString('vi-VN')} g &nbsp;|&nbsp; Trị giá: ${item.price.toLocaleString('vi-VN')} đ</p>
                 </div>
                 <div style="display:flex; align-items:center; gap:0.5rem;">
@@ -1809,27 +1813,12 @@
         // Set hidden forms fields for ASP.NET MVC binding
         document.getElementById("total-weight-hidden").value = totalWeightKg.toFixed(3);
 
-        // Get sender province from select
-        let senderProvince = "TP. Hồ Chí Minh";
+        // Use the same customer address as the server-side fee calculation.
         const senderSelect = document.getElementById("sender-info-select");
-        if (senderSelect && senderSelect.selectedIndex >= 0) {
-            const selectedOpt = senderSelect.options[senderSelect.selectedIndex].text;
-            if (selectedOpt.includes("Hà Nội")) {
-                senderProvince = "Hà Nội";
-            } else if (selectedOpt.includes("Hải Phòng")) {
-                senderProvince = "Hải Phòng";
-            } else if (selectedOpt.includes("Đà Nẵng")) {
-                senderProvince = "Đà Nẵng";
-            } else if (selectedOpt.includes("Cần Thơ")) {
-                senderProvince = "Cần Thơ";
-            }
-        }
+        const senderProvince = senderSelect?.options[senderSelect.selectedIndex]?.dataset.province || "TP. Hồ Chí Minh";
 
         // Get receiver province
-        let receiverProvince = document.getElementById("addr-province").value;
-        if (!receiverProvince || receiverProvince === "Tỉnh/Thành phố *") {
-            receiverProvince = "TP. Hồ Chí Minh"; // fallback for default price
-        }
+        const receiverProvince = document.getElementById("addr-province-name").value || "TP. Hồ Chí Minh";
 
         // Calculate Viettel Post 3-route fee
         const routeType = window.getRouteType(senderProvince, receiverProvince);

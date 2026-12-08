@@ -3,6 +3,9 @@
     ViewData["Title"] = "Thống kê & Báo cáo Vận đơn";
 }
 
+@if (Model.Any(o => o.TrangThaiXacNhanPhi == SDMS.Services.WarehouseRules.AwaitingApproval)) { <p role="status"><a asp-action="Fees">Bạn có đơn cần xác nhận phí tăng trước khi vận chuyển.</a></p> }
+@if (Model.Any(o => o.PhiChinhThuc < o.PhiTamTinh)) { <p role="status"><a asp-action="Fees">Phí vận chuyển đã giảm sau kiểm định. Xem mức phí mới.</a></p> }
+
 <div style="max-width: 1200px; margin: 0 auto; padding: 1.5rem 0 3rem 0;">
     <!-- Dashboard Header -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
@@ -361,13 +364,13 @@
                 tr.innerHTML = `
                     <td style="font-weight: 700; color: var(--accent-primary);">${order.maDonHang}</td>
                     <td>
-                        <div style="font-weight: 600;">${order.tenNguoiNhan}</div>
-                        <div style="font-size: 0.8125rem; color: var(--text-muted);">${order.soDienThoaiNguoiNhan}</div>
+                        <div style="font-weight: 600;">${window.escapeHtml(order.tenNguoiNhan)}</div>
+                        <div style="font-size: 0.8125rem; color: var(--text-muted);">${window.escapeHtml(order.soDienThoaiNguoiNhan)}</div>
                     </td>
                     <td>${order.thoiGianTaoFormatted}</td>
                     <td style="font-weight: 700;">${order.phiGiaoHang.toLocaleString('vi-VN')} đ</td>
                     <td style="font-weight: 700; color: var(--primary);">${order.codValue.toLocaleString('vi-VN')} đ</td>
-                    <td><span class="badge ${badgeClass}">${order.trangThai}</span></td>
+                    <td><span class="badge ${badgeClass}">${window.escapeHtml(order.trangThai)}</span></td>
                     <td style="text-align: right;">
                         <a href="/Customer/Track/${order.maDonHang}" class="glass" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); color: var(--accent-primary); cursor: pointer; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;" title="Xem hành trình">
                             <i class="fas fa-search-location"></i>
@@ -405,12 +408,12 @@
                     <td style="padding: 0.5rem; border: 1px solid black; text-align: center;">${index + 1}</td>
                     <td style="padding: 0.5rem; border: 1px solid black; font-weight: bold; font-family: monospace;">${order.maDonHang}</td>
                     <td style="padding: 0.5rem; border: 1px solid black;">
-                        <strong>${order.tenNguoiNhan}</strong><br />SĐT: ${order.soDienThoaiNguoiNhan}
+                        <strong>${window.escapeHtml(order.tenNguoiNhan)}</strong><br />SĐT: ${window.escapeHtml(order.soDienThoaiNguoiNhan)}
                     </td>
                     <td style="padding: 0.5rem; border: 1px solid black;">${order.thoiGianTaoFormatted}</td>
                     <td style="padding: 0.5rem; border: 1px solid black; text-align: right; font-weight: bold;">${order.phiGiaoHang.toLocaleString('vi-VN')} đ</td>
                     <td style="padding: 0.5rem; border: 1px solid black; text-align: right; font-weight: bold;">${order.codValue.toLocaleString('vi-VN')} đ</td>
-                    <td style="padding: 0.5rem; border: 1px solid black; font-weight: bold;">${order.trangThai}</td>
+                    <td style="padding: 0.5rem; border: 1px solid black; font-weight: bold;">${window.escapeHtml(order.trangThai)}</td>
                 `;
                 printTbody.appendChild(tr);
             });

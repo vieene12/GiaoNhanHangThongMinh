@@ -2,14 +2,14 @@
 @{
     ViewData["Title"] = "Phân công kho";
     var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
-    var staff = ViewBag.WarehouseShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+    var staff = ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
 }
-<h2>Phân công Shipper tại kho</h2>
-<p>Shipper tại kho chỉ được nhập, xuất và quản lý hàng tại các kho được phân công còn hiệu lực.</p>
+<h2>Phân công Shipper</h2>
+<p>Phân công kho xác định nơi Shipper được nhận hàng; chỉ Admin xác nhận nhập, xuất và hoàn kho.</p>
 @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
 @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
 <form asp-action="AssignWarehouse" method="post" class="glass" style="padding:1.5rem;display:flex;gap:1rem;margin-bottom:1.5rem;">
-    <select name="maNhanVien" required><option value="">-- Chọn Shipper tại kho --</option>@foreach (var employee in staff) { <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option> }</select>
+    <select name="maNhanVien" required><option value="">-- Chọn Shipper --</option>@foreach (var employee in staff) { <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option> }</select>
     <select name="maKhoHang" required><option value="">-- Chọn kho --</option>@foreach (var warehouse in warehouses) { <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option> }</select>
     <button type="submit" class="btn-premium">Phân công</button>
 </form>

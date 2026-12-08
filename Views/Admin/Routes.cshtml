@@ -81,7 +81,7 @@
                             <span class="badge" style="background: @levelBg; color: @levelTextColor;">@levelText</span>
                         </td>
                         <td>
-                            <button class="glass" onclick="openEditRouteModal('@route.MaTuyen', '@route.TenTuyen.Replace("'", "\\'")', '@route.KhuVuc.Replace("'", "\\'")', '@(route.MoTa?.Replace("'", "\\'")?.Replace("\r", "")?.Replace("\n", "\\n"))')" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
+                            <button class="glass" onclick="openEditRouteModal(@System.Text.Json.JsonSerializer.Serialize(route.MaTuyen), @System.Text.Json.JsonSerializer.Serialize(route.TenTuyen), @System.Text.Json.JsonSerializer.Serialize(route.KhuVuc), @System.Text.Json.JsonSerializer.Serialize(route.MoTa))" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
                                 <i class="fas fa-edit"></i>
                             </button>
                         </td>

@@ -1,0 +1,26 @@
+@model IEnumerable<SDMS.Models.TaskHandover>
+@using SDMS.Services
+@{ ViewData["Title"] = "Kiểm đếm bàn giao và hoàn nhập"; }
+<h1>Kiểm đếm bàn giao và hoàn nhập</h1>
+<p>Admin chỉ nhận khi Shipper đã xác nhận giao lại. Chưa nhận thì trách nhiệm hàng vẫn thuộc Shipper.</p>
+@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
+@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+<nav class="warehouse-actions"><a asp-action="Operations">Tồn kho và tạm giữ</a><a asp-action="History">Chứng từ hoàn nhập</a><a asp-controller="Admin" asp-action="ShiftOperations">Phê duyệt và chốt ca</a></nav>
+@foreach (var item in Model)
+{
+    <section class="warehouse-section"><h2>@item.HanhTrinhNguon?.MaDonHang — @item.MaBanGiao</h2>
+    <p>@item.TrangThai; Shipper giữ: @item.MaShipperGiao; @item.SoKienDuKien kiện dự kiến.<br />@item.LyDo</p>
+    @if (item.TrangThai == TaskHandoverState.Requested || item.TrangThai == TaskHandoverState.Sent)
+    {
+        <form asp-action="ReceiveTaskReturn" method="post" class="warehouse-form"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
+            <label>Số kiện thực nhận<input name="soKien" type="number" min="0" max="100000" required /></label>
+            <label>Vị trí kho<input name="viTri" maxlength="100" required /></label>
+            <label>Biên bản kiểm đếm / ngoại lệ<textarea name="ghiChu" maxlength="500" required></textarea></label>
+            <label><input type="checkbox" name="chapNhanSaiLech" value="true" /> Admin chấp nhận sai lệch theo biên bản, đưa hàng vào tạm giữ để xử lý; không xác nhận đã nhận đủ.</label>
+            <button type="submit" class="btn-premium">Xác nhận nhận kho và lập phiếu hoàn nhập</button>
+        </form>
+    }
+    else if (item.TrangThai == TaskHandoverState.Completed || item.TrangThai == TaskHandoverState.ExceptionAccepted) { <p>Đã nhận: @item.SoKienThucNhan; Admin: @item.MaNguoiNhanKho; lúc @item.ThoiGianNhan<br />@item.GhiChuKiemDem</p> }
+    </section>
+}
+@if (!Model.Any()) { <p>Chưa có yêu cầu bàn giao kho. Shipper cần xác nhận giao lại hàng hoặc Admin duyệt bàn giao nhiệm vụ đang giao.</p> }

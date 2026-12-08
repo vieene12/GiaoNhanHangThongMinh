@@ -1,0 +1,53 @@
+@model IEnumerable<SDMS.Models.TaskHandover>
+@using SDMS.Models
+@using SDMS.Services
+@{ ViewData["Title"] = "Ca và bàn giao nhiệm vụ"; }
+<h1>Ca và bàn giao nhiệm vụ</h1>
+<p>Hết ca không tự chuyển hàng về kho. Bạn giữ trách nhiệm đến khi Admin kho hoặc Shipper được duyệt xác nhận thực nhận.</p>
+@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
+@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+<nav class="warehouse-actions"><a asp-action="MyDeliveries">Nhận và thực hiện giao/hoàn</a><a asp-action="DeliveryHistory">Lịch sử nhiệm vụ</a><a asp-controller="InterWarehouse" asp-action="Index">Nhiệm vụ liên kho</a></nav>
+<h2>Lịch và thời gian làm thực tế</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Ca</th><th>Hiệu lực</th><th>Điểm danh</th><th>Chốt ca</th><th>Thao tác</th></tr></thead><tbody>
+@foreach (var shift in (IEnumerable<PhanCongCa>)ViewBag.Shifts)
+{
+    var window = shift.CaLamViec == null ? default : DeliveryShiftService.GetWindow(shift.CaLamViec, shift.NgayLam);
+    <tr><td>@shift.MaPhanCongCa<br />@shift.CaLamViec?.TenCa<br />@shift.TrangThai</td><td>@window.Start.ToString("dd/MM/yyyy HH:mm") → @window.End.ToString("dd/MM/yyyy HH:mm")
+    @if (shift.ChoPhepNhanDen != null) { <p>Admin duyệt nhận nhiệm vụ đến @shift.ChoPhepNhanDen — @shift.LyDoGiaHan</p> }
+    <p>Giới hạn khối lượng: @(shift.GioiHanKhoiLuong?.ToString() ?? "Chưa đặt") kg</p></td>
+    <td>Vào: @shift.GioVaoThucTe<br />Ra: @shift.GioRaThucTe
+    @if (shift.GioVaoThucTe != null && shift.GioRaThucTe != null) { <p>@((shift.GioRaThucTe.Value - shift.GioVaoThucTe.Value).TotalHours.ToString("N2")) giờ thực tế</p> }</td>
+    <td>@shift.ThoiGianChot<br />@shift.GhiChuBanGiao<br />COD giữ khi chốt: @(shift.CodDangGiuLucChot?.ToString("N0") ?? "Chưa đối chiếu")</td><td>
+    @if (shift.ThoiGianChot == null && shift.GioVaoThucTe == null) { <form asp-action="CheckIn" method="post"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><button class="btn-premium" type="submit">Check-in</button></form> }
+    @if (shift.GioVaoThucTe != null && shift.GioRaThucTe == null && shift.ThoiGianChot == null) { <form asp-action="CheckOut" method="post"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><button type="submit">Check-out sau bàn giao</button></form> }
+    </td></tr>
+}</tbody></table></div>
+<h2>Hàng đang giữ cần xử lý</h2>
+@foreach (var task in (IEnumerable<HanhTrinhDonHang>)ViewBag.Tasks)
+{
+    <section class="warehouse-section"><h3>@task.MaDonHang — @DeliveryTaskKind.Label(task)</h3><p>@task.TrangThai; đã nhận @task.SoKienThucNhan kiện</p>
+    @if (task.TrangThai == DeliveryJourneyState.Received || DeliveryTaskKind.Failed(task))
+    {
+        <form asp-action="RequestWarehouseReturn" method="post" class="warehouse-form">
+            <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" /><label>Lý do giao lại kho<textarea name="lyDo" maxlength="255" required></textarea></label>
+            <button type="submit">Xác nhận giao lại, chờ Admin kiểm đếm</button>
+        </form>
+    }
+    @if (task.TrangThai == DeliveryJourneyState.Delivering) { <p>Tiếp tục hoàn tất sau giờ kết thúc ca hoặc thực hiện bàn giao đã được Admin phê duyệt.</p><a asp-action="UpdateStatus" asp-route-id="@task.MaHanhTrinh">Ghi kết quả, người nhận và minh chứng</a> }
+    </section>
+}
+<h2>Lịch sử và nhiệm vụ bàn giao</h2>
+@foreach (var item in Model)
+{
+    <section class="warehouse-section"><h3>@item.MaBanGiao — @item.HanhTrinhNguon?.MaDonHang</h3>
+    <p>@item.Loai — @item.TrangThai<br />Giao: @item.MaShipperGiao; nhận: @(item.MaShipperNhan ?? "Admin kho")<br />@item.LyDo</p>
+    <p>Kiện: @item.SoKienThucNhan / @item.SoKienDuKien; duyệt: @item.MaNguoiDuyet; giao lúc @item.ThoiGianGiao; nhận lúc @item.ThoiGianNhan</p>
+    @if (item.TrangThai == TaskHandoverState.Approved && item.MaShipperGiao == (string)ViewBag.EmployeeId) { <form asp-action="SendTaskHandover" method="post"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" /><button type="submit">Người giao: xác nhận sẵn sàng bàn giao</button></form> }
+    @if (item.TrangThai == TaskHandoverState.Sent && item.Loai == TaskHandoverState.Field && item.MaShipperNhan == (string)ViewBag.EmployeeId)
+    {
+        <form asp-action="ReceiveTaskHandover" method="post" class="warehouse-form"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
+        <label>Người nhận: số kiện kiểm đếm<input name="soKien" type="number" min="1" max="100000" required /></label><button type="submit">Xác nhận thực nhận đủ kiện</button></form>
+    }
+    <p>@item.GhiChuKiemDem</p></section>
+}
+@if (!Model.Any()) { <p>Chưa có biên bản bàn giao.</p> }

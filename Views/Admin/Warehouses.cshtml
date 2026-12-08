@@ -80,7 +80,7 @@
                             <span class="badge" style="background: @statusBg; color: @statusTextColor;">@warehouse.TrangThai</span>
                         </td>
                         <td>
-                            <button class="glass" onclick="openEditWarehouseModal('@warehouse.MaKhoHang', '@warehouse.TenKho', '@warehouse.DiaChiKho', '@warehouse.DienTichKho.ToString("G", System.Globalization.CultureInfo.InvariantCulture)', '@warehouse.SucChuaKho', '@warehouse.TrangThai')" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
+                            <button class="glass" onclick="openEditWarehouseModal(@System.Text.Json.JsonSerializer.Serialize(warehouse.MaKhoHang), @System.Text.Json.JsonSerializer.Serialize(warehouse.TenKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DiaChiKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DienTichKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.SucChuaKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.TrangThai))" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
                                 <i class="fas fa-edit"></i>
                             </button>
                         </td>

@@ -23,29 +23,39 @@ public static class DeliveryBatchState
     public static bool CanStart(DotGiaoHang batch) =>
         batch.TrangThai == Open
         && batch.HanhTrinhDonHangs.Count is > 0 and <= MaximumOrders
-        && batch.HanhTrinhDonHangs.All(h => h.TrangThai == DeliveryJourneyState.Received
-            && h.DonHang?.TrangThaiDonHang == OrderStateMachine.ChoXuatPhat);
+        && batch.HanhTrinhDonHangs.Any(h => h.TrangThai == DeliveryJourneyState.Received)
+        && batch.HanhTrinhDonHangs.All(h => h.TrangThai == DeliveryJourneyState.Withdrawn
+            || (h.TrangThai == DeliveryJourneyState.Received
+                && h.DonHang?.TrangThaiDonHang == DeliveryTaskKind.Ready(h)));
 
     public static bool IsJourneyReadyToClose(HanhTrinhDonHang journey) =>
         journey.TrangThai == DeliveryJourneyState.Withdrawn
         || (journey.DonHang != null
         && ((journey.TrangThai == DeliveryJourneyState.Succeeded
                 && journey.DonHang.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
-                && !journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho"))
-            || (journey.TrangThai == DeliveryJourneyState.Failed
+                && !journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho" || t.TrangThai == WarehouseRules.HoldStock))
+            || ((journey.TrangThai == DeliveryJourneyState.Failed || journey.TrangThai == DeliveryTaskKind.ReturnFailed
+                    || journey.TrangThai == DeliveryJourneyState.ReturnedToWarehouse)
                 && journey.TrangThaiXuLyThatBai == FailedDeliveryResolutionState.Returned
-                && journey.DonHang.TrangThaiDonHang == OrderStateMachine.DaNhapKho
-                && journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho" && t.MaKhoHang == journey.MaKhoHoan))));
+                && (journey.DonHang.TrangThaiDonHang == OrderStateMachine.DaNhapKho
+                    || journey.DonHang.TrangThaiDonHang == DeliveryTaskKind.AwaitingSenderReturn
+                    || journey.DonHang.TrangThaiDonHang == WarehouseRules.Held)
+                && journey.DonHang.TonKhos.Any(t => (t.TrangThai == "Trong kho" || t.TrangThai == WarehouseRules.HoldStock) && t.MaKhoHang == journey.MaKhoHoan))
+            || (journey.TrangThai == DeliveryTaskKind.Returned && journey.DonHang.TrangThaiDonHang == DeliveryTaskKind.Returned
+                && !journey.DonHang.TonKhos.Any(t => t.TrangThai == "Trong kho" || t.TrangThai == WarehouseRules.HoldStock))));
 
     public static bool CanWithdrawUnpicked(HanhTrinhDonHang journey, bool hasExport) =>
-        !hasExport && DeliveryJourneyState.IsWaitingForPickup(journey.TrangThai)
-        && journey.DonHang?.TrangThaiDonHang == OrderStateMachine.DaPhanCong
+        !hasExport && (journey.TrangThai == DeliveryJourneyState.WaitingForExport
+            || DeliveryJourneyState.IsWaitingForPickup(journey.TrangThai))
+        && journey.DonHang?.TrangThaiDonHang == DeliveryTaskKind.Assigned(journey)
         && journey.DonHang.TonKhos.Count(t => t.TrangThai == "Trong kho") == 1;
 }
 
 public static class ShiftAssignmentState
 {
     public const string Scheduled = "Đã phân công";
+    public const string CheckedOut = "Đã check-out";
+    public const string Closed = "Đã chốt ca";
 }
 
 public sealed class DeliveryShiftService
@@ -65,11 +75,11 @@ public sealed class DeliveryShiftService
             .Include(p => p.CaLamViec)
             .Where(p => p.MaNhanVien == employeeId
                 && p.TrangThai == ShiftAssignmentState.Scheduled
-                && (p.NgayLam.Date == today || p.NgayLam.Date == yesterday))
+                && (p.NgayLam.Date == today || p.NgayLam.Date == yesterday || p.ChoPhepNhanDen >= now))
             .ToListAsync();
 
         return candidates
-            .Where(p => IsActive(p, now))
+            .Where(p => CanReceiveNewTask(p, now))
             .OrderByDescending(p => p.NgayLam)
             .FirstOrDefault();
     }
@@ -78,8 +88,8 @@ public sealed class DeliveryShiftService
     {
         var employeeId = journey.MaNhanVien;
         if (!await _context.NhanViens.AnyAsync(n => n.MaNhanVien == employeeId
-            && n.ChucVu == RoleNames.WarehouseShipper && n.TrangThaiLamViec == "Đang làm việc"))
-            return "Shipper được phân công không còn hoạt động hoặc không có vai trò Shipper tại kho.";
+            && n.ChucVu == RoleNames.Shipper && n.TrangThaiLamViec == "Đang làm việc"))
+            return "Shipper được phân công không còn hoạt động hoặc không có vai trò Shipper.";
 
         if (string.IsNullOrWhiteSpace(journey.MaTuyen)
             || !await _context.PhanCongTuyens.AnyAsync(p => p.MaNhanVien == employeeId
@@ -105,7 +115,7 @@ public sealed class DeliveryShiftService
             || batch.TrangThai != DeliveryBatchState.Open
             || batch.PhanCongCa.MaNhanVien != journey.MaNhanVien
             || batch.PhanCongCa.TrangThai != ShiftAssignmentState.Scheduled
-            || !IsActive(batch.PhanCongCa, now))
+            || !CanReceiveNewTask(batch.PhanCongCa, now))
             return "Chỉ được quét nhận đơn trong đợt đang nhận đơn và ca còn hiệu lực của Shipper được phân công.";
 
         if (!batch.HanhTrinhDonHangs.Any(h => h.MaHanhTrinh == journey.MaHanhTrinh
@@ -121,11 +131,17 @@ public sealed class DeliveryShiftService
     {
         if (assignment.CaLamViec == null) return false;
         var (start, end) = GetWindow(assignment.CaLamViec, assignment.NgayLam);
+        if (assignment.ChoPhepNhanDen > end && assignment.MaNguoiGiaHan != null && !string.IsNullOrWhiteSpace(assignment.LyDoGiaHan))
+            end = assignment.ChoPhepNhanDen.Value;
         return now >= start && now <= end;
     }
 
+    public static bool CanReceiveNewTask(PhanCongCa assignment, DateTime now) =>
+        assignment.TrangThai == ShiftAssignmentState.Scheduled && assignment.GioVaoThucTe != null
+        && assignment.GioRaThucTe == null && assignment.ThoiGianChot == null && IsActive(assignment, now);
+
     public static bool HasEnded(PhanCongCa assignment, DateTime now) =>
-        assignment.CaLamViec != null && now > GetWindow(assignment.CaLamViec, assignment.NgayLam).End;
+        assignment.CaLamViec != null && now > GetWindow(assignment.CaLamViec, assignment.NgayLam).End && !IsActive(assignment, now);
 
     public static bool Overlaps(CaLamViec firstShift, DateTime firstDate, CaLamViec secondShift, DateTime secondDate)
     {
@@ -134,7 +150,7 @@ public sealed class DeliveryShiftService
         return first.Start < second.End && second.Start < first.End;
     }
 
-    private static (DateTime Start, DateTime End) GetWindow(CaLamViec shift, DateTime workDate)
+    public static (DateTime Start, DateTime End) GetWindow(CaLamViec shift, DateTime workDate)
     {
         var start = workDate.Date.Add(shift.GioBatDau.TimeOfDay);
         var end = workDate.Date.Add(shift.GioKetThuc.TimeOfDay);

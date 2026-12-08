@@ -28,13 +28,9 @@ namespace SDMS.Controllers
                 {
                     return RedirectToAction("Index", "Admin");
                 }
-                else if (User.IsInRole(RoleNames.WarehouseShipper))
+                else if (User.IsInRole(RoleNames.Shipper))
                 {
-                    return RedirectToAction("Index", "Warehouse");
-                }
-                else if (User.IsInRole(RoleNames.InterWarehouseShipper))
-                {
-                    return RedirectToAction("Index", "InterWarehouse");
+                    return RedirectToAction("Index", "Shipper");
                 }
                 else if (User.IsInRole(RoleNames.Customer))
                 {
@@ -162,6 +158,8 @@ namespace SDMS.Controllers
             }
 
             var order = await _context.DonHangs
+                .AsNoTracking()
+                .Include(d => d.NhapKhos)
                 .Include(d => d.HanhTrinhDonHangs)
                 .FirstOrDefaultAsync(d => d.MaDonHang == id);
 
@@ -170,55 +168,11 @@ namespace SDMS.Controllers
                 return Json(new { success = false, message = "Mã vận đơn không tồn tại trên hệ thống." });
             }
 
-            var steps = new List<object>();
-            
-            // Step 1: Đã tiếp nhận yêu cầu
-            steps.Add(new {
-                title = "Đã tiếp nhận yêu cầu",
-                desc = "Hệ thống ghi nhận bưu gửi mới thành công.",
-                time = order.ThoiGianTao.ToString("dd/MM/yyyy HH:mm"),
-                completed = true
-            });
-
-            // Step 2: Nhập kho
-            var isAtWarehouse = order.TrangThaiDonHang != OrderStateMachine.MoiTao;
-            steps.Add(new {
-                title = "Đang xử lý tại kho bãi",
-                desc = isAtWarehouse ? "Đã kiểm đếm trọng lượng và đóng gói bưu kiện hoàn tất." : "Đang chờ nhập kho bãi.",
-                time = isAtWarehouse ? order.ThoiGianTao.AddMinutes(30).ToString("dd/MM/yyyy HH:mm") : "Đang chờ...",
-                completed = isAtWarehouse
-            });
-
-            // Step 3: Đang vận chuyển
-            var isShipping = order.TrangThaiDonHang == OrderStateMachine.DangGiaoHang
-                || order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
-                || order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai;
-            steps.Add(new {
-                title = "Đang vận chuyển",
-                desc = isShipping ? "Bưu gửi đang được shipper vận chuyển trực tiếp." : "Chờ điều phối vận chuyển.",
-                time = isShipping ? order.ThoiGianTao.AddHours(2).ToString("dd/MM/yyyy HH:mm") : "Đang chờ...",
-                completed = isShipping
-            });
-
-            // Step 4: Hoàn thành
-            var isCompleted = order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong
-                || order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai;
-            var statusDesc = "Đang giao tới người nhận.";
-            if (order.TrangThaiDonHang == OrderStateMachine.GiaoThanhCong) statusDesc = "Người nhận đã xác nhận ký nhận đơn hàng an toàn.";
-            else if (order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai) statusDesc = $"Giao hàng thất bại. Lý do: {order.HanhTrinhDonHangs.LastOrDefault()?.LyDoThatBai ?? "Không rõ"}";
-
-            steps.Add(new {
-                title = order.TrangThaiDonHang == OrderStateMachine.GiaoThatBai ? "Giao hàng thất bại" : "Giao hàng thành công",
-                desc = statusDesc,
-                time = isCompleted ? (order.NgayHoanThanh?.ToString("dd/MM/yyyy HH:mm") ?? "Đã hoàn thành") : "Đang đợi...",
-                completed = isCompleted
-            });
-
             return Json(new { 
                 success = true, 
                 maDonHang = order.MaDonHang, 
                 trangThai = order.TrangThaiDonHang,
-                steps = steps
+                steps = OrderTracking.CreateSteps(order)
             });
         }
 

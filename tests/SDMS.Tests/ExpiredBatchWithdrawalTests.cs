@@ -80,7 +80,8 @@ public class ExpiredBatchWithdrawalTests
         var history = new[] { journey }.AsQueryable();
         Assert.Contains("DH1", DeliveryBatchState.OrdersInUnclosedBatches(history));
         Assert.True(OrderStateMachine.CanTransition(OrderStateMachine.DaPhanCong, OrderStateMachine.DaNhapKho));
-        Assert.False(OrderStateMachine.CanTransition(OrderStateMachine.ChoXuatPhat, OrderStateMachine.DaNhapKho));
+        // Phase 3 permits this only through Admin's verified warehouse handover service.
+        Assert.True(OrderStateMachine.CanTransition(OrderStateMachine.ChoXuatPhat, OrderStateMachine.DaNhapKho));
         journey.TrangThai = DeliveryJourneyState.Withdrawn;
         Assert.Empty(DeliveryBatchState.OrdersInUnclosedBatches(history));
         Assert.True(DeliveryJourneyState.IsTerminal(journey.TrangThai));

@@ -1,0 +1,25 @@
+@model SDMS.Models.DonHang
+@using SDMS.Services
+<div class="warehouse-order-info">
+    @if (Model.PhiHoanNguoiGui != null)
+    {
+        <p><strong>Hoàn người gửi:</strong> @Model.TenNguoiNhanHoan — @Model.SoDienThoaiNhanHoan — @Model.DiaChiHoanNguoiGui</p>
+        <p>Phí hoàn riêng: @Model.PhiHoanNguoiGui?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ @(Model.MienPhiHoan ? "(miễn do lỗi vận chuyển)" : ""); không khấu trừ COD.</p>
+    }
+    <p><strong>Trạng thái đơn:</strong> @Model.TrangThaiDonHang</p>
+    <p><strong>Phân loại:</strong> @(Model.MaPhanLoaiHang == null && Model.PhiTamTinh != null ? "Chưa kiểm định, chưa phân loại" : WarehouseRules.Classification(Model.MaPhanLoaiHang))</p>
+    @if (!string.IsNullOrWhiteSpace(Model.LuuYXuLy)) { <p><strong>Lưu ý xử lý:</strong> @Model.LuuYXuLy</p> }
+    @if (Model.PhiTamTinh != null)
+    {
+        <dl class="warehouse-facts">
+            <div><dt>Khối lượng khai báo</dt><dd>@Model.KhoiLuongKhaiBao kg</dd></div>
+            <div><dt>Khối lượng thực tế / tính cước</dt><dd>@(Model.KhoiLuongThucTe?.ToString() ?? "Chưa cân") / @(Model.KhoiLuongTinhCuoc?.ToString() ?? "Chưa chốt") kg</dd></div>
+            <div><dt>Phí tạm tính</dt><dd>@Model.PhiTamTinh?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</dd></div>
+            <div><dt>Phí chính thức</dt><dd>@(Model.PhiChinhThuc?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) ?? "Chưa chốt") đ</dd></div>
+        </dl>
+        <p><strong>Xác nhận phí:</strong> @Model.TrangThaiXacNhanPhi</p>
+        @if (Model.PhiChinhThuc < Model.PhiTamTinh) { <p role="status">Phí đã giảm sau kiểm định. Bạn không cần xác nhận lại.</p> }
+        @if (Model.TrangThaiXacNhanPhi == WarehouseRules.Declined) { <p>Vui lòng liên hệ kho để nhận lại hàng. Kho chưa bàn giao hàng cho Shipper.</p> }
+    }
+    else { <p>Đơn lịch sử: giữ nguyên phí @Model.PhiGiaoHang.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ; không có phí tạm tính gốc.</p> }
+</div>

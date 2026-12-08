@@ -1,4 +1,4 @@
-﻿@model SDMS.Models.HanhTrinhDonHang
+@model SDMS.Models.HanhTrinhDonHang
 @{
     ViewData["Title"] = "Cập nhật kết quả giao hàng";
 }
@@ -26,6 +26,7 @@
         Hoàn tất Đơn hàng #@Model.MaDonHang
     </h2>
 
+    <p><strong>@SDMS.Services.DeliveryTaskKind.Label(Model)</strong></p>
     <form asp-action="ConfirmDelivery" method="post" enctype="multipart/form-data">
         <input type="hidden" name="maHanhTrinh" value="@Model.MaHanhTrinh" />
         
@@ -42,20 +43,21 @@
             </label>
         </div>
 
+        <label>Người thực nhận (bắt buộc khi thành công)<input name="nguoiNhanThucTe" id="actual-recipient" maxlength="100" required class="glass" /></label>
         <div id="cod-section" class="form-group" style="margin-bottom: 1.5rem;">
             <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Số tiền thu hộ (COD) - VNĐ</label>
-            <input type="number" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); font-size: 1.125rem; font-weight: 700;" value="@Model.DonHang?.SoTienCOD" readonly />
+            <input type="number" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); font-size: 1.125rem; font-weight: 700;" value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? 0 : Model.DonHang?.SoTienCOD)" readonly />
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Định vị GPS / Địa điểm giao (ViTriHienTai)</label>
-            <input type="text" name="viTriHienTai" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" placeholder="Nhập địa chỉ hoặc toạ độ GPS..." value="@Model.DonHang?.DiaChiNguoiNhan" required />
+            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Địa điểm bàn giao thực tế</label>
+            <input type="text" name="viTriHienTai" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" placeholder="Nhập địa chỉ bàn giao..." value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? Model.DonHang?.DiaChiHoanNguoiGui : Model.DonHang?.DiaChiNguoiNhan)" required />
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
             <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Ảnh minh chứng thực tế</label>
-            <input type="file" name="proofImageFile" accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" />
-            <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc khi giao thất bại.</span>
+            <input type="file" name="proofImageFile" required accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" />
+            <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc cho kết quả giao và hoàn hàng.</span>
         </div>
 
         <div id="note-section" class="form-group" style="margin-bottom: 2.5rem;">
@@ -75,6 +77,8 @@
         const failLabel = document.getElementById('label-fail');
         const codSection = document.getElementById('cod-section');
 
+        document.getElementById('actual-recipient').required = success;
+        document.querySelector('[name=note]').required = !success;
         if (success) {
             successLabel.classList.add('active-success');
             failLabel.classList.remove('active-fail');

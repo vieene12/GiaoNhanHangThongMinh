@@ -26,7 +26,7 @@
 @if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
 @if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
 <div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;">
-    <h3>Phân công tuyến cho WarehouseShipper</h3>
+    <h3>Phân công tuyến cho Shipper</h3>
     <form asp-action="AssignDeliveryRoute" method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;">
         <select name="maNhanVien" required aria-label="Shipper"><option value="">-- Chọn Shipper --</option>@foreach (var shipper in shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select>
         <select name="maTuyen" required aria-label="Tuyến"><option value="">-- Chọn tuyến --</option>@foreach (var route in routes) { <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option> }</select>
@@ -36,7 +36,7 @@
 <div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;overflow-x:auto;">
     <h3>Đợt đang nhận đơn / đang giao</h3>
     <table class="premium-table">
-        <thead><tr><th>Đợt</th><th>WarehouseShipper</th><th>Số đơn</th><th>Kết quả</th><th>Mở lúc</th><th>Thao tác</th></tr></thead>
+        <thead><tr><th>Đợt</th><th>Shipper</th><th>Số đơn</th><th>Kết quả</th><th>Mở lúc</th><th>Thao tác</th></tr></thead>
         <tbody>
         @foreach (var batch in openBatches)
         {
@@ -78,12 +78,16 @@
 {
     var stock = order.TonKhos.FirstOrDefault(t => t.TrangThai == "Trong kho");
     <tr><td><strong>@order.MaDonHang</strong></td><td>@stock?.KhoHang?.TenKho</td><td>@stock?.ViTriLuuTru</td><td>@stock?.SoLuongKienHang</td><td>
-    <form asp-action="AssignDelivery" method="post" style="display:flex;gap:.5rem;">
+    <form asp-action="@(order.TrangThaiDonHang == SDMS.Services.DeliveryTaskKind.AwaitingSenderReturn ? "AssignSenderReturn" : "AssignDelivery")" method="post" style="display:flex;gap:.5rem;">
         <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
         <select name="maTuyen" required aria-label="Tuyến giao"><option value="">-- Chọn tuyến --</option>@foreach (var route in routes) { <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option> }</select>
         <select name="maNhanVien" required><option value="">-- Chọn Shipper --</option>@foreach (var shipper in shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select>
         <button type="submit" class="btn-premium">Phân công</button>
-    </form></td></tr>
+    </form>
+    <p>Đã thực hiện @order.SoLanGiaoKhach / @(order.GioiHanLanGiao?.ToString() ?? "Theo cấu hình") lần giao khách. Phí hoàn riêng: @order.PhiHoanNguoiGui</p>
+    <form asp-action="MarkSenderReturn" method="post" class="warehouse-form"><input type="hidden" name="maDonHang" value="@order.MaDonHang" />
+    <label>Lý do hoàn/miễn phí<input name="lyDo" maxlength="255" required /></label><label><input type="checkbox" name="loiVanChuyen" value="true" /> Lỗi đơn vị vận chuyển, miễn phí hoàn</label><button type="submit">Duyệt hoàn người gửi / miễn phí</button></form>
+    </td></tr>
 }
 @if (!Model.Any()) { <tr><td colspan="5" style="text-align:center;">Không có đơn chờ phân công.</td></tr> }
 </tbody></table></div>

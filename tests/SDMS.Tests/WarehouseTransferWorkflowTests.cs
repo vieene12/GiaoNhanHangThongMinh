@@ -34,7 +34,7 @@ public class WarehouseTransferWorkflowTests
         {
             TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider())
         };
-        var warehouse = new WarehouseController(context)
+        var warehouse = new WarehouseController(context, new DeliveryHandoverService(context, new DeliveryShiftService(context)), OperationalTestFactory.Operations(context))
         {
             TempData = new TempDataDictionary(new DefaultHttpContext(), new TestTempDataProvider())
         };

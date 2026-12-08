@@ -309,9 +309,17 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("CanCuTinhPhi")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
                     b.Property<string>("DeliveryNote")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("DiaChiHoanNguoiGui")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("DiaChiNguoiNhan")
                         .HasMaxLength(255)
@@ -325,14 +333,41 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<int?>("GioiHanLanGiao")
+                        .HasColumnType("int");
+
                     b.Property<string>("HinhThucThanhToan")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("KhoiLuongKhaiBao")
+                        .HasColumnType("decimal(10, 2)");
+
+                    b.Property<decimal?>("KhoiLuongThucTe")
+                        .HasColumnType("decimal(10, 2)");
+
+                    b.Property<decimal?>("KhoiLuongTinhCuoc")
+                        .HasColumnType("decimal(10, 2)");
+
+                    b.Property<string>("LuuYXuLy")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("LyDoHoanNguoiGui")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("MaKhachHang")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaPhanLoaiHang")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("MienPhiHoan")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime?>("NgayGiaoDuKien")
                         .HasColumnType("datetime2");
@@ -340,9 +375,21 @@ namespace SDMS.Data.Migrations
                     b.Property<DateTime?>("NgayHoanThanh")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("PhiChinhThuc")
+                        .HasColumnType("decimal(18, 2)");
+
                     b.Property<decimal>("PhiGiaoHang")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18, 2)");
+
+                    b.Property<decimal?>("PhiHoanNguoiGui")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<decimal?>("PhiTamTinh")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<int>("PhienBanPhi")
+                        .HasColumnType("int");
 
                     b.Property<string>("ProvinceCode")
                         .HasMaxLength(50)
@@ -363,6 +410,13 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
 
+                    b.Property<string>("SoDienThoaiNhanHoan")
+                        .HasMaxLength(15)
+                        .HasColumnType("nvarchar(15)");
+
+                    b.Property<int>("SoLanGiaoKhach")
+                        .HasColumnType("int");
+
                     b.Property<decimal>("SoTienCOD")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18, 2)");
@@ -372,7 +426,14 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("TenNguoiNhanHoan")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianXacNhanPhi")
                         .HasColumnType("datetime2");
 
                     b.Property<decimal>("TongKhoiLuong")
@@ -383,6 +444,10 @@ namespace SDMS.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TrangThaiXacNhanPhi")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("WardCode")
                         .HasMaxLength(50)
@@ -396,6 +461,8 @@ namespace SDMS.Data.Migrations
 
                     b.HasIndex("MaKhachHang");
 
+                    b.HasIndex("MaPhanLoaiHang");
+
                     b.ToTable("DonHang");
                 });
 
@@ -405,10 +472,23 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal?>("CodDangGiuKhiDong")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<string>("MaNguoiDong")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("MaPhanCongCa")
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<int>("SoThuTu")
                         .HasColumnType("int");
@@ -417,6 +497,9 @@ namespace SDMS.Data.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("ThoiGianMo")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianXuatPhat")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("TrangThai")
@@ -437,6 +520,91 @@ namespace SDMS.Data.Migrations
                         {
                             t.HasCheckConstraint("CK_DotGiaoHang_SoThuTu", "[SoThuTu] > 0");
                         });
+                });
+
+            modelBuilder.Entity("SDMS.Models.GoodsInspection", b =>
+                {
+                    b.Property<string>("MaKiemDinh")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("BaoBi")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CanCuTinhPhi")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("DaGiuHang")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("GhiChu")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("KetQua")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<decimal>("KhoiLuong")
+                        .HasColumnType("decimal(10, 2)");
+
+                    b.Property<string>("LuuYXuLy")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaDonHang")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaKhoHang")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaNhanVien")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaPhanLoaiHang")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<decimal?>("PhiChinhThuc")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<int>("PhienBan")
+                        .HasColumnType("int");
+
+                    b.Property<int>("SoKien")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ThoiGian")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TinhTrang")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("MaKiemDinh");
+
+                    b.HasIndex("MaKhoHang");
+
+                    b.HasIndex("MaNhanVien");
+
+                    b.HasIndex("MaDonHang", "PhienBan")
+                        .IsUnique();
+
+                    b.ToTable("KiemDinhHang");
                 });
 
             modelBuilder.Entity("SDMS.Models.HangHoa", b =>
@@ -488,7 +656,21 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
+                    b.Property<int?>("LanGiao")
+                        .HasColumnType("int");
+
+                    b.Property<string>("LoaiNhiemVu")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("GiaoKhach");
+
                     b.Property<string>("LyDoThatBai")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("LyDoTuChoiNhan")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
 
@@ -518,10 +700,36 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("MaXuatKhoNguon")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("NguoiNhanThucTe")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int?>("SoKienThucNhan")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SoKienTuChoiNhan")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ThoiGianHoanThanh")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ThoiGianNhanHang")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("ThoiGianTiepNhan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianTuChoiNhan")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime?>("ThoiGianXuLyThatBai")
@@ -544,7 +752,7 @@ namespace SDMS.Data.Migrations
 
                     b.HasIndex("MaDonHang")
                         .IsUnique()
-                        .HasFilter("[TrangThai] IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao')");
+                        .HasFilter("[TrangThai] IN (N'Chờ Admin xuất kho', N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao')");
 
                     b.HasIndex("MaKhoHoan");
 
@@ -553,6 +761,8 @@ namespace SDMS.Data.Migrations
                     b.HasIndex("MaNhanVien");
 
                     b.HasIndex("MaTuyen");
+
+                    b.HasIndex("MaXuatKhoNguon");
 
                     b.HasIndex("MaDotGiaoHang", "MaDonHang")
                         .IsUnique()
@@ -674,6 +884,10 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("MaPhanCongCa")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("MaShipperLienKho")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -739,6 +953,8 @@ namespace SDMS.Data.Migrations
                     b.HasIndex("MaNguoiTao");
 
                     b.HasIndex("MaNguoiXuatKho");
+
+                    b.HasIndex("MaPhanCongCa");
 
                     b.HasIndex("MaShipperLienKho");
 
@@ -817,8 +1033,16 @@ namespace SDMS.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10, 2)");
 
+                    b.Property<string>("MaBanGiaoNhiemVu")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("MaDonHang")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaHanhTrinhThuHoi")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -852,7 +1076,15 @@ namespace SDMS.Data.Migrations
 
                     b.HasKey("MaNhapKho");
 
+                    b.HasIndex("MaBanGiaoNhiemVu")
+                        .IsUnique()
+                        .HasFilter("[MaBanGiaoNhiemVu] IS NOT NULL");
+
                     b.HasIndex("MaDonHang");
+
+                    b.HasIndex("MaHanhTrinhThuHoi")
+                        .IsUnique()
+                        .HasFilter("[MaHanhTrinhThuHoi] IS NOT NULL");
 
                     b.HasIndex("MaKhoHang");
 
@@ -877,16 +1109,21 @@ namespace SDMS.Data.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("MaNhanVien")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime>("ThoiGian")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
                     b.HasKey("MaNhatKy");
 
                     b.HasIndex("MaNhanVien");
+
+                    b.HasIndex("UserId");
 
                     b.ToTable("NhatKyHeThong");
                 });
@@ -917,11 +1154,39 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<DateTime?>("ChoPhepNhanDen")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("CodDangGiuLucChot")
+                        .HasColumnType("decimal(18, 2)");
+
+                    b.Property<string>("GhiChuBanGiao")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("GioRaThucTe")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("GioVaoThucTe")
                         .HasColumnType("datetime2");
 
+                    b.Property<decimal?>("GioiHanKhoiLuong")
+                        .HasColumnType("decimal(10, 2)");
+
+                    b.Property<string>("LyDoGiaHan")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
                     b.Property<string>("MaCa")
                         .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaNguoiChot")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaNguoiGiaHan")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
@@ -933,12 +1198,25 @@ namespace SDMS.Data.Migrations
                     b.Property<DateTime>("NgayLam")
                         .HasColumnType("datetime2");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("ThoiGianChot")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("TrangThai")
                         .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("MaPhanCongCa");
+
+                    b.HasIndex("MaNguoiChot");
+
+                    b.HasIndex("MaNguoiGiaHan");
 
                     b.HasIndex("MaNhanVien");
 
@@ -1014,6 +1292,36 @@ namespace SDMS.Data.Migrations
                     b.HasIndex("MaTuyen");
 
                     b.ToTable("PhanCongTuyen");
+                });
+
+            modelBuilder.Entity("SDMS.Models.RoleMigrationArchive", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("DuLieuJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("KhoaDuLieu")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("LoaiDuLieu")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("ThoiGian")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("LuuTruChuyenDoiVaiTro");
                 });
 
             modelBuilder.Entity("SDMS.Models.SaiLechBanGiao", b =>
@@ -1094,6 +1402,109 @@ namespace SDMS.Data.Migrations
 
                             t.HasCheckConstraint("CK_SaiLechBanGiao_GiaiDoan", "[GiaiDoan] IN (N'Nhận vận chuyển', N'Bàn giao', N'Nhập kho đích')");
                         });
+                });
+
+            modelBuilder.Entity("SDMS.Models.TaskHandover", b =>
+                {
+                    b.Property<string>("MaBanGiao")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("ChapNhanSaiLech")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("GhiChuKiemDem")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Loai")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("LyDo")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MaCaNhan")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaHanhTrinhMoi")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaHanhTrinhNguon")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaNguoiDuyet")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaNguoiNhanKho")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaShipperGiao")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("MaShipperNhan")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SoKienDuKien")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SoKienThucNhan")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ThoiGianDuyet")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianGiao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ThoiGianNhan")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ThoiGianTao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("TrangThai")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("MaBanGiao");
+
+                    b.HasIndex("MaCaNhan");
+
+                    b.HasIndex("MaHanhTrinhMoi");
+
+                    b.HasIndex("MaHanhTrinhNguon")
+                        .IsUnique()
+                        .HasFilter("[TrangThai] IN (N'Chờ bàn giao kho', N'Đã duyệt', N'Chờ nhận')");
+
+                    b.HasIndex("MaNguoiDuyet");
+
+                    b.HasIndex("MaNguoiNhanKho");
+
+                    b.HasIndex("MaShipperGiao");
+
+                    b.HasIndex("MaShipperNhan");
+
+                    b.ToTable("BanGiaoNhiemVu");
                 });
 
             modelBuilder.Entity("SDMS.Models.ThanhToan", b =>
@@ -1192,7 +1603,7 @@ namespace SDMS.Data.Migrations
 
                     b.HasIndex("MaDonHang")
                         .IsUnique()
-                        .HasFilter("[TrangThai] = N'Trong kho'");
+                        .HasFilter("[TrangThai] IN (N'Trong kho', N'Tạm giữ')");
 
                     b.ToTable("TonKho");
                 });
@@ -1227,6 +1638,10 @@ namespace SDMS.Data.Migrations
                     b.Property<string>("MaXuatKho")
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("GhiChu")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("MaDonHang")
                         .IsRequired()
@@ -1280,7 +1695,7 @@ namespace SDMS.Data.Migrations
 
                     b.ToTable("XuatKho", t =>
                         {
-                            t.HasCheckConstraint("CK_XuatKho_MotLoaiHanhTrinh", "([MaHanhTrinh] IS NOT NULL AND [MaLenhChuyen] IS NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NOT NULL)");
+                            t.HasCheckConstraint("CK_XuatKho_MotLoaiHanhTrinh", "([MaHanhTrinh] IS NOT NULL AND [MaLenhChuyen] IS NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NOT NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NULL AND [TrangThai] = N'Trả người gửi tại kho')");
                         });
                 });
 
@@ -1362,7 +1777,14 @@ namespace SDMS.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SDMS.Models.NhomHang", "PhanLoaiHang")
+                        .WithMany()
+                        .HasForeignKey("MaPhanLoaiHang")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("KhachHang");
+
+                    b.Navigation("PhanLoaiHang");
                 });
 
             modelBuilder.Entity("SDMS.Models.DotGiaoHang", b =>
@@ -1374,6 +1796,33 @@ namespace SDMS.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("PhanCongCa");
+                });
+
+            modelBuilder.Entity("SDMS.Models.GoodsInspection", b =>
+                {
+                    b.HasOne("SDMS.Models.DonHang", "DonHang")
+                        .WithMany()
+                        .HasForeignKey("MaDonHang")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SDMS.Models.KhoHang", "KhoHang")
+                        .WithMany()
+                        .HasForeignKey("MaKhoHang")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SDMS.Models.NhanVien", "NhanVien")
+                        .WithMany()
+                        .HasForeignKey("MaNhanVien")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("DonHang");
+
+                    b.Navigation("KhoHang");
+
+                    b.Navigation("NhanVien");
                 });
 
             modelBuilder.Entity("SDMS.Models.HangHoa", b =>
@@ -1421,6 +1870,11 @@ namespace SDMS.Data.Migrations
                         .HasForeignKey("MaTuyen")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SDMS.Models.XuatKho", "XuatKhoNguon")
+                        .WithMany()
+                        .HasForeignKey("MaXuatKhoNguon")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("DonHang");
 
                     b.Navigation("DotGiaoHang");
@@ -1428,6 +1882,8 @@ namespace SDMS.Data.Migrations
                     b.Navigation("NhanVien");
 
                     b.Navigation("TuyenGiao");
+
+                    b.Navigation("XuatKhoNguon");
                 });
 
             modelBuilder.Entity("SDMS.Models.KhachHang", b =>
@@ -1480,6 +1936,11 @@ namespace SDMS.Data.Migrations
                         .HasForeignKey("MaNguoiXuatKho")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("SDMS.Models.PhanCongCa", "PhanCongCa")
+                        .WithMany()
+                        .HasForeignKey("MaPhanCongCa")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SDMS.Models.NhanVien", "ShipperLienKho")
                         .WithMany()
                         .HasForeignKey("MaShipperLienKho")
@@ -1500,6 +1961,8 @@ namespace SDMS.Data.Migrations
 
                     b.Navigation("NguoiXuatKho");
 
+                    b.Navigation("PhanCongCa");
+
                     b.Navigation("ShipperLienKho");
                 });
 
@@ -1514,11 +1977,21 @@ namespace SDMS.Data.Migrations
 
             modelBuilder.Entity("SDMS.Models.NhapKho", b =>
                 {
+                    b.HasOne("SDMS.Models.TaskHandover", "BanGiaoNhiemVu")
+                        .WithMany()
+                        .HasForeignKey("MaBanGiaoNhiemVu")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SDMS.Models.DonHang", "DonHang")
                         .WithMany("NhapKhos")
                         .HasForeignKey("MaDonHang")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("SDMS.Models.HanhTrinhDonHang", "HanhTrinhThuHoi")
+                        .WithMany()
+                        .HasForeignKey("MaHanhTrinhThuHoi")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SDMS.Models.KhoHang", "KhoHang")
                         .WithMany("NhapKhos")
@@ -1532,7 +2005,11 @@ namespace SDMS.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.Navigation("BanGiaoNhiemVu");
+
                     b.Navigation("DonHang");
+
+                    b.Navigation("HanhTrinhThuHoi");
 
                     b.Navigation("KhoHang");
 
@@ -1543,9 +2020,14 @@ namespace SDMS.Data.Migrations
                 {
                     b.HasOne("SDMS.Models.NhanVien", "NhanVien")
                         .WithMany("NhatKyHeThongs")
-                        .HasForeignKey("MaNhanVien")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("MaNhanVien");
+
+                    b.HasOne("SDMS.Models.ApplicationUser", "NguoiThucHien")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("NguoiThucHien");
 
                     b.Navigation("NhanVien");
                 });
@@ -1557,6 +2039,16 @@ namespace SDMS.Data.Migrations
                         .HasForeignKey("MaCa")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaNguoiChot")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaNguoiGiaHan")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("SDMS.Models.NhanVien", "NhanVien")
                         .WithMany("PhanCongCas")
@@ -1623,6 +2115,48 @@ namespace SDMS.Data.Migrations
                     b.Navigation("LenhChuyenKho");
 
                     b.Navigation("NguoiXuLy");
+                });
+
+            modelBuilder.Entity("SDMS.Models.TaskHandover", b =>
+                {
+                    b.HasOne("SDMS.Models.PhanCongCa", null)
+                        .WithMany()
+                        .HasForeignKey("MaCaNhan")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.HanhTrinhDonHang", null)
+                        .WithMany()
+                        .HasForeignKey("MaHanhTrinhMoi")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.HanhTrinhDonHang", "HanhTrinhNguon")
+                        .WithMany("BanGiaoDi")
+                        .HasForeignKey("MaHanhTrinhNguon")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaNguoiDuyet")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaNguoiNhanKho")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaShipperGiao")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("MaShipperNhan")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("HanhTrinhNguon");
                 });
 
             modelBuilder.Entity("SDMS.Models.ThanhToan", b =>
@@ -1738,6 +2272,11 @@ namespace SDMS.Data.Migrations
             modelBuilder.Entity("SDMS.Models.HangHoa", b =>
                 {
                     b.Navigation("ChiTietDonHangs");
+                });
+
+            modelBuilder.Entity("SDMS.Models.HanhTrinhDonHang", b =>
+                {
+                    b.Navigation("BanGiaoDi");
                 });
 
             modelBuilder.Entity("SDMS.Models.KhachHang", b =>

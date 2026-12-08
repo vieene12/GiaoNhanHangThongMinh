@@ -1,0 +1,20 @@
+@model IEnumerable<SDMS.Models.GoodsInspection>
+@using SDMS.Models
+@{ ViewData["Title"] = "Lịch sử kiểm định và chứng từ kho"; }
+<h1>Lịch sử kiểm định và chứng từ kho</h1>
+<a asp-action="Operations">Quay lại nghiệp vụ kho</a>
+<form method="get" class="warehouse-actions"><label>Mã đơn <input name="id" maxlength="20" /></label><button type="submit">Lọc</button></form>
+<p>Mỗi danh sách hiển thị tối đa 200 bản ghi gần nhất. Lọc mã đơn để xem lịch sử cụ thể.</p>
+<h2>Kiểm định</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Thời gian / người kiểm định</th><th>Đơn / kho</th><th>Kết quả / kiểm đếm</th><th>Ghi chú và căn cứ phí</th></tr></thead><tbody>
+@foreach (var item in Model) { <tr><td>@item.ThoiGian<br />@item.MaNhanVien</td><td>@item.MaDonHang<br />@item.MaKhoHang</td><td>@item.KetQua — @item.SoKien kiện / @item.KhoiLuong kg<br />Bao bì: @item.BaoBi<br />Tình trạng: @item.TinhTrang<br />Kho giữ: @(item.DaGiuHang ? "Có" : "Không")</td><td>@item.GhiChu<br />@item.LuuYXuLy<details><summary>Căn cứ phí phiên bản @item.PhienBan</summary><p>@item.CanCuTinhPhi</p></details></td></tr> }
+@if (!Model.Any()) { <tr><td colspan="4">Chưa có kiểm định.</td></tr> }
+</tbody></table></div>
+<h2>Nhập và hoàn kho</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Phiếu / đơn</th><th>Người lập / kho</th><th>Thời gian / số kiện</th><th>Nội dung</th></tr></thead><tbody>
+@foreach (var item in (IEnumerable<NhapKho>)ViewBag.Receipts) { <tr><td>@item.MaNhapKho<br />@item.MaDonHang</td><td>@item.MaNhanVien / @item.MaKhoHang</td><td>@item.ThoiGianNhap / @item.SoLuongKienHang</td><td>@item.TrangThaiKho<br />@item.TinhTrangDonHang<br />Thu hồi: @item.MaHanhTrinhThuHoi<br />Biên bản bàn giao: @item.MaBanGiaoNhiemVu</td></tr> }
+</tbody></table></div>
+<h2>Xuất kho</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Phiếu / đơn</th><th>Người lập / kho</th><th>Thời gian / số kiện</th><th>Nội dung</th></tr></thead><tbody>
+@foreach (var item in (IEnumerable<XuatKho>)ViewBag.Exports) { <tr><td>@item.MaXuatKho<br />@item.MaDonHang</td><td>@item.MaNhanVien / @item.MaKhoHang</td><td>@item.ThoiGianXuat / @item.SoLuongKienHang</td><td>@item.TrangThai<br />@item.GhiChu</td></tr> }
+</tbody></table></div>

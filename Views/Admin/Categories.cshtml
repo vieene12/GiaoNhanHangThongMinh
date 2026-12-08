@@ -79,7 +79,7 @@
                             <span class="badge" style="background: @levelBg; color: @levelTextColor;">@levelText</span>
                         </td>
                         <td>
-                            <button class="glass" onclick="openEditCategoryModal('@category.MaNhomHang', '@category.TenNhomHang.Replace("'", "\\'")', '@(category.MoTa?.Replace("'", "\\'")?.Replace("\r", "")?.Replace("\n", "\\n"))')" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
+                            <button class="glass" onclick="openEditCategoryModal(@System.Text.Json.JsonSerializer.Serialize(category.MaNhomHang), @System.Text.Json.JsonSerializer.Serialize(category.TenNhomHang), @System.Text.Json.JsonSerializer.Serialize(category.MoTa))" style="padding: 0.625rem; border: 1px solid #e2e8f0; color: #3b82f6; cursor: pointer; border-radius: 8px;" title="Sửa thông tin">
                                 <i class="fas fa-edit"></i>
                             </button>
                         </td>

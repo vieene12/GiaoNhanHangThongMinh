@@ -5950,3 +5950,21 @@ body.staff-layout .main-container label {
         padding: 0 1.25rem 2rem !important;
     }
 }
+
+/* Warehouse task forms reuse the application's colors and controls. */
+.warehouse-actions { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; margin-block:1.25rem; }
+.warehouse-section { padding-block:1.5rem; border-bottom:1px solid var(--border-color); }
+.warehouse-form { display:grid; gap:1rem; }
+.warehouse-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:1.25rem; }
+.warehouse-form label { display:grid; gap:.5rem; font-weight:600; }
+.warehouse-form input,.warehouse-form select,.warehouse-form textarea,.warehouse-actions input { min-width:0; max-width:100%; padding:.75rem; border:1px solid var(--border-color); border-radius:8px; color:var(--text-main); background:var(--card-bg); font:inherit; }
+.warehouse-form textarea { min-height:90px; resize:vertical; }
+.warehouse-form button { justify-self:start; }
+.warehouse-table-wrap { overflow-x:auto; }
+.warehouse-table-wrap table { min-width:760px; }
+.warehouse-table-wrap td { vertical-align:top; overflow-wrap:anywhere; }
+.warehouse-facts { display:flex; flex-wrap:wrap; gap:1rem 2rem; }
+.warehouse-facts dd { margin:0; font-variant-numeric:tabular-nums; }
+.warehouse-facts dt { color:var(--text-muted); }
+.warehouse-alert { color:var(--text-main); padding:1rem; border:1px solid var(--border-color); }
+.warehouse-order-info { overflow-wrap:anywhere; }

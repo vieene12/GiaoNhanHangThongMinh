@@ -144,6 +144,37 @@ public class DonHang
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PhiGiaoHang { get; set; }
 
+    [Column(TypeName = "decimal(10, 2)")]
+    public decimal? KhoiLuongKhaiBao { get; set; }
+    [Column(TypeName = "decimal(10, 2)")]
+    public decimal? KhoiLuongThucTe { get; set; }
+    [Column(TypeName = "decimal(10, 2)")]
+    public decimal? KhoiLuongTinhCuoc { get; set; }
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? PhiTamTinh { get; set; }
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? PhiChinhThuc { get; set; }
+    [StringLength(2000)]
+    public string? CanCuTinhPhi { get; set; }
+    [StringLength(30)]
+    public string? TrangThaiXacNhanPhi { get; set; }
+    public int PhienBanPhi { get; set; }
+    public int SoLanGiaoKhach { get; set; }
+    public int? GioiHanLanGiao { get; set; }
+    [Column(TypeName = "decimal(18, 2)")] public decimal? PhiHoanNguoiGui { get; set; }
+    public bool MienPhiHoan { get; set; }
+    [StringLength(255)] public string? LyDoHoanNguoiGui { get; set; }
+    [StringLength(255)] public string? DiaChiHoanNguoiGui { get; set; }
+    [StringLength(100)] public string? TenNguoiNhanHoan { get; set; }
+    [StringLength(15)] public string? SoDienThoaiNhanHoan { get; set; }
+    public DateTime? ThoiGianXacNhanPhi { get; set; }
+    [StringLength(20)]
+    public string? MaPhanLoaiHang { get; set; }
+    [ForeignKey(nameof(MaPhanLoaiHang))]
+    public NhomHang? PhanLoaiHang { get; set; }
+    [StringLength(500)]
+    public string? LuuYXuLy { get; set; }
+
     [Column(TypeName = "decimal(18, 2)")]
     [Range(0, 1000000000, ErrorMessage = "Số tiền COD phải từ 0 đến 1.000.000.000 đồng.")]
     public decimal SoTienCOD { get; set; }
@@ -225,6 +256,13 @@ public class KhoHang
 [Table("NhapKho")]
 public class NhapKho
 {
+    [StringLength(20)] public string? MaBanGiaoNhiemVu { get; set; }
+    [ForeignKey(nameof(MaBanGiaoNhiemVu))] public TaskHandover? BanGiaoNhiemVu { get; set; }
+    [StringLength(20)]
+    public string? MaHanhTrinhThuHoi { get; set; }
+
+    [ForeignKey(nameof(MaHanhTrinhThuHoi))]
+    public HanhTrinhDonHang? HanhTrinhThuHoi { get; set; }
     [Key]
     [StringLength(20)]
     public string MaNhapKho { get; set; } = string.Empty;
@@ -345,6 +383,8 @@ public class TonKho
 [Table("XuatKho")]
 public class XuatKho
 {
+    [StringLength(500)]
+    public string? GhiChu { get; set; }
     [Key, StringLength(20)]
     public string MaXuatKho { get; set; } = string.Empty;
 
@@ -427,6 +467,12 @@ public class LenhChuyenKho
 
     [Required, StringLength(20)]
     public string MaShipperLienKho { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string? MaPhanCongCa { get; set; }
+
+    [ForeignKey(nameof(MaPhanCongCa))]
+    public PhanCongCa? PhanCongCa { get; set; }
 
     [Required, StringLength(20)]
     public string MaNguoiTao { get; set; } = string.Empty;
@@ -536,6 +582,16 @@ public class SaiLechBanGiao
 [Table("HanhTrinhDonHang")]
 public class HanhTrinhDonHang
 {
+    [StringLength(20)] public string LoaiNhiemVu { get; set; } = SDMS.Services.DeliveryTaskKind.Customer;
+    public int? LanGiao { get; set; }
+    [StringLength(100)] public string? NguoiNhanThucTe { get; set; }
+    [StringLength(20)] public string? MaXuatKhoNguon { get; set; }
+    public XuatKho? XuatKhoNguon { get; set; }
+    public ICollection<TaskHandover> BanGiaoDi { get; set; } = new List<TaskHandover>();
+    [StringLength(255)]
+    public string? LyDoTuChoiNhan { get; set; }
+    public int? SoKienTuChoiNhan { get; set; }
+    public DateTime? ThoiGianTuChoiNhan { get; set; }
     [Key]
     [StringLength(20)]
     public string MaHanhTrinh { get; set; } = string.Empty;
@@ -558,6 +614,11 @@ public class HanhTrinhDonHang
     public TuyenGiao? TuyenGiao { get; set; }
 
     public DateTime ThoiGianTiepNhan { get; set; } = DateTime.Now;
+    public DateTime? ThoiGianNhanHang { get; set; }
+    public int? SoKienThucNhan { get; set; }
+
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
     public DateTime? ThoiGianHoanThanh { get; set; }
 
     [Required]
@@ -642,13 +703,16 @@ public class ThanhToan
 [Table("NhatKyHeThong")]
 public class NhatKyHeThong
 {
+    [StringLength(450)]
+    public string? UserId { get; set; }
+    [ForeignKey(nameof(UserId))]
+    public ApplicationUser? NguoiThucHien { get; set; }
     [Key]
     [StringLength(20)]
     public string MaNhatKy { get; set; } = string.Empty;
 
-    [Required]
     [StringLength(20)]
-    public string MaNhanVien { get; set; } = string.Empty;
+    public string? MaNhanVien { get; set; }
 
     [Required]
     [StringLength(100)]
@@ -752,6 +816,16 @@ public class PhanCongCa
     public string TrangThai { get; set; } = string.Empty;
 
     public DateTime? GioVaoThucTe { get; set; }
+    public DateTime? GioRaThucTe { get; set; }
+    public DateTime? ThoiGianChot { get; set; }
+    [StringLength(20)] public string? MaNguoiChot { get; set; }
+    [StringLength(500)] public string? GhiChuBanGiao { get; set; }
+    public DateTime? ChoPhepNhanDen { get; set; }
+    [StringLength(20)] public string? MaNguoiGiaHan { get; set; }
+    [StringLength(255)] public string? LyDoGiaHan { get; set; }
+    [Column(TypeName = "decimal(10, 2)")] public decimal? GioiHanKhoiLuong { get; set; }
+    [Column(TypeName = "decimal(18, 2)")] public decimal? CodDangGiuLucChot { get; set; }
+    [Timestamp] public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     [ForeignKey("MaCa")]
     public CaLamViec? CaLamViec { get; set; }
@@ -780,7 +854,13 @@ public class DotGiaoHang
     public string TrangThai { get; set; } = SDMS.Services.DeliveryBatchState.Open;
 
     public DateTime ThoiGianMo { get; set; } = DateTime.Now;
+    public DateTime? ThoiGianXuatPhat { get; set; }
     public DateTime? ThoiGianDong { get; set; }
+    [StringLength(20)] public string? MaNguoiDong { get; set; }
+    [Column(TypeName = "decimal(18, 2)")] public decimal? CodDangGiuKhiDong { get; set; }
+
+    [Timestamp]
+    public byte[] RowVersion { get; set; } = Array.Empty<byte>();
 
     [ForeignKey(nameof(MaPhanCongCa))]
     public PhanCongCa? PhanCongCa { get; set; }

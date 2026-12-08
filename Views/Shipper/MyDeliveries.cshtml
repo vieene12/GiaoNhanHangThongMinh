@@ -23,7 +23,7 @@
         <h2 style="font-size: 1.5rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 0.75rem;">
             <i class="fas fa-barcode" style="color: var(--accent-primary); font-size: 1.65rem;"></i> Tiếp nhận tại Kho
         </h2>
-        <p style="color: var(--text-muted); font-size: 0.9375rem; margin-top: 0.5rem;">Tiến đến kệ hàng được phân công. Quét mã vận đơn để tiếp nhận giao hàng.</p>
+        <p style="color: var(--text-muted); font-size: 0.9375rem; margin-top: 0.5rem;">Tiến đến kệ hàng được phân công. Chờ Admin xác nhận xuất, kiểm đếm số kiện rồi xác nhận nhận hàng.</p>
     </div>
     <div>
         <button id="btn-start-scan" class="btn-premium" style="background-color: #2563eb !important; background: linear-gradient(135deg, #2563eb, #3b82f6) !important; color: #ffffff !important; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.35); display: flex; align-items: center; gap: 0.65rem; font-size: 1rem; padding: 0.85rem 1.65rem; border-radius: 0.75rem; border: none; cursor: pointer; transition: all 0.2s; font-weight: 700;">
@@ -42,10 +42,11 @@
         <strong>Đợt @activeBatch.SoThuTu:</strong>
         <span>@activeBatch.MaDotGiaoHang — @activeBatch.HanhTrinhDonHangs.Count/@SDMS.Services.DeliveryBatchState.MaximumOrders đơn</span>
         <p>Trạng thái đợt: <strong>@activeBatch.TrangThai</strong></p>
-        @if (activeBatch.TrangThai == DeliveryBatchState.Open && User.IsInRole(RoleNames.WarehouseShipper))
+        @if (activeBatch.TrangThai == DeliveryBatchState.Open && User.IsInRole(RoleNames.Shipper))
         {
             var allReceived = activeBatch.HanhTrinhDonHangs.Count > 0
-                && activeBatch.HanhTrinhDonHangs.All(h => h.TrangThai == DeliveryJourneyState.Received);
+                && activeBatch.HanhTrinhDonHangs.Any(h => h.TrangThai == DeliveryJourneyState.Received)
+                && activeBatch.HanhTrinhDonHangs.All(h => h.TrangThai == DeliveryJourneyState.Received || h.TrangThai == DeliveryJourneyState.Withdrawn);
             <form asp-action="StartDeliveryBatch" method="post">
                 <input type="hidden" name="maDotGiaoHang" value="@activeBatch.MaDotGiaoHang" />
                 <button type="submit" class="btn-premium" disabled="@(!allReceived)">Bắt đầu đợt giao</button>
@@ -56,6 +57,28 @@
 </div>
 
 <div style="display: grid; grid-template-columns: 1fr; gap: 1.5rem;">
+    @foreach (var task in Model)
+    {
+        <details class="warehouse-section"><summary>@task.MaDonHang — @DeliveryTaskKind.Label(task) — Phân loại và lưu ý xử lý</summary>
+            @if (task.DonHang != null) { <partial name="_WarehouseOrderInfo" model="task.DonHang" /> }
+            @if (DeliveryJourneyState.IsWaitingForPickup(task.TrangThai))
+            {
+                <p>@task.LyDoTuChoiNhan</p>
+                <form asp-action="RefusePickup" method="post" class="warehouse-form">
+                    <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
+                    <label>Số kiện kiểm đếm<input name="soKien" type="number" min="0" max="100000" required /></label>
+                    <label>Lý do từ chối nhận<textarea name="lyDo" maxlength="255" required></textarea></label>
+                    <button type="submit">Báo sai lệch / hư hỏng, từ chối nhận</button>
+                </form>
+            }
+        </details>
+    }
+    <p><a asp-action="Operations">Check-in/check-out, giao lại kho và bàn giao nhiệm vụ</a></p>
+    <h3>Chờ Admin xác nhận xuất kho</h3>
+    @foreach (var item in Model.Where(m => m.TrangThai == DeliveryJourneyState.WaitingForExport))
+    {
+        <p><strong>@item.MaDonHang</strong> — chưa được nhận; Admin kho nguồn đang giữ hàng.</p>
+    }
     <h3 style="font-size: 1.125rem; font-weight: 700; color: var(--text-main);">Đơn hàng chờ lấy (@Model.Count(m => DeliveryJourneyState.IsWaitingForPickup(m.TrangThai)))</h3>
     
     @foreach (var item in Model.Where(m => DeliveryJourneyState.IsWaitingForPickup(m.TrangThai)))
@@ -66,13 +89,14 @@
                     <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Mã vận đơn</div>
                     <div style="font-weight: 800; font-size: 1.25rem; color: var(--accent-primary);">@item.MaDonHang</div>
                     <div style="margin-top: 0.75rem; color: var(--text-muted);">
-                        <i class="fas fa-map-marker-alt" style="color: var(--accent-primary); margin-right: 0.5rem;"></i> @item.DonHang?.DiaChiNguoiNhan
+                        <i class="fas fa-map-marker-alt" style="color: var(--accent-primary); margin-right: 0.5rem;"></i> @(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan)
                     </div>
                 </div>
                 <form asp-action="ScanToPickUp" method="post">
                     <input type="hidden" name="maHanhTrinh" value="@item.MaHanhTrinh" />
+                    <label>Số kiện thực nhận <input name="soKienThucNhan" type="number" min="1" required /></label>
                     <button type="submit" class="btn-premium" style="color: #ffffff !important;">
-                        <i class="fas fa-qrcode"></i> Quét nhận hàng
+                        <i class="fas fa-qrcode"></i> Xác nhận nhận đủ hàng
                     </button>
                 </form>
             </div>
@@ -84,7 +108,7 @@
     {
         <div class="glass" style="padding:1.5rem;">
             <strong>@item.MaDonHang</strong>
-            <p>@item.DonHang?.DiaChiNguoiNhan</p>
+            <p>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan)</p>
             <span>Đã quét nhận — chưa xuất phát giao khách</span>
         </div>
     }
@@ -99,8 +123,8 @@
             <div style="display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <div style="font-weight: 800; color: var(--accent-primary); font-size: 1.125rem;">@item.MaDonHang</div>
-                    <div style="margin-top: 0.25rem;">Người nhận: <strong style="color: var(--text-main);">@item.DonHang?.TenNguoiNhan</strong></div>
-                    <div style="font-size: 0.875rem; color: var(--text-muted);"><i class="fas fa-phone"></i> @item.DonHang?.SoDienThoaiNguoiNhan</div>
+                    <div style="margin-top: 0.25rem;">Người nhận: <strong style="color: var(--text-main);">@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.TenNguoiNhanHoan : item.DonHang?.TenNguoiNhan)</strong></div>
+                    <div style="font-size: 0.875rem; color: var(--text-muted);"><i class="fas fa-phone"></i> @(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.SoDienThoaiNhanHoan : item.DonHang?.SoDienThoaiNguoiNhan)</div>
                 </div>
                 <a asp-action="UpdateStatus" asp-route-id="@item.MaHanhTrinh" class="btn-premium" style="background: var(--card-bg); color: var(--primary); border: 1px solid var(--primary); text-decoration: none;">
                     Cập nhật kết quả
@@ -199,6 +223,7 @@
         <form id="quick-confirm-form" action="/Shipper/ConfirmDelivery" method="post" enctype="multipart/form-data">
             @Html.AntiForgeryToken()
             <input type="hidden" name="maHanhTrinh" id="modal-maHanhTrinh" />
+            <label>Người thực nhận<input id="modal-actual-recipient" name="nguoiNhanThucTe" maxlength="100" required /></label>
             
             <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.2); border-radius: 0.75rem; padding: 1rem; margin-bottom: 1.5rem;">
                 <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Đơn hàng đang xử lý</div>
@@ -243,7 +268,7 @@
             <!-- Proof Image -->
             <div class="form-group" style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.25rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Ảnh minh chứng thực tế</label>
-                <input type="file" name="proofImageFile" id="modal-proofImageFile" accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 0.9rem;" />
+                <input type="file" name="proofImageFile" required id="modal-proofImageFile" accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 0.9rem;" />
                 <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc khi giao thất bại.</span>
             </div>
 
@@ -520,17 +545,27 @@
             }, 1000);
         };
 
-        const submitOrderCode = (code) => {
+        const submitOrderCode = (code, actualCount = null) => {
             $.ajax({
                 url: '/Shipper/ScanOrderCode',
                 type: 'POST',
                 data: {
                     maDonHang: code,
+                    soKienThucNhan: actualCount,
                     __RequestVerificationToken: document.querySelector('input[name="__RequestVerificationToken"]').value
                 },
                 success: function(response) {
                     if (response.success) {
-                        if (response.action === "addedToDelivery") {
+                        if (response.action === "confirmPickup") {
+                            const input = window.prompt(`Phiếu xuất: ${response.soKienDuKien} kiện. Nhập số kiện bạn đã kiểm đếm thực tế:`);
+                            if (input === null) { isProcessingScan = false; return; }
+                            const count = Number(input);
+                            if (!Number.isSafeInteger(count) || count <= 0) {
+                                showScannerCountdown("SỐ KIỆN KHÔNG HỢP LỆ");
+                                return;
+                            }
+                            submitOrderCode(code, count);
+                        } else if (response.action === "addedToDelivery") {
                             playSound('success');
                             showToast(response.message, true);
                             setTimeout(() => {
@@ -589,6 +624,7 @@
         };
 
         function modalToggleStatus(success) {
+            document.getElementById("modal-actual-recipient").required = success;
             const successLabel = document.getElementById('modal-label-success');
             const failLabel = document.getElementById('modal-label-fail');
             const codSection = document.getElementById('modal-cod-section');

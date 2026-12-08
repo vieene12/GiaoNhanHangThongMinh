@@ -54,7 +54,9 @@ public class DeliveryBatchRulesTests
     [Fact]
     public void Scanned_order_must_wait_for_dispatch_before_delivery_result()
     {
-        Assert.True(OrderStateMachine.CanTransition(OrderStateMachine.DaPhanCong, OrderStateMachine.ChoXuatPhat));
+        Assert.True(OrderStateMachine.CanTransition(OrderStateMachine.DaPhanCong, OrderStateMachine.ChoShipperNhan));
+        Assert.True(OrderStateMachine.CanTransition(OrderStateMachine.ChoShipperNhan, OrderStateMachine.ChoXuatPhat));
+        Assert.False(OrderStateMachine.CanTransition(OrderStateMachine.DaPhanCong, OrderStateMachine.ChoXuatPhat));
         Assert.False(OrderStateMachine.CanTransition(OrderStateMachine.DaPhanCong, OrderStateMachine.DangGiaoHang));
         Assert.False(OrderStateMachine.CanTransition(OrderStateMachine.ChoXuatPhat, OrderStateMachine.GiaoThanhCong));
         Assert.False(OrderStateMachine.CanTransition(OrderStateMachine.ChoXuatPhat, OrderStateMachine.GiaoThatBai));
