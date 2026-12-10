@@ -111,7 +111,7 @@ public class DeliveryPhase3Tests(ITestOutputHelper output)
         async Task Start(string order,string employee)
         { var h=await Journey(order);await using var db=Open();var c=Shipper(db,employee);await c.StartDeliveryBatch(h.MaDotGiaoHang!);Assert.Null(c.TempData["ErrorMessage"]); }
         async Task Complete(string order,string employee,bool success)
-        {var h=await Journey(order);await using var db=Open();var c=Shipper(db,employee);await c.ConfirmDelivery(h.MaHanhTrinh,success,success?"Delivered":"Recipient unavailable","Actual handover address",OperationalTestFactory.Proof(),success?"Actual recipient":null);Assert.Null(c.TempData["ErrorMessage"]);}
+        {var h=await Journey(order);await using var db=Open();var c=Shipper(db,employee);await c.ConfirmDelivery(h.MaHanhTrinh,success,success?"Delivered":"Recipient unavailable","Actual handover address",OperationalTestFactory.Proof(),success?"Actual recipient":null,success && !DeliveryTaskKind.IsReturn(h)?50000m:0m);Assert.Null(c.TempData["ErrorMessage"]);}
         async Task<string?> CloseBatch(string order){var h=await Journey(order);await using var db=Open();return await OperationalTestFactory.Operations(db).CloseBatchAsync(h.MaDotGiaoHang!,"ADMIN");}
         async Task Expire(string employee)
         {await using var db=Open();var p=(await db.PhanCongCas.FindAsync("P_"+employee))!;p.NgayLam=DateTime.Today.AddDays(-1);p.GioVaoThucTe=DateTime.Today.AddDays(-1).AddHours(8);await db.SaveChangesAsync();}
@@ -161,7 +161,18 @@ public class DeliveryPhase3Tests(ITestOutputHelper output)
         await using(var db=Open()) {Assert.Null(await OperationalTestFactory.Operations(db).CheckOutAsync("P_A","A"));Assert.Null(await OperationalTestFactory.Operations(db).CloseShiftAsync("P_A","ADMIN","Returned goods reconciled"));}
 
         var ongoing=await Order();Assert.Null(await Assign(ongoing,"B"));await Pickup(ongoing,"B");await Start(ongoing,"B");await Expire("B");await Complete(ongoing,"B",true);Assert.Null(await CloseBatch(ongoing));
-        await using(var db=Open()) {Assert.Null(await OperationalTestFactory.Operations(db).CheckOutAsync("P_B","B"));Assert.Null(await OperationalTestFactory.Operations(db).CloseShiftAsync("P_B","ADMIN","COD held for phase 4"));Assert.Equal(50000,(await db.PhanCongCas.FindAsync("P_B"))!.CodDangGiuLucChot);}
+        await using(var db=Open())
+        {
+            Assert.Null(await OperationalTestFactory.Operations(db).CheckOutAsync("P_B","B"));
+            Assert.NotNull(await OperationalTestFactory.Operations(db).CloseShiftAsync("P_B","ADMIN","Cash still held"));
+            var pay=(await db.ThanhToans.SingleAsync(p=>p.MaDonHang==ongoing)).MaThanhToan;
+            var ledger=new CodLedgerService(db);var request=Guid.NewGuid();var lines=new[]{new CodLineInput{PaymentId=pay,Amount=50000}};
+            Assert.Null(await ledger.CreateAsync("B","Remittance",request,lines,"Phase 4 cash handover"));
+            var doc=await db.CodDocuments.SingleAsync(d=>d.RequestId==request);
+            Assert.Null(await ledger.ConfirmAsync(doc.Id,"ADMIN",lines,"Counted full cash","test-proof.pdf",null,null));
+            Assert.Null(await OperationalTestFactory.Operations(db).CloseShiftAsync("P_B","ADMIN","Cash counted, customer payout still pending"));
+            Assert.Equal(0,(await db.PhanCongCas.FindAsync("P_B"))!.CodDangGiuLucChot);
+        }
 
         await NewShipper("X");await NewShipper("Y");Assert.Null(await CheckIn("X"));Assert.Null(await CheckIn("Y"));
         var moved=await Order();Assert.Null(await Assign(moved,"X"));await Pickup(moved,"X");await Start(moved,"X");await Expire("X");var source=await Journey(moved);

@@ -37,22 +37,5 @@
     @if (!returns.Any()) { <p>Không có đơn chờ hoàn kho.</p> }
 </div>
 <div class="glass" style="padding:1.5rem;overflow-x:auto;">
-    <h2>COD của tôi</h2>
-    <p>Đang giữ: <strong>@Model.Where(t => t.TrangThaiThanhToan == CodPaymentState.Collected).Sum(t => t.SoTienThanhToan).ToString("N0") đ</strong>. Bàn giao tiền cho Admin để xác nhận đã nộp; COD được theo dõi riêng với phí vận chuyển.</p>
-    <table class="premium-table">
-        <thead><tr><th>Đơn</th><th>COD</th><th>Trạng thái</th><th>Ngày nộp</th><th>Ngày đối soát</th></tr></thead>
-        <tbody>
-        @foreach (var payment in Model)
-        {
-            <tr><td>@payment.MaDonHang</td><td>@payment.SoTienThanhToan.ToString("N0") đ</td><td>
-                @(payment.TrangThaiThanhToan ?? "Chưa rõ trạng thái")
-                @if (!CodPaymentState.HasConfirmedCollection(payment.TrangThaiThanhToan))
-                {
-                    <small> — Cần xác minh với Admin, chưa tính tiền đang giữ</small>
-                }
-            </td><td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td><td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td></tr>
-        }
-        @if (!Model.Any()) { <tr><td colspan="5">Chưa có COD đã thu.</td></tr> }
-        </tbody>
-    </table>
+    <h2>COD của tôi</h2><p>Tiền đang giữ đã xác minh: @ViewBag.CodHeld đ. <a asp-controller="Cod" asp-action="Index">Xem số dư chi tiết, kê khai bàn giao và lịch sử COD</a></p>
 </div>

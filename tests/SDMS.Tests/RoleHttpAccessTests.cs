@@ -34,6 +34,15 @@ public class RoleHttpAccessTests
     }
 
     [Theory]
+    [InlineData("Customer", "/Cod/Declare")]
+    [InlineData("Admin", "/Cod/Declare")]
+    [InlineData("Shipper", "/Cod/Record")]
+    [InlineData("Customer", "/Cod/Record")]
+    [InlineData("Shipper", "/Cod/Confirm")]
+    [InlineData("Customer", "/Cod/Confirm")]
+    [InlineData("Customer", "/Cod/Cancel")]
+    [InlineData("WarehouseShipper", "/Cod/Declare")]
+    [InlineData(null, "/Cod/Declare")]
     [InlineData("Shipper", "/Warehouse/ConfirmReceipt")]
     [InlineData("Shipper", "/Warehouse/ReceiveTaskReturn")]
     [InlineData("Customer", "/Warehouse/ReceiveTaskReturn")]

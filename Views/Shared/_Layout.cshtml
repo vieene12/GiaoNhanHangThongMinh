@@ -166,6 +166,7 @@
             </a>
 
             <div class="sidebar-nav">
+                <a class="sidebar-item" asp-controller="Cod" asp-action="Index"><i class="fas fa-money-bill-wave"></i> COD và đối soát</a>
                 @if (User.IsInRole("Admin"))
                 {
                     <a class="sidebar-item @(currentController == "Admin" && currentAction == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index" title="Tổng quan">
@@ -396,7 +397,8 @@
         }
 
         <div style="display: flex; align-items: center; gap: 1.25rem;">
-            <partial name="_LoginPartial" />
+            @if (User.IsInRole("Customer")) { <a asp-controller="Cod" asp-action="Index">COD của tôi</a> }
+                <partial name="_LoginPartial" />
             @if (!isStaffOrAdmin)
             {
                 <a asp-controller="Customer" asp-action="CreateOrder" class="btn-premium">

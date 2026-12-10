@@ -118,7 +118,20 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.ok((await customer.locator('body').innerText()).toLocaleLowerCase('vi-VN').includes('đã hoàn người gửi'));
     await customer.screenshot({ path: path.join(artifacts, 'sender-return-history.png'), fullPage: true });
     await post(shipper, '/Shipper/Operations', '/Shipper/CheckOut', { maPhanCongCa: 'UI_PC' });
-    await post(admin, '/Admin/ShiftOperations', '/Admin/CloseShift', { maPhanCongCa: 'UI_PC', ghiChu: 'Checked physical tasks and retained COD, pending phase 4' });
+    // Phase 4: close goods independently, then count money before ordinary shift closure.
+    await go(shipper, '/Cod');
+    const outstanding = await shipper.locator('form[action="/Cod/Declare"] select').first().locator('option').evaluateAll(options => options.filter(o=>o.value).map(o=>({id:o.value,amount:Number(o.textContent.split(' — còn kê khai ')[1].replace(/\D/g,''))/100})));
+    for(const cash of outstanding) {
+      const key=require('node:crypto').randomUUID();
+      await post(shipper,'/Cod','/Cod/Declare',{requestId:key,note:'Regression cash handover','lines[0].PaymentId':cash.id,'lines[0].Amount':String(cash.amount)});
+      await go(admin,'/Cod');
+      const doc=admin.locator('[data-document][data-kind="Remittance"][data-status="Pending"]').first();const id=await doc.getAttribute('data-document');
+      const token=await doc.locator('[name="__RequestVerificationToken"]').first().inputValue();
+      const r=await admin.request.post('/Cod/Confirm',{multipart:{id,note:'Counted full cash',proof,__RequestVerificationToken:token,'lines[0].PaymentId':cash.id,'lines[0].Amount':String(cash.amount)}});assert.equal(r.status(),200);
+    }
+    await post(admin, '/Admin/ShiftOperations', '/Admin/CloseShift', { maPhanCongCa: 'UI_PC', ghiChu: 'Goods and money counted; payout may follow' });
+    await go(admin,'/Admin/ShiftOperations');assert.ok((await admin.locator('body').innerText()).includes('Đã chốt ca'));
+
     await go(admin, '/Admin/ShiftOperations'); await admin.screenshot({ path: path.join(artifacts, 'closed-shift.png'), fullPage: true });
     await go(shipper, '/Shipper/Operations');
     assert.equal(await shipper.locator('form[action="/Shipper/CheckOut"]').count(), 0);

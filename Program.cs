@@ -53,6 +53,7 @@ builder.Services.AddOptions<DeliveryOperationsOptions>().Bind(builder.Configurat
     .ValidateDataAnnotations().ValidateOnStart();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DeliveryOperationsService>();
+builder.Services.AddScoped<CodLedgerService>();
 
 var app = builder.Build();
 

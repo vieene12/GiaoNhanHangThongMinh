@@ -37,10 +37,19 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<RoleMigrationArchive> RoleMigrationArchives { get; set; }
     public DbSet<GoodsInspection> GoodsInspections { get; set; }
     public DbSet<TaskHandover> TaskHandovers { get; set; }
+    public DbSet<CodDocument> CodDocuments { get; set; }
+    public DbSet<CodEntry> CodEntries { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<CodDocument>().HasIndex(d => d.RequestId).IsUnique();
+        builder.Entity<CodDocument>().HasOne<NhanVien>().WithMany().HasForeignKey(d => d.CreatedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CodDocument>().HasOne<NhanVien>().WithMany().HasForeignKey(d => d.ConfirmedBy).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CodEntry>().HasOne(e => e.Document).WithMany(d => d.Entries).HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CodEntry>().HasOne(e => e.Payment).WithMany(p => p.CodEntries).HasForeignKey(e => e.PaymentId).OnDelete(DeleteBehavior.Restrict);
+        builder.Entity<CodEntry>().HasIndex(e => new { e.DocumentId, e.PaymentId }).IsUnique();
+        builder.Entity<ThanhToan>().HasOne<HanhTrinhDonHang>().WithMany().HasForeignKey(t => t.CodJourneyId).OnDelete(DeleteBehavior.Restrict);
 
         builder.Entity<HanhTrinhDonHang>().HasOne(h => h.XuatKhoNguon).WithMany()
             .HasForeignKey(h => h.MaXuatKhoNguon).OnDelete(DeleteBehavior.Restrict);

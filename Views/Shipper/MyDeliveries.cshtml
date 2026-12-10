@@ -259,6 +259,7 @@
                 <input type="number" id="modal-codAmount" class="glass" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border-color); font-size: 1.1rem; font-weight: 700;" value="0" readonly />
             </div>
 
+            <label>COD thực thu (nhập số tiền, không tự lấy COD phải thu)<input name="codThucThu" id="modal-actualCod" type="number" min="0" max="1000000000" step="0.01" /></label>
             <!-- GPS location -->
             <div class="form-group" style="margin-bottom: 1rem;">
                 <label style="display: block; margin-bottom: 0.25rem; color: var(--text-muted); font-size: 0.85rem; font-weight: 600;">Vị trí thực tế giao hàng</label>
@@ -603,6 +604,7 @@
             document.getElementById('modal-display-diaChi').innerText = data.diaChi;
             
             document.getElementById('modal-codAmount').value = data.soTienCOD;
+            document.getElementById('modal-actualCod').value = '';
             document.getElementById('modal-viTriHienTai').value = data.diaChi;
             document.getElementById('modal-proofImageFile').value = '';
             document.getElementById('modal-note').value = '';

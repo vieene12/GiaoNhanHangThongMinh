@@ -109,7 +109,7 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
                            (N'H_OLD_RECEIVED',N'OLD_RECEIVED',N'LEGACY_TEST',N'B_LEGACY',GETDATE(),N'Đã nhận hàng');
                 """);
             await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO XuatKho (MaXuatKho,MaDonHang,MaKhoHang,MaNhanVien,MaHanhTrinh,SoLuongKienHang,ThoiGianXuat,TrangThai) VALUES (N'X_OLD',N'OLD_RECEIVED',N'K1',{legacyId},N'H_OLD_RECEIVED',2,{DateTime.Now},N'Đã xuất kho')");
-            db.ThanhToans.Add(new ThanhToan { MaThanhToan = "COD_OLD", MaDonHang = "OLD_RECEIVED", MaShipper = legacyId, SoTienThanhToan = 50000, PhuongThucThanhToan = "COD", TrangThaiThanhToan = CodPaymentState.Collected });
+            await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan) VALUES (N'COD_OLD',N'OLD_RECEIVED',{legacyId},50000,N'COD',GETDATE(),{CodPaymentState.Collected})");
             await db.SaveChangesAsync();
         }
 
@@ -245,12 +245,12 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
                     SoKienDuKien = 3, SoKienThucNhan = 2, ChenhLech = -1, LoaiSaiLech = "Shortage" };
                 db.SaiLechBanGiaos.Add(discrepancy);
                 await db.SaveChangesAsync();
-                await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient");
+                await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient",50000m);
                 Assert.NotNull(controller.TempData["ErrorMessage"]);
                 Assert.False(await db.ThanhToans.AnyAsync(t => t.MaDonHang == delivery.Order));
                 discrepancy.TrangThai = WarehouseTransferWorkflow.Resolved;
                 await db.SaveChangesAsync();
-                await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient");
+                await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient",50000m);
                 Assert.False(await db.ThanhToans.AnyAsync(t => t.MaDonHang == delivery.Order));
                 discrepancy.MaNguoiXuLy = adminId;
                 discrepancy.ThoiGianXuLy = DateTime.Now;
@@ -258,11 +258,36 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
                 await db.SaveChangesAsync();
                 db.ChangeTracker.Clear();
             }
-            await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient");
+            await controller.ConfirmDelivery(delivery.Journey, true, "", "", OperationalTestFactory.Proof(), "Test recipient",50000m);
             db.ChangeTracker.Clear();
             Assert.Equal(actual == 2 ? DeliveryJourneyState.Succeeded : DeliveryJourneyState.Delivering,
                 (await db.HanhTrinhDonHangs.FindAsync(delivery.Journey))!.TrangThai);
             Assert.Equal(actual == 2 ? 1 : 0, await db.ThanhToans.CountAsync(t => t.MaDonHang == delivery.Order));
+        }
+
+        // Phase 4: actual cash is mandatory and independent from the expected amount.
+        foreach(var amounts in new[]{(Expected:0m,Actual:0m),(Expected:50000m,Actual:40000m),(Expected:50000m,Actual:60000m),(Expected:50000m,Actual:0m)})
+        {
+            var cash=await NewScenarioAsync(Open);
+            await using var db=Open();
+            var service=new DeliveryHandoverService(db,new DeliveryShiftService(db));
+            Assert.Null(await service.ExportAsync(cash.Journey,adminId));Assert.Null(await service.ReceiveAsync(cash.Journey,cash.Employee,2));
+            var journey=await db.HanhTrinhDonHangs.Include(h=>h.DotGiaoHang).SingleAsync(h=>h.MaHanhTrinh==cash.Journey);
+            journey.TrangThai=DeliveryJourneyState.Delivering;journey.DotGiaoHang!.TrangThai=DeliveryBatchState.Delivering;
+            var order=(await db.DonHangs.FindAsync(cash.Order))!;order.TrangThaiDonHang=OrderStateMachine.DangGiaoHang;order.SoTienCOD=amounts.Expected;
+            await db.SaveChangesAsync();db.ChangeTracker.Clear();
+            var controller=As(new ShipperController(db,OperationalTestFactory.Environment(),new DeliveryShiftService(db),new DeliveryHandoverService(db,new DeliveryShiftService(db)),OperationalTestFactory.Operations(db)),cash.User,RoleNames.Shipper);
+            if(amounts.Expected>0)
+            {
+                await controller.ConfirmDelivery(cash.Journey,true,"","",OperationalTestFactory.Proof(),"Recipient");
+                Assert.False(await db.ThanhToans.AnyAsync(p=>p.MaDonHang==cash.Order));
+                Assert.Equal(DeliveryJourneyState.Delivering,(await db.HanhTrinhDonHangs.FindAsync(cash.Journey))!.TrangThai);
+            }
+            await controller.ConfirmDelivery(cash.Journey,true,"","",OperationalTestFactory.Proof(),"Recipient",amounts.Actual);
+            await controller.ConfirmDelivery(cash.Journey,true,"","",OperationalTestFactory.Proof(),"Recipient",amounts.Actual);
+            db.ChangeTracker.Clear();Assert.Equal(DeliveryJourneyState.Succeeded,(await db.HanhTrinhDonHangs.FindAsync(cash.Journey))!.TrangThai);
+            var cashRows=await db.ThanhToans.Where(p=>p.MaDonHang==cash.Order).ToListAsync();
+            if(amounts.Expected==0)Assert.Empty(cashRows);else{var row=Assert.Single(cashRows);Assert.Equal(amounts.Actual,row.CodCollected);Assert.Equal(amounts.Expected,row.CodExpected);}
         }
 
         // The same role handles transfers, but only its assigned task and active shift.

@@ -658,6 +658,12 @@ public class HanhTrinhDonHang
 [Table("ThanhToan")]
 public class ThanhToan
 {
+    [Column(TypeName = "decimal(18,2)")] public decimal? CodExpected { get; set; }
+    [Column(TypeName = "decimal(18,2)")] public decimal? CodCollected { get; set; }
+    [StringLength(20)] public string? CodJourneyId { get; set; }
+    public int CodRevision { get; set; }
+    [Timestamp] public byte[] RowVersion { get; set; } = [];
+    public ICollection<CodEntry> CodEntries { get; set; } = new List<CodEntry>();
     [Key]
     [StringLength(20)]
     public string MaThanhToan { get; set; } = string.Empty;

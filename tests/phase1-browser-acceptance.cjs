@@ -1,4 +1,4 @@
-﻿// Run against the isolated copy created by Phase1CopyAcceptanceTests only.
+// Run against the isolated copy created by Phase1CopyAcceptanceTests only.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -34,7 +34,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     async function post(page, source, action, fields) {
       await check(page, source);
       const token = await page.locator('[name="__RequestVerificationToken"]').first().inputValue();
-      const response = await page.request.post(action, action === '/Shipper/ConfirmDelivery' ? { multipart: { ...fields, nguoiNhanThucTe: 'Acceptance recipient', proofImageFile: { name: 'proof.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jU1sAAAAASUVORK5CYII=', 'base64') }, __RequestVerificationToken: token } } : { form: { ...fields, __RequestVerificationToken: token } });
+      const response = await page.request.post(action, action === '/Shipper/ConfirmDelivery' ? { multipart: { ...fields, nguoiNhanThucTe: 'Acceptance recipient', codThucThu: '50000', proofImageFile: { name: 'proof.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jU1sAAAAASUVORK5CYII=', 'base64') }, __RequestVerificationToken: token } } : { form: { ...fields, __RequestVerificationToken: token } });
       assert.equal(response.status(), 200, `${action}: ${response.status()}`);
       assert.ok(!/AccessDenied|\/Login/.test(response.url()), action);
       return response.text();

@@ -1,0 +1,85 @@
+@model List<SDMS.Services.CodBalance>
+@using SDMS.Models
+@using SDMS.Services
+@{
+    ViewData["Title"] = "COD và đối soát";
+    var all = (List<CodBalance>)ViewBag.Balances;
+    var admin = User.IsInRole(RoleNames.Admin);
+    var shipper = User.IsInRole(RoleNames.Shipper);
+    var docs = all.SelectMany(b => b.Account.CodEntries).Select(e => e.Document).DistinctBy(d => d.Id).OrderByDescending(d => d.CreatedAt).Take(200).ToList();
+}
+<h1>COD và đối soát</h1>
+<p>Tiền thu hộ được theo dõi riêng với phí vận chuyển, phí hoàn; không tự khấu trừ. Số tiền cũ chưa xác minh không được coi là đã thu hoặc đã thanh toán.</p>
+@if (TempData["Error"] is string error) { <p role="alert">@error</p> }
+@if (TempData["Success"] is string success) { <p role="status">@success</p> }
+<dl class="warehouse-facts">
+    <div><dt>COD phải thu theo các đơn</dt><dd>@(((decimal?)ViewBag.Expected ?? all.Sum(b=>b.Expected)).ToString("N2"))</dd></div>
+    <div><dt>Thực thu đã khai báo/xác minh</dt><dd>@all.Where(b=>b.Known).Sum(b=>b.Collected).ToString("N2")</dd></div>
+    <div><dt>Shipper đang giữ</dt><dd>@all.Sum(b=>b.Held).ToString("N2")</dd></div>
+    <div><dt>Admin đã thực nhận</dt><dd>@all.Sum(b=>b.Received).ToString("N2")</dd></div>
+    <div><dt>Chờ xác minh/đối soát</dt><dd>@all.Count(b=>!b.Reconciled) khoản; @all.Where(b=>!b.Reconciled).Sum(b=>b.Expected).ToString("N2") đ phải thu</dd></div>
+    <div><dt>Chờ thanh toán đã duyệt</dt><dd>@all.Sum(b=>b.Payable).ToString("N2")</dd></div>
+    <div><dt>COD phải thu chưa được duyệt</dt><dd>@all.Sum(b=>Math.Max(0,b.Expected-b.Approved)).ToString("N2") (xem biên bản chênh lệch)</dd></div>
+    <div><dt>Customer đã nhận</dt><dd>@all.Sum(b=>b.Paid).ToString("N2")</dd></div>
+    <div><dt>Chênh lệch thu / bàn giao (có dấu)</dt><dd>@all.Where(b=>b.Known).Sum(b=>b.CollectionDifference).ToString("N2") / @all.Sum(b=>b.HandoverDifference).ToString("N2")</dd></div>
+    <div><dt>Thu thiếu / thu thừa (không bù trừ)</dt><dd>@all.Where(b=>b.Known).Sum(b=>Math.Max(0,-b.CollectionDifference)).ToString("N2") / @all.Where(b=>b.Known).Sum(b=>Math.Max(0,b.CollectionDifference)).ToString("N2")</dd></div>
+</dl>
+<details><summary>Đơn có COD chưa khai báo thu (100 gần nhất)</summary>
+<p>Số dự kiến từ đơn, chưa phải tiền đã thu hoặc khoản được duyệt thanh toán. Đơn hủy/hoàn không được tự ghi thu.</p>
+@foreach(var order in (IEnumerable<DonHang>)ViewBag.Uncollected){<p>@order.MaDonHang — @order.SoTienCOD.ToString("N2") — Chưa thu; @order.TrangThaiDonHang</p>}
+</details>
+@if (admin) { <p>Phí vận chuyển đơn giao thành công: @(((decimal)ViewBag.ShippingFees).ToString("N2")); phí hoàn đơn đã hoàn: @(((decimal)ViewBag.ReturnFees).ToString("N2")). <strong>COD không cộng vào doanh thu.</strong></p> }
+<form method="get" class="warehouse-actions"><label>Lọc mã đơn <input name="order" value="@ViewBag.Order" maxlength="20" /></label><button class="btn-premium" type="submit">Tra cứu</button><a asp-action="Index">Tất cả</a></form>
+<h2>Số dư và trạng thái theo đơn</h2>
+<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Đơn / khoản / ca-đợt</th><th>Phải thu / thực thu</th><th>Kê khai / thực nhận</th><th>Đang giữ / giữ chỗ</th><th>Duyệt / trả / còn trả</th><th>Trạng thái riêng</th></tr></thead><tbody>
+@foreach (var b in Model)
+{
+    <tr data-payment="@b.Account.MaThanhToan"><td>@b.Account.MaDonHang<br />@b.Account.MaThanhToan<br />Shipper: @b.Account.MaShipper<br />Hành trình: @(b.Account.CodJourneyId ?? "Chưa gắn lịch sử")
+    @if (ViewBag.Tasks is Dictionary<string,HanhTrinhDonHang> tasks && b.Account.CodJourneyId != null && tasks.TryGetValue(b.Account.CodJourneyId,out var task)) { <p>Đợt @task.MaDotGiaoHang<br />Ca @task.DotGiaoHang?.MaPhanCongCa</p> }</td>
+    <td>@b.Expected.ToString("N2") / @(b.Known?b.Collected.ToString("N2"):"Chưa xác minh")<br />Chênh lệch thu: @(b.Known?b.CollectionDifference.ToString("N2"):"Chưa rõ")</td>
+    <td>@b.Declared.ToString("N2") / @b.Received.ToString("N2")<br />Chênh lệch bàn giao: @b.HandoverDifference.ToString("N2")</td>
+    <td>@b.Held.ToString("N2") / @b.Reserved.ToString("N2")</td><td>@b.Approved.ToString("N2") / @b.Paid.ToString("N2") / @b.Payable.ToString("N2")</td>
+    <td>@b.CollectionState<br />@b.HandoverState<br />@b.ReconcileState<br />@b.PayoutState
+    @if(b.HasCashPlan){<p>Đã duyệt phương án trách nhiệm tiền để chốt ca.</p>}
+    @if(!b.Known){<p>Giá trị lịch sử @b.Account.SoTienThanhToan.ToString("N2") — trạng thái cũ @b.Account.TrangThaiThanhToan; chưa dùng làm số dư.</p>}</td></tr>
+}
+@if(!Model.Any()){<tr><td colspan="6">Chưa có khoản thu COD. Đơn không COD không phát sinh giao dịch thu; đơn chưa giao chưa được coi là đã thu.</td></tr>}
+</tbody></table></div>
+@if(shipper)
+{
+    <h2>Kê khai bàn giao nhiều đơn</h2><p>Nhập số tiền của từng đơn vào cùng phiếu; có thể bàn giao một phần và nhiều lần. Kê khai chưa làm giảm tiền đang giữ cho đến khi Admin xác nhận thực nhận.</p>
+    <form asp-action="Declare" method="post" class="warehouse-form warehouse-section"><input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+    @for(var i=0;i<5;i++){<div class="warehouse-form-grid"><label>Khoản COD<select name="lines[@i].PaymentId"><option value="">Không chọn</option>@foreach(var b in Model.Where(b=>b.Known&&b.Held>b.Reserved)){<option value="@b.Account.MaThanhToan">@b.Account.MaDonHang — còn kê khai @((b.Held-b.Reserved).ToString("N2"))</option>}</select></label><label>Số kê khai<input name="lines[@i].Amount" type="number" min="0" max="1000000000" step="0.01" value="0" /></label></div>}
+    <label>Ghi chú bàn giao<textarea name="note" required maxlength="500"></textarea></label><button class="btn-premium" type="submit">Gửi kê khai chờ Admin kiểm đếm</button></form>
+}
+@if(admin)
+{
+    <h2>Lập chứng từ tài chính</h2><p>Đối soát chốt số duyệt cho Customer trong giới hạn tiền thực nhận và COD phải thu. Điều chỉnh là bút toán cộng/trừ mới, không sửa/xóa giao dịch trước. Phiếu thanh toán chỉ được phân bổ cho một Customer.</p>
+    <form asp-action="Record" method="post" enctype="multipart/form-data" class="warehouse-form warehouse-section">
+    <input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+    <label>Nghiệp vụ<select name="kind"><option value="Reconcile">Đối soát và duyệt thanh toán</option><option value="Payout">Xác nhận đã thanh toán Customer</option><option value="VerifyLegacy">Xác minh thực thu lịch sử</option><option value="AdjustCollection">Điều chỉnh thực thu (+/-)</option><option value="AdjustReceipt">Điều chỉnh thực nhận (+/-)</option></select></label>
+    @for(var i=0;i<5;i++){<div class="warehouse-form-grid"><label>Khoản COD<select name="lines[@i].PaymentId"><option value="">Không chọn</option>@foreach(var b in Model){<option value="@b.Account.MaThanhToan">@b.Account.MaDonHang — @b.Account.MaThanhToan</option>}</select></label><label>Số duyệt / trả / điều chỉnh<input name="lines[@i].Amount" type="number" min="-1000000000" max="1000000000" step="0.01" value="0" /></label></div>}
+    <label>Nguyên nhân / ghi chú<textarea name="note" required maxlength="500"></textarea></label><label>Người chịu trách nhiệm<input name="responsible" maxlength="255" /></label><label>Phương án xử lý<textarea name="plan" maxlength="500"></textarea></label>
+    <label><input type="checkbox" name="allowShiftClose" value="true" /> Phê duyệt trách nhiệm tiền còn giữ để chốt ca (chỉ khi đối soát, có biên bản; không coi đã nộp)</label>
+    <label>Chứng từ PDF, PNG hoặc JPEG (tối đa 5 MB)<input name="proof" type="file" accept="application/pdf,image/png,image/jpeg" required /></label><button class="btn-premium" type="submit">Ghi chứng từ và lịch sử</button></form>
+}
+<h2>Lịch sử chứng từ (200 gần nhất)</h2>
+@foreach(var doc in docs)
+{
+    <section class="warehouse-section" data-document="@doc.Id" data-kind="@doc.Kind" data-status="@doc.Status"><h3>@doc.Id — @CodLedgerService.KindLabel(doc.Kind) / @CodLedgerService.StatusLabel(doc.Status)</h3><p>@doc.CreatedAt; lập: @doc.CreatedBy; xác nhận: @doc.ConfirmedBy / @doc.ConfirmedAt</p>
+    @if(admin||shipper||doc.Kind=="Payout"){<p>@doc.Note<br />Trách nhiệm: @doc.Responsible<br />Phương án: @doc.Plan</p>}
+    <ul>@foreach(var e in doc.Entries.Where(e=>all.Any(b=>b.Account.MaThanhToan==e.PaymentId))){<li>@e.PaymentId: @e.Amount.ToString("N2"); thực nhận: @(e.Actual?.ToString("N2")??"Không áp dụng/chưa xác nhận")</li>}</ul>
+    @if(doc.Proof!=null&&(admin||shipper||doc.Kind=="Payout")){<a asp-action="Proof" asp-route-id="@doc.Id">Tải chứng từ được phép xem</a>}
+    @if(doc.Kind=="Remittance"&&doc.Status=="Pending"&&(admin||shipper))
+    {
+        if(admin)
+        {
+            <form asp-action="Confirm" method="post" enctype="multipart/form-data" class="warehouse-form"><input type="hidden" name="id" value="@doc.Id" />
+            @{var ix=0;}
+            @foreach(var e in doc.Entries){<label>Thực nhận của @e.PaymentId (kê khai @e.Amount.ToString("N2"))<input type="hidden" name="lines[@ix].PaymentId" value="@e.PaymentId" /><input name="lines[@ix].Amount" type="number" min="0" max="1000000000" step="0.01" required /></label>ix++;}
+            <label>Nguyên nhân / ghi chú<textarea name="note" required maxlength="255"></textarea></label><label>Người chịu trách nhiệm<input name="responsible" maxlength="255" /></label><label>Phương án<textarea name="plan" maxlength="500"></textarea></label><label>Chứng từ kiểm đếm<input name="proof" type="file" accept="application/pdf,image/png,image/jpeg" required /></label><button class="btn-premium" type="submit">Admin xác nhận số thực nhận</button></form>
+        }
+        <form asp-action="Cancel" method="post" class="warehouse-form"><input type="hidden" name="id" value="@doc.Id" /><label>Lý do hủy kê khai chưa nhận<input name="note" maxlength="255" required /></label><button class="btn-premium" type="submit">Hủy kê khai, giữ lịch sử</button></form>
+    }
+    </section>
+}

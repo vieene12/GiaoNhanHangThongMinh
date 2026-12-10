@@ -70,6 +70,9 @@ public sealed class DeliveryOperationsService(ApplicationDbContext db, IOptions<
             if (await HasUnfinishedAsync(shift.MaNhanVien, shiftId)) return "Không chốt: còn nhiệm vụ, hàng giữ, bàn giao hoặc đợt chưa đóng.";
             if (shift.GioVaoThucTe != null && shift.GioRaThucTe == null) return "Shipper cần check-out sau khi hoàn tất bàn giao.";
             if (shift.GioVaoThucTe == null && !DeliveryShiftService.HasEnded(shift, Now)) return "Ca chưa điểm danh chỉ được đối chiếu/chốt khi đã hết ca; không tạo giờ làm giả.";
+            await CodLedgerService.LockAsync(db);
+            var moneyBlock = await new CodLedgerService(db).ShiftBlockAsync(shift.MaNhanVien);
+            if (moneyBlock != null) return moneyBlock;
             shift.CodDangGiuLucChot = await CodHeldAsync(shift.MaNhanVien);
             shift.GhiChuBanGiao = note.Trim(); shift.MaNguoiChot = adminId; shift.ThoiGianChot = Now; shift.TrangThai = ShiftAssignmentState.Closed;
             Audit(adminId, "Chốt ca và ghi nhận COD giữ", $"{shiftId}; COD:{shift.CodDangGiuLucChot}");
@@ -351,9 +354,7 @@ public sealed class DeliveryOperationsService(ApplicationDbContext db, IOptions<
             var ids = batch.HanhTrinhDonHangs.Select(h => h.MaHanhTrinh).ToList();
             if (await db.TaskHandovers.AnyAsync(b => ids.Contains(b.MaHanhTrinhNguon) && TaskHandoverState.Active.Contains(b.TrangThai))) return "Còn biên bản bàn giao chưa hoàn tất/hủy.";
             batch.TrangThai = DeliveryBatchState.Completed; batch.ThoiGianDong = Now; batch.MaNguoiDong = adminId;
-            var orders = batch.HanhTrinhDonHangs.Select(h => h.MaDonHang).ToList();
-            batch.CodDangGiuKhiDong = await db.ThanhToans.Where(t => t.MaShipper == employee && orders.Contains(t.MaDonHang)
-                && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)") && t.TrangThaiThanhToan == CodPaymentState.Collected).SumAsync(t => t.SoTienThanhToan);
+            batch.CodDangGiuKhiDong = await new CodLedgerService(db).HeldAsync(employee!, batchId);
             Audit(adminId, "Đóng đợt đối chiếu hàng/COD", $"{batchId}; COD:{batch.CodDangGiuKhiDong}");
             return null;
         });
@@ -374,7 +375,7 @@ public sealed class DeliveryOperationsService(ApplicationDbContext db, IOptions<
         && db.PhanCongKhos.Any(k => k.MaNhanVien == employee && k.MaKhoHang == warehouse && k.TrangThai == "Hoạt động" && k.NgayBatDau <= Now && (k.NgayKetThuc == null || k.NgayKetThuc >= Now)));
     private Task<bool> IsAdminAsync(string id) => db.NhanViens.AnyAsync(n => n.MaNhanVien == id && n.ChucVu == RoleNames.Admin && n.TrangThaiLamViec == "Đang làm việc");
     private Task<bool> IsShipperAsync(string id) => db.NhanViens.AnyAsync(n => n.MaNhanVien == id && n.ChucVu == RoleNames.Shipper && n.TrangThaiLamViec == "Đang làm việc");
-    private Task<decimal> CodHeldAsync(string employee) => db.ThanhToans.Where(t => t.MaShipper == employee && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)") && t.TrangThaiThanhToan == CodPaymentState.Collected).SumAsync(t => t.SoTienThanhToan);
+    private Task<decimal> CodHeldAsync(string employee) => new CodLedgerService(db).HeldAsync(employee);
     private static DateTime EffectiveEnd(PhanCongCa p) => p.ChoPhepNhanDen > DeliveryShiftService.GetWindow(p.CaLamViec!, p.NgayLam).End && p.MaNguoiGiaHan != null ? p.ChoPhepNhanDen.Value : DeliveryShiftService.GetWindow(p.CaLamViec!, p.NgayLam).End;
     private void PrepareSenderReturn(DonHang order, string reason, bool carrierFault)
     {

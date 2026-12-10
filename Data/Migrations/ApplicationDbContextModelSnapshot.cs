@@ -294,6 +294,120 @@ namespace SDMS.Data.Migrations
                     b.ToTable("ChiTietDonHang");
                 });
 
+            modelBuilder.Entity("SDMS.Models.CodDocument", b =>
+                {
+                    b.Property<string>("Id")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("AllowShiftClose")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ConfirmedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ConfirmedBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Plan")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Proof")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Responsible")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConfirmedBy");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("RequestId")
+                        .IsUnique();
+
+                    b.ToTable("ChungTuCOD");
+                });
+
+            modelBuilder.Entity("SDMS.Models.CodEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal?>("Actual")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DocumentId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PaymentId")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Revision")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PaymentId");
+
+                    b.HasIndex("DocumentId", "PaymentId")
+                        .IsUnique();
+
+                    b.ToTable("PhanBoCOD");
+                });
+
             modelBuilder.Entity("SDMS.Models.DonHang", b =>
                 {
                     b.Property<string>("MaDonHang")
@@ -1513,6 +1627,19 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<decimal?>("CodCollected")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("CodExpected")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("CodJourneyId")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("CodRevision")
+                        .HasColumnType("int");
+
                     b.Property<string>("MaDonHang")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -1534,6 +1661,12 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
                     b.Property<decimal>("SoTienThanhToan")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18, 2)");
@@ -1552,6 +1685,8 @@ namespace SDMS.Data.Migrations
                         .HasColumnType("nvarchar(50)");
 
                     b.HasKey("MaThanhToan");
+
+                    b.HasIndex("CodJourneyId");
 
                     b.HasIndex("MaDonHang")
                         .IsUnique()
@@ -1767,6 +1902,39 @@ namespace SDMS.Data.Migrations
                     b.Navigation("DonHang");
 
                     b.Navigation("HangHoa");
+                });
+
+            modelBuilder.Entity("SDMS.Models.CodDocument", b =>
+                {
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("ConfirmedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("SDMS.Models.NhanVien", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SDMS.Models.CodEntry", b =>
+                {
+                    b.HasOne("SDMS.Models.CodDocument", "Document")
+                        .WithMany("Entries")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("SDMS.Models.ThanhToan", "Payment")
+                        .WithMany("CodEntries")
+                        .HasForeignKey("PaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Document");
+
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("SDMS.Models.DonHang", b =>
@@ -2161,6 +2329,11 @@ namespace SDMS.Data.Migrations
 
             modelBuilder.Entity("SDMS.Models.ThanhToan", b =>
                 {
+                    b.HasOne("SDMS.Models.HanhTrinhDonHang", null)
+                        .WithMany()
+                        .HasForeignKey("CodJourneyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SDMS.Models.DonHang", "DonHang")
                         .WithMany("ThanhToans")
                         .HasForeignKey("MaDonHang")
@@ -2249,6 +2422,11 @@ namespace SDMS.Data.Migrations
                     b.Navigation("PhanCongCas");
                 });
 
+            modelBuilder.Entity("SDMS.Models.CodDocument", b =>
+                {
+                    b.Navigation("Entries");
+                });
+
             modelBuilder.Entity("SDMS.Models.DonHang", b =>
                 {
                     b.Navigation("ChiTietDonHangs");
@@ -2321,6 +2499,11 @@ namespace SDMS.Data.Migrations
             modelBuilder.Entity("SDMS.Models.PhanCongCa", b =>
                 {
                     b.Navigation("DotGiaoHangs");
+                });
+
+            modelBuilder.Entity("SDMS.Models.ThanhToan", b =>
+                {
+                    b.Navigation("CodEntries");
                 });
 
             modelBuilder.Entity("SDMS.Models.TuyenGiao", b =>

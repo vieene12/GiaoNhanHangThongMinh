@@ -377,45 +377,8 @@
             <div><strong>Đã nộp, chờ đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaNop)</div>
             <div><strong>Đã đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaDoiSoat)</div>
         </div>
-        <table class="rpt-table">
-            <thead><tr><th>Mã đơn</th><th>Shipper</th><th>Số tiền COD</th><th>Trạng thái</th><th>Nộp lúc</th><th>Đối soát lúc</th><th class="no-print">Thao tác</th></tr></thead>
-            <tbody>
-            @foreach (var payment in codPayments)
-            {
-                <tr>
-                    <td>@payment.MaDonHang</td>
-                    <td>@payment.MaShipper</td>
-                    <td>@string.Format("{0:N0} VNĐ", payment.SoTienThanhToan)</td>
-                    <td>
-                        @(payment.TrangThaiThanhToan ?? "Chưa rõ trạng thái")
-                        @if (!SDMS.Services.CodPaymentState.HasConfirmedCollection(payment.TrangThaiThanhToan))
-                        {
-                            <small> — Cần xác minh, chưa tính đã thu</small>
-                        }
-                    </td>
-                    <td>@payment.ThoiGianNop?.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@payment.ThoiGianDoiSoat?.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td class="no-print">
-                        @if (payment.TrangThaiThanhToan == SDMS.Services.CodPaymentState.Collected)
-                        {
-                            <form asp-action="ConfirmCodRemittance" method="post">
-                                <input type="hidden" name="maThanhToan" value="@payment.MaThanhToan" />
-                                <button type="submit" class="btn-premium">Xác nhận đã nộp</button>
-                            </form>
-                        }
-                        else if (payment.TrangThaiThanhToan == SDMS.Services.CodPaymentState.Submitted)
-                        {
-                            <form asp-action="ReconcileCod" method="post">
-                                <input type="hidden" name="maThanhToan" value="@payment.MaThanhToan" />
-                                <button type="submit" class="btn-premium">Đối soát</button>
-                            </form>
-                        }
-                    </td>
-                </tr>
-            }
-            @if (!codPayments.Any()) { <tr><td colspan="7" style="text-align:center;">Chưa có khoản COD.</td></tr> }
-            </tbody>
-        </table>
+        <p>Phí hoàn đơn đã hoàn: @ViewBag.ReturnFees đ (tách riêng phí vận chuyển và COD).</p>
+        <a asp-controller="Cod" asp-action="Index">Mở sổ COD, chứng từ phân bổ, đối soát và thanh toán Customer</a>
     </div>
 
     <!-- Footer báo cáo -->

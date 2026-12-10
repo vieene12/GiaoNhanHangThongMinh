@@ -1,6 +1,6 @@
 # SDMS – nghiệp vụ TO-BE đã phê duyệt
 
-Cập nhật 08/12/2026. Giữ ASP.NET Core MVC, EF Core, SQL Server và mô hình đa kho hiện tại. Giai đoạn 1 đã nghiệm thu; giai đoạn 2 hoàn thiện nghiệp vụ kho, không triển khai COD/chốt ca nâng cao/Smart Dispatch.
+Cập nhật 10/12/2026. Giữ ASP.NET Core MVC, EF Core, SQL Server và mô hình đa kho hiện tại. Giai đoạn 1–3 đã hoàn thành; giai đoạn 4 bổ sung COD và đối soát thủ công. Chưa triển khai Smart Dispatch.
 
 ## Phân quyền
 
@@ -141,3 +141,55 @@ Migration mới `20261208074418_CompleteDeliveryShiftOperations` bổ sung trư�
 Các lệnh ghi dùng transaction, khóa có thứ tự theo nhân viên/đơn, rowversion và index duy nhất; thao tác lặp trả kết quả hiện có, không nhân đôi chứng từ. Bàn giao giữa Shipper lưu nguồn và hành trình mới trong cùng transaction; lỗi giữa hai lần Save rollback toàn bộ. Audit dùng nhật ký hệ thống hiện có.
 
 Chưa triển khai COD nâng cao, Smart Dispatch, GPS trực tiếp, lương hoặc kế toán tổng hợp. Báo cáo và minh chứng: `docs/verification/phase3-report.md`.
+
+
+## Giai đoạn 4 — COD và đối soát tài chính
+
+### Trách nhiệm và dữ liệu
+
+Admin quản lý xác nhận thực nhận, xử lý chênh lệch/điều chỉnh, đối soát và xác nhận đã trả Customer. Shipper khai báo thực thu khi giao và kê khai bàn giao tiền của mình. Customer chỉ xem khoản theo đơn và chứng từ thanh toán của mình. Không có Actor kế toán.
+
+`ThanhToan` vẫn là khoản COD duy nhất theo đơn; giữ nguyên các cột và giá trị lịch sử. Bổ sung phải thu snapshot, thực thu khai báo nullable, hành trình nguồn, phiên bản và rowversion. Hai bảng `ChungTuCOD` và `PhanBoCOD` lưu chứng từ cùng phân bổ nhiều đơn: kê khai/nhận tiền, xác minh lịch sử, điều chỉnh thu/nhận, đối soát/duyệt và thanh toán. Không tạo một bảng sổ riêng cho mỗi loại chứng từ.
+
+Giao khách thành công có COD phải nhập rõ thực thu (kể cả 0), tối đa 2 số thập phân; không điền sẵn từ số phải thu. Kết quả giao, khoản thu và audit cùng transaction. Xác nhận giao lặp không ghi thu lại. Đơn không COD, giao thất bại hoặc nhiệm vụ hoàn người gửi không sinh thu COD. Khoản COD lịch sử không được dùng giá trị hoặc nhãn cũ để suy ra đã thu/nộp/trả Customer.
+
+### Công thức số dư phía server
+
+- Phải thu: snapshot trên khoản mới; khoản lịch sử dùng COD đơn làm căn cứ và chốt snapshot khi Admin xác minh có chứng từ.
+- Thực thu: khai báo ban đầu hoặc xác minh lịch sử, cộng các điều chỉnh thực thu đã xác nhận.
+- Kê khai bàn giao: tổng phân bổ các phiếu chưa hủy; số này không phải tiền Admin đã nhận.
+- Thực nhận: tổng phân bổ Admin đã xác nhận, cộng các điều chỉnh thực nhận. Đang giữ = max(0, thực thu − thực nhận).
+- Giữ chỗ kê khai: tổng phân bổ phiếu bàn giao chờ xác nhận. Không kê khai vượt đang giữ trừ giữ chỗ. Nộp thiếu/thừa lưu riêng chênh lệch thực nhận − kê khai, không âm thầm sửa số kê khai.
+- Đối soát chỉ khi thực thu đã biết và không còn kê khai chờ xác nhận; số duyệt không lớn hơn COD phải thu hoặc thực nhận, không nhỏ hơn số đã trả. Duyệt thiếu cần nguyên nhân, trách nhiệm, phương án và chứng từ; giao diện vẫn hiển thị phần phải thu chưa được duyệt, không coi đó là Customer đã nhận.
+- Đã thanh toán: tổng các phiếu trả Customer đã xác nhận. Còn được thanh toán = số duyệt còn hiệu lực − đã trả. Mọi phiếu trả bị chặn nếu vượt số duyệt hoặc thực nhận còn lại; một phiếu chỉ gộp các đơn của cùng Customer. Không trừ phí vận chuyển, phí hoàn hoặc lương.
+
+Mỗi thay đổi thu/nhận/kê khai/hủy kê khai tăng phiên bản; quyết định đối soát cũ vẫn được giữ nhưng không còn cấp quyền chi cho phiên bản mới. Lập điều chỉnh có dấu với chứng từ rồi đối soát lại; không xóa phiếu cũ. Không điều chỉnh số thực thu/thực nhận xuống âm hoặc dưới số đã trả. Phiếu đối soát/thanh toán đã xác nhận không sửa/hủy trực tiếp.
+
+### Bảng trạng thái độc lập
+
+| Chiều trạng thái | Điều kiện / trạng thái |
+|---|---|
+| Thu | Đơn chưa có khoản thu: Chưa thu; khoản lịch sử thiếu xác minh: Chưa xác minh thu; có thực thu khai báo/xác minh: Đã khai báo thu |
+| Bàn giao | Thực nhận bằng 0: Chưa nộp; nhỏ hơn thực thu: Nộp một phần; bằng/lớn hơn thực thu: Đã nộp đủ (thừa vẫn hiện chênh lệch) |
+| Đối soát | Chờ xác minh; có chênh lệch chưa giải quyết; đã đối soát đúng phiên bản |
+| Thanh toán | Chưa đủ điều kiện; chờ thanh toán; thanh toán một phần; đã thanh toán số được duyệt |
+| Chứng từ kê khai | Chờ xác nhận → Admin xác nhận thực nhận hoặc hủy có lý do; đã xác nhận chỉ điều chỉnh bằng chứng từ mới |
+| Chứng từ khác | Admin xác nhận một lần cùng số phân bổ, người thao tác, thời gian và chứng từ; bất biến sau xác nhận |
+
+Thu thiếu/thừa và chênh lệch bàn giao không cộng bù để che mất sai lệch; màn hình có cả số có dấu và tổng thiếu/thừa. Admin xử lý bằng biên bản ghi nguyên nhân, người chịu trách nhiệm, phương án và file PDF/PNG/JPEG. Chưa tích hợp ngân hàng hoặc tự chuyển tiền; phiếu thanh toán là Admin xác nhận giao dịch thủ công đã thực hiện kèm chứng từ.
+
+### Ca, đợt và tiền
+
+Đóng đợt chỉ xác minh trách nhiệm hàng, snapshot COD đang giữ; không xác nhận đã nộp. Check-out lưu giờ kết thúc thực tế sau xử lý hàng, không phải chốt tiền. Chốt ca Admin bị chặn nếu còn COD chưa xác minh, kê khai chờ nhận, chênh lệch chưa được đối soát hoặc tiền đang giữ chưa có phương án trách nhiệm được duyệt.
+
+Admin có thể đối soát số thực nhận thấp hơn phải thu và duyệt phương án chốt ca với tiền còn giữ bằng checkbox, người chịu trách nhiệm, kế hoạch và chứng từ. Số giữ vẫn hiển thị; không tạo tiền nộp giả. Shipper không phải đợi Customer được thanh toán mới chốt ca. Ca đã chốt cũ không bị viết lại; các snapshot cũ giữ nguyên.
+
+### Bảo mật, migration và vận hành
+
+Mọi số dư được tính server bằng decimal. Transaction Serializable, khóa ứng dụng SQL dùng chung cho ghi sổ và chốt ca, unique requestId cùng fingerprint nội dung, rowversion và audit ngăn xác nhận lặp/vượt số dư. Khóa chung là lựa chọn cho quy mô đồ án; chưa tối ưu tải lớn. Các thay đổi COD không cấp thêm quyền kho cho Shipper.
+
+Chứng từ lưu ngoài wwwroot tại `App_Data/cod-proofs`, không đưa vào Git; tải qua action kiểm quyền. Customer chỉ tải chứng từ trả tiền của mình; phiếu bàn giao tiền không công khai. Cần sao lưu cả thư mục này và database.
+
+Migration `20261210035421_CompleteCodFinancialLedger`: chỉ thêm schema/index/FK, không backfill số thu/nộp/trả. Cột mới nullable phân biệt chưa xác minh với thực thu 0. Giữ nguyên tiền, trạng thái, người và thời gian cũ. Down bị chặn để bảo toàn lịch sử; rollback triển khai bằng backup đã kiểm tra hoặc migration tiến được duyệt. Chỉ chạy migration trên database test/bản sao cục bộ, không dùng kết nối production.
+
+Demo, kiểm thử và giới hạn: `docs/verification/phase4-report.md`. Không triển khai giai đoạn 5, AI, Smart Dispatch hoặc tối ưu tuyến trong giai đoạn này.

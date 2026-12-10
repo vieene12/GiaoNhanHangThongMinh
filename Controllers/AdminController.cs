@@ -933,34 +933,19 @@ public class AdminController : Controller
         var tongPhiGiao = await _context.DonHangs.SumAsync(d => d.PhiGiaoHang);
         var donThanhCong = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == DeliveryJourneyState.Succeeded);
         var donThatBai = await _context.HanhTrinhDonHangs.CountAsync(h => h.TrangThai == DeliveryJourneyState.Failed);
-        var codPayments = await _context.ThanhToans
-            .Include(t => t.DonHang)
-            .Include(t => t.NguoiNhanNop)
-            .Include(t => t.NguoiDoiSoat)
-            .Where(t => t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)")
-            .OrderByDescending(t => t.ThoiGianThanhToan)
-            .ToListAsync();
-
+        var codBalances = (await new CodLedgerService(_context).Accounts().AsNoTracking().ToListAsync()).Select(CodLedgerService.Balance).ToList();
+        ViewBag.ReturnFees = await _context.DonHangs.Where(d=>d.TrangThaiDonHang==DeliveryTaskKind.Returned).SumAsync(d=>d.PhiHoanNguoiGui??0);
         ViewBag.ByStatus = byStatus.Select(x => new { x.TrangThai, x.SoLuong, x.TongPhi }).ToList<dynamic>();
         ViewBag.ByMonth = byMonth.Select(x => new { x.Year, x.Month, x.SoLuong, x.TongPhi }).ToList<dynamic>();
         ViewBag.ByShipper = byShipper.Select(x => new { x.TenNhanVien, x.TongDon, x.ThanhCong, x.ThatBai }).ToList<dynamic>();
         ViewBag.TongDonHang = tongDonHang;
         ViewBag.TongDoanhThu = tongDoanhThu;
         ViewBag.TongPhiGiao = tongPhiGiao;
-        ViewBag.TongCodDaThu = codPayments
-            .Where(t => CodPaymentState.HasConfirmedCollection(t.TrangThaiThanhToan))
-            .Sum(t => t.SoTienThanhToan);
-        ViewBag.SoKhoanCodCanKiemTra = codPayments.Count(t => !CodPaymentState.HasConfirmedCollection(t.TrangThaiThanhToan));
-        ViewBag.TongCodChoNop = codPayments
-            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Collected)
-            .Sum(t => t.SoTienThanhToan);
-        ViewBag.TongCodDaNop = codPayments
-            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Submitted)
-            .Sum(t => t.SoTienThanhToan);
-        ViewBag.TongCodDaDoiSoat = codPayments
-            .Where(t => t.TrangThaiThanhToan == CodPaymentState.Reconciled)
-            .Sum(t => t.SoTienThanhToan);
-        ViewBag.CodPayments = codPayments;
+        ViewBag.TongCodDaThu = codBalances.Where(b=>b.Known).Sum(b=>b.Collected);
+        ViewBag.TongCodChoNop = codBalances.Sum(b=>b.Held);
+        ViewBag.TongCodDaNop = codBalances.Sum(b=>b.Received);
+        ViewBag.TongCodDaDoiSoat = codBalances.Sum(b=>b.Approved);
+        ViewBag.SoKhoanCodCanKiemTra = codBalances.Count(b=>!b.Known);
         ViewBag.DonThanhCong = donThanhCong;
         ViewBag.DonThatBai = donThatBai;
         ViewBag.NgayXuatBaoCao = DateTime.Now;
@@ -969,68 +954,10 @@ public class AdminController : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> ConfirmCodRemittance(string maThanhToan)
-    {
-        return await AdvanceCodPaymentAsync(
-            maThanhToan,
-            CodPaymentState.Collected,
-            CodPaymentState.Submitted,
-            "Xác nhận Shipper nộp COD");
-    }
+    public IActionResult ConfirmCodRemittance(string maThanhToan) => RedirectToAction("Index", "Cod");
 
     [HttpPost]
-    public async Task<IActionResult> ReconcileCod(string maThanhToan)
-    {
-        return await AdvanceCodPaymentAsync(
-            maThanhToan,
-            CodPaymentState.Submitted,
-            CodPaymentState.Reconciled,
-            "Đối soát COD");
-    }
-
-    private async Task<IActionResult> AdvanceCodPaymentAsync(
-        string maThanhToan,
-        string expectedState,
-        string nextState,
-        string auditAction)
-    {
-        var adminId = await _context.NhanViens
-            .Where(n => n.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier))
-            .Select(n => n.MaNhanVien)
-            .FirstOrDefaultAsync();
-        if (adminId == null) return Forbid();
-
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
-        var payment = await _context.ThanhToans.FirstOrDefaultAsync(t =>
-            t.MaThanhToan == maThanhToan
-            && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"));
-        if (payment == null
-            || payment.TrangThaiThanhToan != expectedState
-            || !CodPaymentState.CanTransition(payment.TrangThaiThanhToan, nextState))
-        {
-            await transaction.RollbackAsync();
-            TempData["Error"] = "Khoản COD không tồn tại hoặc không còn ở trạng thái phù hợp.";
-            return RedirectToAction(nameof(OrderReport));
-        }
-
-        var now = DateTime.Now;
-        payment.TrangThaiThanhToan = nextState;
-        if (nextState == CodPaymentState.Submitted)
-        {
-            payment.MaNguoiNhanNop = adminId;
-            payment.ThoiGianNop = now;
-        }
-        else
-        {
-            payment.MaNguoiDoiSoat = adminId;
-            payment.ThoiGianDoiSoat = now;
-        }
-        await AddAdminAuditAsync(auditAction, $"Thanh toán: {payment.MaThanhToan}; Đơn: {payment.MaDonHang}; Số tiền: {payment.SoTienThanhToan:0}");
-        await _context.SaveChangesAsync();
-        await transaction.CommitAsync();
-        TempData["Success"] = $"Đã chuyển khoản COD sang trạng thái '{nextState}'.";
-        return RedirectToAction(nameof(OrderReport));
-    }
+    public IActionResult ReconcileCod(string maThanhToan) => RedirectToAction("Index", "Cod");
 
     [HttpPost]
     public async Task<IActionResult> EditStaff(string maNhanVien, string hoTen, string soDienThoai, string email, string chucVu, string password)

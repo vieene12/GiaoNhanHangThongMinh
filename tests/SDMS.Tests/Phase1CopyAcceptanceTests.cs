@@ -78,6 +78,10 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
             else db.NhanViens.Add(new NhanVien { MaNhanVien = "UI_" + role.ToUpperInvariant(), UserId = user.Id,
                 HoTen = user.FullName, ChucVu = role, NgaySinh = new DateTime(1990, 1, 1), TrangThaiLamViec = "Đang làm việc" });
         }
+        var outsider=new ApplicationUser {Id="UI_Customer2",UserName="ui-customer2@sdms.local",NormalizedUserName="UI-CUSTOMER2@SDMS.LOCAL",Email="ui-customer2@sdms.local",NormalizedEmail="UI-CUSTOMER2@SDMS.LOCAL",FullName="Other acceptance customer",SecurityStamp=Guid.NewGuid().ToString(),ConcurrencyStamp=Guid.NewGuid().ToString()};
+        outsider.PasswordHash=new PasswordHasher<ApplicationUser>().HashPassword(outsider,password);db.Users.Add(outsider);
+        db.UserRoles.Add(new IdentityUserRole<string>{UserId=outsider.Id,RoleId=(await db.Roles.SingleAsync(r=>r.Name==RoleNames.Customer)).Id});
+        db.KhachHangs.Add(new KhachHang{MaKhachHang="UI_CUSTOMER2",UserId=outsider.Id,HoTen=outsider.FullName,SoDienThoai="0900011199",DiaChi="Other test address"});
         db.KhoHangs.AddRange(new KhoHang { MaKhoHang = "UI_K1", TenKho = "Acceptance source", TrangThai = "Hoạt động" },
             new KhoHang { MaKhoHang = "UI_K2", TenKho = "Acceptance destination", TrangThai = "Hoạt động" });
         db.TuyenGiaos.Add(new TuyenGiao { MaTuyen = "UI_ROUTE", TenTuyen = "Acceptance route", KhuVuc = "TP. Hồ Chí Minh" });

@@ -43,6 +43,8 @@
             </label>
         </div>
 
+        <label>COD thực thu (nhập rõ số tiền khi giao thành công đơn có COD; không thu khi hoàn/giao thất bại)
+            <input name="codThucThu" type="number" min="0" max="1000000000" step="0.01" id="actual-cod" /></label>
         <label>Người thực nhận (bắt buộc khi thành công)<input name="nguoiNhanThucTe" id="actual-recipient" maxlength="100" required class="glass" /></label>
         <div id="cod-section" class="form-group" style="margin-bottom: 1.5rem;">
             <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Số tiền thu hộ (COD) - VNĐ</label>
@@ -78,6 +80,8 @@
         const codSection = document.getElementById('cod-section');
 
         document.getElementById('actual-recipient').required = success;
+        document.getElementById('actual-cod').required = success && @(Model.DonHang?.SoTienCOD > 0 && !SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? "true" : "false");
+        if (!success) document.getElementById('actual-cod').value = '';
         document.querySelector('[name=note]').required = !success;
         if (success) {
             successLabel.classList.add('active-success');

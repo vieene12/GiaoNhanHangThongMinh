@@ -71,6 +71,7 @@ public class ShipperController : Controller
             .Where(t => t.MaShipper == employee.MaNhanVien
                 && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"))
             .OrderByDescending(t => t.ThoiGianThanhToan).ToListAsync();
+        ViewBag.CodHeld = await new CodLedgerService(_context).HeldAsync(employee.MaNhanVien);
         return View(payments);
     }
 
@@ -276,7 +277,7 @@ public class ShipperController : Controller
         string note,
         string viTriHienTai,
         IFormFile? proofImageFile,
-        string? nguoiNhanThucTe = null)
+        string? nguoiNhanThucTe = null, decimal? codThucThu = null)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var currentShipper = await _context.NhanViens
@@ -296,6 +297,13 @@ public class ShipperController : Controller
         if (isSuccess && (string.IsNullOrWhiteSpace(nguoiNhanThucTe) || nguoiNhanThucTe.Length > 100))
         {
             TempData["ErrorMessage"] = "Cần ghi tên người thực nhận (tối đa 100 ký tự).";
+            return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
+        }
+        var expectedCod = await _context.DonHangs.Where(d => d.MaDonHang == target.MaDonHang).Select(d => d.SoTienCOD).SingleAsync();
+        if ((isSuccess && !DeliveryTaskKind.IsReturn(target) && expectedCod > 0 && (codThucThu == null || !CodLedgerService.Money(codThucThu.Value)))
+            || ((!isSuccess || DeliveryTaskKind.IsReturn(target) || expectedCod == 0) && codThucThu.GetValueOrDefault() != 0))
+        {
+            TempData["ErrorMessage"] = "Phải nhập COD thực thu hợp lệ; không mặc định bằng số phải thu. Đơn không COD, giao thất bại hoặc hoàn không thu COD.";
             return RedirectToAction(nameof(UpdateStatus), new { id = maHanhTrinh });
         }
         if (proofImageFile == null || proofImageFile.Length == 0)
@@ -407,7 +415,8 @@ public class ShipperController : Controller
             }
         }
 
-        // COD is read from the server-owned order record, never from the browser request.
+        await CodLedgerService.LockAsync(_context);
+        // Expected money is server-owned; the actual collection must be explicitly declared.
         if (isSuccess && !DeliveryTaskKind.IsReturn(assignment) && assignment.DonHang?.SoTienCOD > 0)
         {
             var hasCodPayment = await _context.ThanhToans.AnyAsync(t =>
@@ -421,7 +430,8 @@ public class ShipperController : Controller
                     MaThanhToan = "PAY" + Guid.NewGuid().ToString("N")[..16].ToUpperInvariant(),
                     MaDonHang = assignment.MaDonHang,
                     MaShipper = assignment.MaNhanVien,
-                    SoTienThanhToan = assignment.DonHang.SoTienCOD,
+                    SoTienThanhToan = codThucThu!.Value,
+                    CodExpected = assignment.DonHang.SoTienCOD, CodCollected = codThucThu.Value, CodJourneyId = assignment.MaHanhTrinh,
                     PhuongThucThanhToan = "Tiền mặt (COD)",
                     ThoiGianThanhToan = completedAt,
                     TrangThaiThanhToan = CodPaymentState.Collected

@@ -1,10 +1,10 @@
 {
   "passed": true,
-  "database": "SDMS_Acceptance_164b551efd",
-  "increased": "DH386663D011484376",
-  "declined": "DHADEFD65BA24F43B0",
-  "held": "DH1C669B83E9164E5D",
-  "refused": "DHE0960A5C2A224080",
-  "reduced": "DHE874CDF759CE4638",
+  "database": "SDMS_Acceptance_fa81a6b2a6",
+  "increased": "DHEF8895264E5D462C",
+  "declined": "DH6E36A325053E4DF2",
+  "held": "DH1CE3D935C905494B",
+  "refused": "DH1EF5DA21E4684E43",
+  "reduced": "DH6BF6622291D84226",
   "pageErrors": []
 }

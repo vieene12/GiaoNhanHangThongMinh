@@ -36,3 +36,6 @@ publish/
 ## OS Metadata
 .DS_Store
 Thumbs.db
+
+# Private financial evidence is stored locally, never committed.
+App_Data/cod-proofs/

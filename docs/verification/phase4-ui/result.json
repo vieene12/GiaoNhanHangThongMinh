@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "database": "SDMS_Acceptance_c96c18ffeb",
+  "orders": [
+    "DHB0E6A4401BB34B34",
+    "DH13542109BC954ED0",
+    "DH71E7B856F20C4742"
+  ],
+  "journeys": [
+    "HT3F430446D136403085",
+    "HT2DCD0A47D60E43F3BD",
+    "HT6FDF8D78C1254EB3BE"
+  ],
+  "batch": "DGHFD607DA64D9B43A09",
+  "payments": [
+    "PAYEDE8DE421C864456",
+    "PAY4C953239B90F473C"
+  ],
+  "remittances": [
+    "CODE8A7A7C6804B44428",
+    "COD8B37D1C1EFA6448EA"
+  ],
+  "paid": 75000,
+  "pageErrors": []
+}
