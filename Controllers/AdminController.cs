@@ -60,11 +60,12 @@ public class AdminController : Controller
 
     private async Task<double> GetDeliverySuccessRate()
     {
-        var total = await _context.HanhTrinhDonHangs.CountAsync(p => p.ThoiGianHoanThanh != null
-            && p.TrangThai != DeliveryJourneyState.Withdrawn);
-        if (total == 0) return 0;
-        var success = await _context.HanhTrinhDonHangs.CountAsync(p => p.TrangThai == "Giao hàng thành công" || p.TrangThai == "Thành công");
-        return Math.Round((double)success / total * 100, 1);
+        var results = _context.HanhTrinhDonHangs.Where(p => p.LoaiNhiemVu == DeliveryTaskKind.Customer
+            && (p.TrangThai == DeliveryJourneyState.Succeeded || p.TrangThai == DeliveryJourneyState.Failed || p.TrangThai == "Thành công"));
+        var counts = await results.GroupBy(_ => 1)
+            .Select(g => new { Total = g.Count(), Success = g.Count(p => p.TrangThai != DeliveryJourneyState.Failed) })
+            .SingleOrDefaultAsync();
+        return counts == null ? 0 : Math.Round((double)counts.Success / counts.Total * 100, 1);
     }
 
     // --- Staff Management ---

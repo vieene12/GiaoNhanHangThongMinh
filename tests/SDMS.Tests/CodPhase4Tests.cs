@@ -48,6 +48,9 @@ public class CodPhase4Tests(ITestOutputHelper output)
         await using(var db=Open())
         {
             await db.GetService<IMigrator>().MigrateAsync("20261208074418_CompleteDeliveryShiftOperations");
+            var schemaError = await Assert.ThrowsAsync<InvalidOperationException>(() => DatabaseSchemaGuard.EnsureCurrentAsync(db));
+            Assert.Contains("migration(s) pending", schemaError.Message);
+            Assert.DoesNotContain("20261210035421_CompleteCodFinancialLedger", await db.Database.GetAppliedMigrationsAsync());
             foreach(var id in new[]{"A","S","OTHER"})db.NhanViens.Add(new NhanVien{MaNhanVien=id,HoTen=id,ChucVu=id=="A"?RoleNames.Admin:RoleNames.Shipper,TrangThaiLamViec="Đang làm việc",NgaySinh=new DateTime(1990,1,1)});
             db.KhachHangs.AddRange(new KhachHang{MaKhachHang="C",HoTen="Customer",SoDienThoai="0900000011"},new KhachHang{MaKhachHang="C2",HoTen="Other customer",SoDienThoai="0900000012"});await db.SaveChangesAsync();
             foreach(var state in new[]{CodPaymentState.Collected,CodPaymentState.Submitted,CodPaymentState.Reconciled})
@@ -55,10 +58,28 @@ public class CodPhase4Tests(ITestOutputHelper output)
                 var id="OLD"+Guid.NewGuid().ToString("N")[..8];db.DonHangs.Add(new DonHang{MaDonHang=id,MaKhachHang="C",TenNguoiNhan="Old recipient",SoDienThoaiNguoiNhan="0900000000",DiaChiNguoiNhan="Old address",SoTienCOD=100});await db.SaveChangesAsync();
                 await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan) VALUES ({id},{id},N'OTHER',100,N'COD',GETDATE(),{state})");
             }
-            await db.Database.MigrateAsync();var old=await db.ThanhToans.ToListAsync();Assert.Equal(3,old.Count);
+            await db.Database.MigrateAsync();await DatabaseSchemaGuard.EnsureCurrentAsync(db);
+            var old=await db.ThanhToans.ToListAsync();Assert.Equal(3,old.Count);
             Assert.All(old,p=>{Assert.Null(p.CodCollected);Assert.Null(p.CodExpected);Assert.Equal(100,p.SoTienThanhToan);});Assert.Empty(await db.CodDocuments.ToListAsync());
             Assert.Equal(new[]{CodPaymentState.Reconciled,CodPaymentState.Submitted,CodPaymentState.Collected}.OrderBy(s=>s),old.Select(p=>p.TrangThaiThanhToan!).OrderBy(s=>s));
             Assert.NotNull(await new CodLedgerService(db).ShiftBlockAsync("OTHER"));
+        }
+        await using(var db=Open())
+        {
+            db.Users.Add(new ApplicationUser{Id="COD_INPUT_CUSTOMER",UserName="cod-input-test",FullName="COD input test"});
+            (await db.KhachHangs.FindAsync("C"))!.UserId="COD_INPUT_CUSTOMER";await db.SaveChangesAsync();
+            var controller=new CustomerController(db){ControllerContext=new Microsoft.AspNetCore.Mvc.ControllerContext{HttpContext=new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {User=new System.Security.Claims.ClaimsPrincipal(new System.Security.Claims.ClaimsIdentity(new[]{new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.NameIdentifier,"COD_INPUT_CUSTOMER")},"Test"))}}};
+            DonHang Request(decimal cod)=>new(){TenNguoiNhan="COD precision test",SoDienThoaiNguoiNhan="0900000030",DiaChiNguoiNhan="TP. Hồ Chí Minh",AddressDetail="Test address",SoTienCOD=cod,HinhThucThanhToan="COD"};
+            var items=new List<ManualItemInput>{new(){TenHangHoa="Test parcel",KhoiLuong=1,SoLuong=1}};
+            var beforeOrders=await db.DonHangs.CountAsync();var beforeGoods=await db.HangHoas.CountAsync();var beforeDetails=await db.ChiTietDonHangs.CountAsync();
+            foreach(var invalid in new[]{1.005m,0.001m,-1m,1_000_000_000.01m})Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(await controller.CreateOrder(Request(invalid),items));
+            Assert.Equal(beforeOrders,await db.DonHangs.CountAsync());Assert.Equal(beforeGoods,await db.HangHoas.CountAsync());Assert.Equal(beforeDetails,await db.ChiTietDonHangs.CountAsync());
+            foreach(var valid in new[]{0m,1.01m,1_000_000_000m})
+            {
+                var order=Request(valid);Assert.IsType<Microsoft.AspNetCore.Mvc.RedirectToActionResult>(await controller.CreateOrder(order,items));
+                Assert.Equal(valid,await db.DonHangs.AsNoTracking().Where(d=>d.MaDonHang==order.MaDonHang).Select(d=>d.SoTienCOD).SingleAsync());
+            }
         }
         async Task<string> Account(decimal expected=100,decimal? actual=100,string shipper="S",string customer="C")
         {
@@ -128,7 +149,19 @@ public class CodPhase4Tests(ITestOutputHelper output)
             Assert.NotNull(await OperationalTestFactory.Operations(db).CloseShiftAsync("CASH_S","A","Cash is still held"));
         }
         Assert.NotNull(await Record("Reconcile",[Line(cashPlan,40)],close:true));
-        Assert.Null(await Record("Reconcile",[Line(cashPlan,40)],responsible:"Shipper S",plan:"Cash 60 remains with S by signed custody agreement due tomorrow",close:true));
+        Assert.Null(await Record("Reconcile",[Line(cashPlan,40)],responsible:"Shipper S",plan:"Cash 60 remains with S; close approval will follow"));
+        var beforePlan=await Balance(cashPlan);Assert.False(beforePlan.HasCashPlan);
+        Assert.NotNull(await Record("CashPlan",[Line(cashPlan,0)],actor:"S",responsible:"S",plan:"Wrong actor",close:true));
+        Assert.NotNull(await Record("CashPlan",[Line(cashPlan,40)],responsible:"S",plan:"Cannot change approval amount",close:true));
+        Assert.NotNull(await Record("CashPlan",[Line(cashPlan,0)],close:true));
+        var planKey=Guid.NewGuid();
+        Assert.Null(await Record("CashPlan",[Line(cashPlan,0)],key:planKey,responsible:"Shipper S",plan:"Cash 60 under signed custody, approved to close",close:true));
+        Assert.Null(await Record("CashPlan",[Line(cashPlan,0)],key:planKey,responsible:"Shipper S",plan:"Cash 60 under signed custody, approved to close",close:true));
+        var afterPlan=await Balance(cashPlan);
+        Assert.True(afterPlan.HasCashPlan);Assert.Equal(beforePlan.Account.CodRevision,afterPlan.Account.CodRevision);
+        Assert.Equal(beforePlan.Received,afterPlan.Received);Assert.Equal(beforePlan.Collected,afterPlan.Collected);Assert.Equal(beforePlan.Paid,afterPlan.Paid);Assert.Equal(beforePlan.Approved,afterPlan.Approved);
+        Assert.Equal(beforePlan.Resolution!.Document.Id,afterPlan.Resolution!.Document.Id);Assert.False(afterPlan.Resolution.Document.AllowShiftClose);
+        await using(var db=Open())Assert.Equal(1,await db.CodDocuments.CountAsync(d=>d.RequestId==planKey));
         await using(var db=Open())
         {
             Assert.Null(await new CodLedgerService(db).ShiftBlockAsync("S"));
@@ -147,8 +180,18 @@ public class CodPhase4Tests(ITestOutputHelper output)
             await db.SaveChangesAsync();
             var report=new AdminController(db,null!,new DeliveryShiftService(db),OperationalTestFactory.Operations(db));
             await report.OrderReport();Assert.Equal(12345m,(decimal)report.ViewBag.TongDoanhThu);Assert.Equal(500m,(decimal)report.ViewBag.ReturnFees);
+            async Task<double> Rate()=>((AdminDashboardViewModel)((Microsoft.AspNetCore.Mvc.ViewResult)await report.Index()).Model!).SuccessRate;
+            Assert.Equal(0,await Rate());
+            HanhTrinhDonHang Journey(string id,string state,string kind=DeliveryTaskKind.Customer)=>new(){MaHanhTrinh=id,MaDonHang=full,MaNhanVien="S",TrangThai=state,LoaiNhiemVu=kind,ThoiGianHoanThanh=DateTime.Now};
+            db.HanhTrinhDonHangs.AddRange(Journey("KPI_HANDOVER",DeliveryJourneyState.HandedOver),Journey("KPI_SUCCESS",DeliveryJourneyState.Succeeded));await db.SaveChangesAsync();
+            Assert.Equal(100,await Rate());
+            db.HanhTrinhDonHangs.AddRange(Journey("KPI_FAIL",DeliveryJourneyState.Failed),Journey("KPI_STOCK",DeliveryJourneyState.ReturnedToWarehouse),Journey("KPI_WITHDRAW",DeliveryJourneyState.Withdrawn),Journey("KPI_RETURN",DeliveryTaskKind.Returned,DeliveryTaskKind.SenderReturn),Journey("KPI_RETURN_FAIL",DeliveryTaskKind.ReturnFailed,DeliveryTaskKind.SenderReturn),Journey("KPI_RETURN_OLD",DeliveryJourneyState.Succeeded,DeliveryTaskKind.SenderReturn),Journey("KPI_ACTIVE",DeliveryJourneyState.Delivering));await db.SaveChangesAsync();
+            Assert.Equal(50,await Rate());
+            var oldSuccess=Journey("KPI_LEGACY","Thành công");oldSuccess.ThoiGianHoanThanh=null;db.HanhTrinhDonHangs.Add(oldSuccess);await db.SaveChangesAsync();Assert.Equal(66.7,await Rate());
             await db.Database.ExecuteSqlRawAsync("DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS");Assert.Equal(3,await db.Roles.CountAsync());
         }
+        Assert.Null(await Record("AdjustReceipt",[Line(cashPlan,1)],responsible:"Admin",plan:"New counted receipt invalidates previous plan"));
+        Assert.False((await Balance(cashPlan)).HasCashPlan);
         output.WriteLine("PASS: "+name+"; historical nullable verification, grouped/partial remittance, differences, append-only corrections, guarded reconciliation/payout, concurrent requests, rollback, cash responsibility shift gate.");
     }
 }

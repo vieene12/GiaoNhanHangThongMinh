@@ -1,0 +1,40 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const view = fs.readFileSync('Views/Shipper/MyDeliveries.cshtml', 'utf8');
+const start = view.indexOf('function modalToggleStatus(success)');
+assert.ok(start >= 0);
+const source = view.slice(start, view.indexOf('// Attach event listeners', start));
+const elements = {};
+const radios = [{ value: 'true' }, { value: 'false', checked: true }];
+const document = {
+    querySelectorAll: () => radios,
+    getElementById: id => elements[id] ??= { value: '', required: false, disabled: false, style: {}, classList: { add() {}, remove() {} } }
+};
+const context = { document };
+vm.createContext(context);
+vm.runInContext(source, context);
+const toggle = success => vm.runInContext(`modalToggleStatus(${success});`, context);
+const cod = document.getElementById('modal-actualCod');
+document.getElementById('modal-codAmount').value = '50000';
+cod.value = '50000';
+toggle(false);
+assert.equal(cod.value, '');
+assert.equal(cod.disabled, true);
+assert.equal(cod.required, false);
+assert.equal(document.getElementById('modal-note').required, true);
+assert.equal(radios[1].checked, true);
+toggle(true);
+assert.equal(cod.value, '', 'Actual cash is never filled from expected cash');
+assert.equal(cod.required, true);
+assert.equal(cod.disabled, false);
+assert.equal(radios[0].checked, true, 'Reopening with success resets the failed radio');
+assert.equal(document.getElementById('modal-note').required, false);
+assert.equal(document.getElementById('modal-actual-recipient').required, true);
+document.getElementById('modal-codAmount').value = '0';
+cod.value = '100';
+toggle(true);
+assert.equal(cod.value, '');
+assert.equal(cod.required, false);
+assert.equal(cod.disabled, true);
+console.log('PASS: quick update clears cash on failure, validates success/zero COD and resets reopened radio state.');

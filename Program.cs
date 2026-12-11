@@ -109,6 +109,8 @@ if (args.Contains(
 // Only required roles are created during normal startup.
 using (var scope = app.Services.CreateScope())
 {
+    await DatabaseSchemaGuard.EnsureCurrentAsync(
+        scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     await DbInitializer.SeedAsync(
         scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
         scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>(),

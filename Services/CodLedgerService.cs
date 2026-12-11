@@ -18,7 +18,11 @@ public sealed record CodBalance(ThanhToan Account, bool Known, decimal Expected,
     public bool Reconciled => Known && Reserved == 0 && Resolution?.Revision == Account.CodRevision;
     public decimal Approved => Reconciled ? Resolution!.Amount : 0;
     public decimal Payable => Math.Max(0, Approved - Paid);
-    public bool HasCashPlan => Reconciled && Resolution!.Document.AllowShiftClose && !string.IsNullOrWhiteSpace(Resolution.Document.Plan);
+    public bool HasCashPlan => Reconciled &&
+        ((Resolution!.Document.AllowShiftClose && !string.IsNullOrWhiteSpace(Resolution.Document.Plan))
+        || Account.CodEntries.Any(e => e.Revision == Account.CodRevision && e.Document.Kind == "CashPlan"
+            && e.Document.Status == "Confirmed" && e.Document.AllowShiftClose
+            && !string.IsNullOrWhiteSpace(e.Document.Responsible) && !string.IsNullOrWhiteSpace(e.Document.Plan)));
     public string CollectionState => Known ? "Đã khai báo thu" : "Chưa xác minh thu";
     public string HandoverState => Received <= 0 ? "Chưa nộp" : Received < Collected ? "Nộp một phần" : "Đã nộp đủ";
     public string ReconcileState => Reconciled ? "Đã đối soát" : !Known ? "Chờ xác minh" : CollectionDifference != 0 || HandoverDifference != 0 ? "Có chênh lệch" : "Chờ xác minh";
@@ -30,7 +34,8 @@ public sealed class CodLedgerService(ApplicationDbContext db)
     public static string KindLabel(string kind) => kind switch
     {
         "Remittance" => "Bàn giao COD", "VerifyLegacy" => "Xác minh thu lịch sử", "AdjustCollection" => "Điều chỉnh thực thu",
-        "AdjustReceipt" => "Điều chỉnh thực nhận", "Reconcile" => "Đối soát và duyệt", "Payout" => "Thanh toán Customer", _ => kind
+        "AdjustReceipt" => "Điều chỉnh thực nhận", "Reconcile" => "Đối soát và duyệt", "Payout" => "Thanh toán Customer",
+        "CashPlan" => "Duyệt bổ sung trách nhiệm tiền chốt ca", _ => kind
     };
     public static string StatusLabel(string status) => status switch { "Pending" => "Chờ xác nhận", "Confirmed" => "Đã xác nhận", "Cancelled" => "Đã hủy", _ => status };
     public static bool Money(decimal amount) => amount >= 0 && amount <= 1_000_000_000m && decimal.Round(amount, 2) == amount;
@@ -86,7 +91,7 @@ public sealed class CodLedgerService(ApplicationDbContext db)
         if (requestId == Guid.Empty || lines.Count is < 1 or > 100 || lines.Select(l => l.PaymentId).Distinct().Count() != lines.Count
             || lines.Any(l => string.IsNullOrEmpty(l.PaymentId) || l.PaymentId.Length > 20) || !Text(note,500)) return "Cần mã yêu cầu, 1–100 đơn khác nhau và ghi chú hợp lệ.";
         if (responsible?.Length > 255 || plan?.Length > 500 || proof?.Length > 255) return "Thông tin trách nhiệm/chứng từ quá dài.";
-        if (kind is not ("Remittance" or "VerifyLegacy" or "AdjustCollection" or "AdjustReceipt" or "Reconcile" or "Payout")) return "Loại chứng từ không hợp lệ.";
+        if (kind is not ("Remittance" or "VerifyLegacy" or "AdjustCollection" or "AdjustReceipt" or "Reconcile" or "Payout" or "CashPlan")) return "Loại chứng từ không hợp lệ.";
         if (lines.Any(l => !SignedMoney(l.Amount) || (l.Amount < 0 && kind is not ("AdjustCollection" or "AdjustReceipt")))) return "Số tiền không hợp lệ, tối đa 2 chữ số thập phân.";
         if (kind is "Remittance" or "Payout" && lines.Any(l => l.Amount <= 0)) return "Phân bổ phải lớn hơn 0.";
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { actor,kind,lines=lines.OrderBy(l=>l.PaymentId),note,responsible,plan,allowShiftClose }))));
@@ -126,9 +131,13 @@ public sealed class CodLedgerService(ApplicationDbContext db)
                         if((b.CollectionDifference!=0 || b.HandoverDifference!=0 || b.Held>0 || line.Amount!=b.Expected || allowShiftClose) && (!Text(responsible,255)||!Text(plan,500))) return "Chênh lệch cần nguyên nhân, người chịu trách nhiệm, phương án và chứng từ.";
                         if(b.Reconciled) return "Đã đối soát phiên bản này; điều chỉnh có chứng từ trước khi đối soát lại.";
                         break;
+                    case "CashPlan":
+                        if(!b.Reconciled || b.Held<=0 || b.HasCashPlan) return "Cần khoản đã đối soát đúng phiên bản, còn tiền giữ và chưa được duyệt phương án chốt ca.";
+                        if(line.Amount!=0 || !allowShiftClose || !Text(responsible,255) || !Text(plan,500)) return "Phê duyệt bổ sung không đổi số tiền (nhập 0); cần trách nhiệm, phương án và xác nhận chốt ca.";
+                        break;
                     case "Payout": if(!b.Reconciled || line.Amount>b.Payable || line.Amount>b.Received-b.Paid) return "Không đủ số dư được duyệt/thực nhận để thanh toán Customer."; break;
                 }
-                if(kind is not ("Reconcile" or "Payout")) p.CodRevision++;
+                if(kind is not ("Reconcile" or "Payout" or "CashPlan")) p.CodRevision++;
                 document.Entries.Add(new CodEntry { PaymentId=p.MaThanhToan,Amount=line.Amount,Revision=p.CodRevision });
             }
             db.CodDocuments.Add(document); Audit(actor,"Lập chứng từ COD",document.Id); return null;

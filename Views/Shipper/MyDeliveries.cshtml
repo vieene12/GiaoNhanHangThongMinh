@@ -626,7 +626,14 @@
         };
 
         function modalToggleStatus(success) {
+            document.querySelectorAll('#quick-update-modal input[name="isSuccess"]').forEach(radio => radio.checked = radio.value === String(success));
             document.getElementById("modal-actual-recipient").required = success;
+            const actualCod = document.getElementById('modal-actualCod');
+            const requiresCod = success && Number(document.getElementById('modal-codAmount').value) > 0;
+            actualCod.required = requiresCod;
+            actualCod.disabled = !requiresCod;
+            if (!requiresCod) actualCod.value = '';
+            document.getElementById('modal-note').required = !success;
             const successLabel = document.getElementById('modal-label-success');
             const failLabel = document.getElementById('modal-label-fail');
             const codSection = document.getElementById('modal-cod-section');

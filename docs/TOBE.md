@@ -193,3 +193,17 @@ Chứng từ lưu ngoài wwwroot tại `App_Data/cod-proofs`, không đưa vào 
 Migration `20261210035421_CompleteCodFinancialLedger`: chỉ thêm schema/index/FK, không backfill số thu/nộp/trả. Cột mới nullable phân biệt chưa xác minh với thực thu 0. Giữ nguyên tiền, trạng thái, người và thời gian cũ. Down bị chặn để bảo toàn lịch sử; rollback triển khai bằng backup đã kiểm tra hoặc migration tiến được duyệt. Chỉ chạy migration trên database test/bản sao cục bộ, không dùng kết nối production.
 
 Demo, kiểm thử và giới hạn: `docs/verification/phase4-report.md`. Không triển khai giai đoạn 5, AI, Smart Dispatch hoặc tối ưu tuyến trong giai đoạn này.
+
+
+## Bổ sung sau rà soát lỗi 3–5 (11/12/2026)
+
+Admin được duyệt bổ sung trách nhiệm tiền sau khi khoản đã đối soát đúng phiên bản nhưng chưa cho phép chốt ca với tiền còn giữ. Chứng từ `CashPlan` dùng bảng COD hiện có, bắt buộc người chịu trách nhiệm, phương án và chứng từ; dòng phân bổ bằng 0 vì không thay đổi tiền. Chỉ Admin được lập. Không sửa quyết định đối soát cũ, số duyệt, thực thu, thực nhận hoặc đã trả; không tăng phiên bản tiền. Phê duyệt chỉ có hiệu lực cùng phiên bản đối soát và mất hiệu lực khi có thay đổi tiền/kê khai làm đối soát cũ hết hiệu lực. Giữ kiểm tra hàng và các khoản tiền khác trước khi chốt ca.
+
+KPI dashboard Admin là tỷ lệ **lần giao khách có kết quả thành công / các lần giao khách có kết quả thành công hoặc thất bại**. Không đếm chặng bàn giao, hoàn nhập, thu hồi phân công, nhiệm vụ đang chạy hoặc hoàn người gửi; kết quả lịch sử `Thành công` của nhiệm vụ giao khách vẫn được tính. Hai số đếm được tính cùng một truy vấn để nhất quán khi có thao tác đồng thời. Không đổi lịch sử/hành trình để sửa KPI.
+
+Popup giao hàng xóa và vô hiệu hóa thực thu khi chọn thất bại hoặc đơn không COD/hoàn; khi chọn thành công đơn có COD phải nhập rõ thực thu, không điền từ số phải thu. Mở lại popup đồng bộ lựa chọn thành công mặc định, tên người nhận và ghi chú bắt buộc theo kết quả. Validation server tiếp tục áp dụng.
+
+
+## Bổ sung sau sửa lỗi 6 (11/12/2026)
+
+Khi tạo đơn, COD áp dụng cùng quy tắc tiền của sổ: từ 0 đến 1 tỷ, tối đa 2 chữ số thập phân về giá trị. Số có phần lẻ không biểu diễn được trong decimal(18,2) bị từ chối trước khi lưu, không tự làm tròn. Lỗi parse/model binding của COD cũng bị từ chối, không biến thành 0. COD 0, số có 2 chữ số lẻ và mức trần hợp lệ vẫn được lưu nguyên giá trị. Không cập nhật lại số tiền của đơn lịch sử.

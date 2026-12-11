@@ -49,7 +49,9 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         await using var db = new ApplicationDbContext(options);
         var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName }).ToListAsync();
         var employees = await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync();
-        await db.GetService<IMigrator>().MigrateAsync("20261207063047_MergeShipperRolesAndSeparateDeliveryHandover");
+        // The source may already be current; never downgrade a restored database.
+        await db.Database.MigrateAsync();
+        await DatabaseSchemaGuard.EnsureCurrentAsync(db);
         Assert.Equal(accounts, await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName }).ToListAsync());
         Assert.Equal(employees, await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync());
         Assert.Equal(new[] { "ADMIN", "CUSTOMER", "SHIPPER" }, await db.Roles.OrderBy(r => r.NormalizedName).Select(r => r.NormalizedName).ToArrayAsync());
@@ -60,8 +62,7 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         Assert.Equal(0, await db.NhapKhos.CountAsync());
         await db.Database.ExecuteSqlRawAsync("DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS");
 
-        // Preserve phase 1 assertions, then bring only this restored copy to the current schema for UI fixtures.
-        await db.Database.MigrateAsync();
+        // Add isolated UI fixtures only after preservation checks on the current schema.
         var password = Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(18)) + "aA1!";
         foreach (var role in new[] { RoleNames.Admin, RoleNames.Customer, RoleNames.Shipper })
         {

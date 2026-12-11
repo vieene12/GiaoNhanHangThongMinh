@@ -62,6 +62,16 @@
     <label>Nguyên nhân / ghi chú<textarea name="note" required maxlength="500"></textarea></label><label>Người chịu trách nhiệm<input name="responsible" maxlength="255" /></label><label>Phương án xử lý<textarea name="plan" maxlength="500"></textarea></label>
     <label><input type="checkbox" name="allowShiftClose" value="true" /> Phê duyệt trách nhiệm tiền còn giữ để chốt ca (chỉ khi đối soát, có biên bản; không coi đã nộp)</label>
     <label>Chứng từ PDF, PNG hoặc JPEG (tối đa 5 MB)<input name="proof" type="file" accept="application/pdf,image/png,image/jpeg" required /></label><button class="btn-premium" type="submit">Ghi chứng từ và lịch sử</button></form>
+    <details class="warehouse-section"><summary>Duyệt bổ sung trách nhiệm tiền sau đối soát</summary>
+    <p>Dùng khi đã đối soát nhưng chưa duyệt chốt ca với tiền còn giữ. Chứng từ mới giữ nguyên số duyệt, số đã nộp và thanh toán; không cần điều chỉnh tiền.</p>
+    <form asp-action="Record" method="post" enctype="multipart/form-data" class="warehouse-form">
+        <input type="hidden" name="kind" value="CashPlan" /><input type="hidden" name="requestId" value="@Guid.NewGuid()" />
+        <input type="hidden" name="lines[0].Amount" value="0" /><input type="hidden" name="allowShiftClose" value="true" />
+        <label>Khoản còn giữ đã đối soát<select name="lines[0].PaymentId" required><option value="">Chọn khoản COD</option>@foreach(var b in Model.Where(b=>b.Reconciled&&b.Held>0&&!b.HasCashPlan)){<option value="@b.Account.MaThanhToan">@b.Account.MaDonHang — đang giữ @b.Held.ToString("N2")</option>}</select></label>
+        <label>Lý do bổ sung<textarea name="note" maxlength="500" required></textarea></label><label>Người chịu trách nhiệm<input name="responsible" maxlength="255" required /></label>
+        <label>Phương án bàn giao tiền<textarea name="plan" maxlength="500" required></textarea></label><label>Biên bản/chứng từ<input name="proof" type="file" accept="application/pdf,image/png,image/jpeg" required /></label>
+        <button class="btn-premium" type="submit">Phê duyệt trách nhiệm để chốt ca</button>
+    </form></details>
 }
 <h2>Lịch sử chứng từ (200 gần nhất)</h2>
 @foreach(var doc in docs)

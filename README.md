@@ -43,3 +43,10 @@ Xem trợ giúp mà không tạo tài khoản:
 ```powershell
 dotnet run -- --bootstrap-admin-help
 ```
+
+## Runtime bảo mật tối thiểu
+
+SDMS yêu cầu .NET Runtime và ASP.NET Core Runtime **10.0.16** trở lên trong nhánh .NET 10.
+`RuntimeFrameworkVersion` ngăn chạy bằng runtime cũ thiếu bản vá Identity.
+Sau khi cập nhật runtime, dừng phiên debug cũ rồi chạy lại; với IIS, máy hosting cần
+Hosting Bundle tương ứng trước khi triển khai. Xem [báo cáo vá Identity](docs/verification/fix-identity-security-2026-12-11.md).

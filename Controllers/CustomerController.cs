@@ -97,9 +97,13 @@ public class CustomerController : Controller
         [Bind("TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,AddressType,ProvinceCode,ProvinceName,DistrictCode,DistrictName,WardCode,WardName,AddressDetail,DeliveryNote,SoTienCOD,HinhThucThanhToan")] DonHang order,
         List<ManualItemInput>? manualItems)
     {
-        if (order.SoTienCOD < 0 || order.SoTienCOD > 1_000_000_000m)
+        var invalidCodBinding = ModelState.Any(field =>
+            (field.Key.Equals(nameof(DonHang.SoTienCOD), StringComparison.OrdinalIgnoreCase)
+                || field.Key.EndsWith("." + nameof(DonHang.SoTienCOD), StringComparison.OrdinalIgnoreCase))
+            && field.Value?.Errors.Count > 0);
+        if (invalidCodBinding || !CodLedgerService.Money(order.SoTienCOD))
         {
-            return BadRequest("Số tiền COD không hợp lệ.");
+            return BadRequest("COD phải từ 0 đến 1.000.000.000 đồng và tối đa 2 chữ số thập phân; vui lòng nhập lại, hệ thống không tự làm tròn.");
         }
 
         var validItems = manualItems?

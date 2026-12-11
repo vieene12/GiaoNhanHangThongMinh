@@ -75,6 +75,15 @@ fs.mkdirSync(artifacts, { recursive: true });
     async function record(kind,pairs,key = crypto.randomUUID()) {
       return cashPost(admin,'/Cod/Record',{kind,requestId:key,note:'Signed manual financial decision',responsible:'Carrier Admin',plan:'Short collection 5000 documented and approved; excess 5000 awaits recipient refund; no fee deduction',...dataLines(pairs)},true);
     }
+    await go(customer,'/Customer/Orders');
+    const beforeInvalid=await customer.locator('a[href*="/Customer/Track/"]').count();
+    for(const invalid of ['1.005','0.001','not-money']) {
+      await go(customer,'/Customer/CreateOrder');
+      const token=await customer.locator('[name="__RequestVerificationToken"]').first().inputValue();
+      const response=await customer.request.post('/Customer/CreateOrder',{form:{__RequestVerificationToken:token,TenNguoiNhan:'Rejected COD test',SoDienThoaiNguoiNhan:'0900011122',DiaChiNguoiNhan:'TP. Hồ Chí Minh',AddressDetail:'Test address',SoTienCOD:invalid,HinhThucThanhToan:'COD','manualItems[0].TenHangHoa':'Rejected test parcel','manualItems[0].KhoiLuong':'1','manualItems[0].SoLuong':'1'}});
+      assert.equal(response.status(),400,`Invalid COD ${invalid} must be rejected`);assert.ok((await response.text()).includes('COD'));
+    }
+    await go(customer,'/Customer/Orders');assert.equal(await customer.locator('a[href*="/Customer/Track/"]').count(),beforeInvalid,'Invalid COD creates no order');
     await post(shipper,'/Shipper/Operations','/Shipper/CheckIn',{maPhanCongCa:'UI_PC'});
     const orders=[];const journeys=[];
     for(const cod of [50000,30000,0]) {
@@ -87,6 +96,19 @@ fs.mkdirSync(artifacts, { recursive: true });
     }
     await go(shipper,'/Shipper/MyDeliveries');const batch=await shipper.locator('form[action="/Shipper/StartDeliveryBatch"] [name="maDotGiaoHang"]').inputValue();
     await post(shipper,'/Shipper/MyDeliveries','/Shipper/StartDeliveryBatch',{maDotGiaoHang:batch});
+    await go(shipper,'/Shipper/MyDeliveries');
+    await shipper.evaluate(id => submitOrderCode(id), orders[0]);
+    const modal=shipper.locator('#quick-update-modal');await modal.waitFor({state:'visible'});
+    await shipper.locator('#modal-actualCod').fill('50000');await shipper.locator('#modal-label-fail').click();
+    assert.equal(await shipper.locator('#modal-actualCod').inputValue(),'');assert.equal(await shipper.locator('#modal-actualCod').isDisabled(),true);
+    assert.equal(await shipper.locator('#modal-note').getAttribute('required'),'');
+    await shipper.screenshot({path:path.join(artifacts,'quick-update-failure.png'),fullPage:true});
+    await shipper.locator('#btn-close-update-modal').click();await modal.waitFor({state:'hidden'});
+    await shipper.evaluate(id => submitOrderCode(id), orders[0]);await modal.waitFor({state:'visible'});
+    assert.equal(await modal.locator('[name="isSuccess"][value="true"]').isChecked(),true);
+    assert.equal(await shipper.locator('#modal-actualCod').inputValue(),'');assert.equal(await shipper.locator('#modal-actualCod').isDisabled(),false);
+    assert.equal(await shipper.locator('#modal-actualCod').getAttribute('required'),'');
+    await shipper.locator('#btn-close-update-modal').click();await modal.waitFor({state:'hidden'});
     for(let i=0;i<journeys.length;i++) {
       await go(shipper,`/Shipper/UpdateStatus/${journeys[i]}`);
       const token=await shipper.locator('[name="__RequestVerificationToken"]').first().inputValue();
@@ -110,6 +132,18 @@ fs.mkdirSync(artifacts, { recursive: true });
     const pending=await record('Reconcile',[[a,20000]]);assert.ok(pending.includes('Chưa thể đối soát'));
     await confirm(first,[[a,18000],[b,15000]]);
     await go(admin,'/Cod');await admin.screenshot({path:path.join(artifacts,'partial-remittance.png'),fullPage:true});
+    await record('Reconcile',[[a,18000]]);
+    await go(admin,'/Cod');const moneyBefore=await admin.locator(`[data-payment="${a}"] td`).evaluateAll(cells=>cells.slice(1,5).map(c=>c.innerText));
+    const planForm=admin.locator('form[action="/Cod/Record"]').filter({has:admin.locator('input[name="kind"][value="CashPlan"]')});
+    await planForm.locator('..').locator('summary').click();
+    await planForm.locator('select').selectOption(a);await planForm.locator('[name="note"]').fill('Supplement close responsibility without changing approved money');
+    await planForm.locator('[name="responsible"]').fill('UI_SHIPPER');await planForm.locator('[name="plan"]').fill('Remaining cash retained under signed custody until counted next remittance');
+    await planForm.locator('[name="proof"]').setInputFiles(proof);await planForm.locator('button[type="submit"]').click();await admin.waitForLoadState('domcontentloaded');
+    await go(admin,'/Cod');assert.equal(await admin.locator('[data-document][data-kind="CashPlan"]').count(),1);
+    const moneyAfter=await admin.locator(`[data-payment="${a}"] td`).evaluateAll(cells=>cells.slice(1,5).map(c=>c.innerText));assert.deepEqual(moneyAfter,moneyBefore,'Supplement changes no money');
+    assert.ok((await admin.locator(`[data-payment="${a}"]`).innerText()).includes('Đã duyệt phương án'));
+    await admin.screenshot({path:path.join(artifacts,'supplement-cash-plan.png'),fullPage:true});
+
     const second=await declare([[a,27000],[b,20000]]);await confirm(second,[[a,27000],[b,20000]]);
     await record('Reconcile',[[a,45000],[b,30000]]);
     const key=crypto.randomUUID();await record('Payout',[[a,25000],[b,15000]],key);await record('Payout',[[a,25000],[b,15000]],key);
@@ -132,6 +166,7 @@ fs.mkdirSync(artifacts, { recursive: true });
     await shipper.evaluate(async()=>{await document.fonts.ready;await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));});
     assert.ok(await shipper.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile page does not overflow');
     await shipper.screenshot({path:path.join(artifacts,'shipper-mobile.png'),fullPage:true});
+    await go(admin,'/Admin/Index');assert.equal((await admin.locator('.sd-adm-kpi').filter({hasText:'Tỷ lệ lần giao khách thành công'}).locator('.sd-adm-kpi-val').innerText()).trim(),'100%');
     await go(admin,'/Admin/OrderReport');assert.ok((await admin.locator('body').innerText()).includes('COD'));
     assert.deepEqual(errors,[]);
     fs.writeFileSync(path.join(artifacts,'result.json'),JSON.stringify({passed:true,database:fixture.database,orders,journeys,batch,payments:[a,b],remittances:[first,second],paid:75000,pageErrors:errors},null,2));
