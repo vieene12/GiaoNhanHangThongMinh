@@ -4,15 +4,89 @@
     var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
     var staff = ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
 }
-<h2>Phân công Shipper</h2>
-<p>Phân công kho xác định nơi Shipper được nhận hàng; chỉ Admin xác nhận nhập, xuất và hoàn kho.</p>
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
-<form asp-action="AssignWarehouse" method="post" class="glass" style="padding:1.5rem;display:flex;gap:1rem;margin-bottom:1.5rem;">
-    <select name="maNhanVien" required><option value="">-- Chọn Shipper --</option>@foreach (var employee in staff) { <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option> }</select>
-    <select name="maKhoHang" required><option value="">-- Chọn kho --</option>@foreach (var warehouse in warehouses) { <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option> }</select>
-    <button type="submit" class="btn-premium">Phân công</button>
+
+<div style="margin-bottom: 1.5rem;">
+    <h1 style="font-size: 1.6rem; margin: 0;">Phân công Shipper</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Phân công kho xác định nơi Shipper được nhận hàng; chỉ Admin xác nhận nhập, xuất và hoàn kho.</p>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<form asp-action="AssignWarehouse" method="post" class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
+    <div>
+        <label class="sd-field-label">Shipper</label>
+        <select name="maNhanVien" class="form-select" required>
+            <option value="">-- Chọn Shipper --</option>
+            @foreach (var employee in staff)
+            {
+                <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="sd-field-label">Kho phân công</label>
+        <select name="maKhoHang" class="form-select" required>
+            <option value="">-- Chọn kho --</option>
+            @foreach (var warehouse in warehouses)
+            {
+                <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
+            }
+        </select>
+    </div>
+    <button type="submit" class="btn-premium" style="min-height: 44px;">
+        <i class="fas fa-user-tag" aria-hidden="true"></i> Phân công
+    </button>
 </form>
-<div class="glass" style="padding:1.5rem;"><table class="premium-table"><thead><tr><th>Nhân viên</th><th>Kho</th><th>Bắt đầu</th><th>Kết thúc</th><th>Trạng thái</th></tr></thead><tbody>
-@foreach (var item in Model) { <tr><td>@item.NhanVien?.HoTen</td><td>@item.KhoHang?.TenKho</td><td>@item.NgayBatDau.ToString("dd/MM/yyyy HH:mm")</td><td>@item.NgayKetThuc?.ToString("dd/MM/yyyy HH:mm")</td><td>@item.TrangThai</td></tr> }
-</tbody></table></div>
+
+<div class="glass" style="padding: 1.5rem;">
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Nhân viên</th>
+                    <th>Kho</th>
+                    <th>Bắt đầu</th>
+                    <th>Kết thúc</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">Chưa có phân công kho nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        var stBadge = item.TrangThai == "Đang hiệu lực" || item.TrangThai == "Hoạt động"
+                            ? "badge-success"
+                            : (item.TrangThai == "Đã kết thúc" || item.TrangThai == "Thu hồi" ? "badge-neutral" : "badge-info");
+                        <tr>
+                            <td style="font-weight: 700;">@item.NhanVien?.HoTen</td>
+                            <td style="font-weight: 600; color: var(--sd-primary);">@item.KhoHang?.TenKho</td>
+                            <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@item.NgayBatDau.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@(item.NgayKetThuc?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
+                            <td><span class="badge @stBadge">@item.TrangThai</span></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

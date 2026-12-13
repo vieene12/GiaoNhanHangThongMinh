@@ -3,27 +3,87 @@
     ViewData["Title"] = "Xử lý nhập kho #" + Model.MaDonHang;
 }
 
-<h1>Kiểm định vận đơn @Model.MaDonHang</h1>
-<p>Kiểm đếm và cân thực tế trước khi chốt phí. Xác nhận đúng việc kho đã giữ hàng hay người gửi vẫn đang giữ.</p>
-@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
-<partial name="_WarehouseOrderInfo" model="Model" />
-<form asp-action="ConfirmInspection" method="post" class="warehouse-form warehouse-section">
+<div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+    <div>
+        <h1 style="font-size: 1.6rem; margin: 0;">Kiểm định vận đơn <span class="sd-mono sd-tabular" style="color: var(--sd-primary);">@Model.MaDonHang</span></h1>
+        <p style="margin: 0.3rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Kiểm đếm và cân thực tế trước khi chốt phí. Xác nhận đúng việc kho đã giữ hàng hay người gửi vẫn đang giữ.</p>
+    </div>
+    <a asp-action="History" asp-route-id="@Model.MaDonHang" class="btn-secondary-premium" style="min-height: 44px;">
+        <i class="fas fa-history" aria-hidden="true"></i> Xem lịch sử kiểm định, nhập, xuất và hoàn kho
+    </a>
+</div>
+
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert" style="margin-bottom: 1.25rem;">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>@error</span>
+    </div>
+}
+
+<div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+    <partial name="_WarehouseOrderInfo" model="Model" />
+</div>
+
+<form asp-action="ConfirmInspection" method="post" class="glass warehouse-form warehouse-section" style="padding: 1.5rem;">
     <input type="hidden" name="MaDonHang" value="@Model.MaDonHang" />
     <input type="hidden" name="PhienBan" value="@Model.PhienBanPhi" />
     <div class="warehouse-form-grid">
-        <label>Kho kiểm định<select name="MaKhoHang" required>@foreach (var kho in (IEnumerable<SDMS.Models.KhoHang>)ViewBag.Warehouses) { <option value="@kho.MaKhoHang">@kho.TenKho</option> }</select></label>
-        <label>Vị trí lưu hoặc quầy tiếp nhận<input name="ViTri" maxlength="100" required /></label>
-        <label>Số kiện thực tế<input name="SoKien" type="number" min="0" max="100000" required /></label>
-        <label>Khối lượng thực tế (kg)<input name="KhoiLuong" type="number" min="0" max="100000" step="0.01" value="@Model.TongKhoiLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
-        <label>Phân loại<select name="MaPhanLoaiHang" required>@foreach (var item in SDMS.Services.WarehouseRules.Classifications) { <option value="@item.Key">@item.Value</option> }</select></label>
-        <label>Bao bì<input name="BaoBi" maxlength="100" required placeholder="Nguyên vẹn, móp, rách…" /></label>
-        <label>Tình trạng hàng<input name="TinhTrang" maxlength="100" required placeholder="Bình thường, hư hỏng…" /></label>
-        <label>Kết quả<select name="KetQua" required><option value="Đạt">Đạt kiểm định</option><option value="Tạm giữ">Tạm giữ để xử lý</option><option value="Từ chối">Từ chối tiếp nhận / chờ trả</option></select></label>
-        <label>Trách nhiệm giữ hàng<select name="DaGiuHang"><option value="true">Kho đã giữ hàng</option><option value="false">Người gửi vẫn giữ (từ chối tại quầy)</option></select></label>
-        <label>Lưu ý xử lý<textarea name="LuuYXuLy" maxlength="500" placeholder="Bắt buộc với hàng đặc thù được vận chuyển"></textarea></label>
-        <label>Ghi chú / xử lý ngoại lệ<textarea name="GhiChu" maxlength="500" placeholder="Bắt buộc khi tạm giữ, từ chối hoặc giải phóng hàng tạm giữ"></textarea></label>
+        <label class="sd-field-label">Kho kiểm định
+            <select name="MaKhoHang" class="form-select" required>
+                @foreach (var kho in (IEnumerable<SDMS.Models.KhoHang>)ViewBag.Warehouses)
+                {
+                    <option value="@kho.MaKhoHang">@kho.TenKho</option>
+                }
+            </select>
+        </label>
+        <label class="sd-field-label">Vị trí lưu hoặc quầy tiếp nhận
+            <input name="ViTri" maxlength="100" class="form-control" required />
+        </label>
+        <label class="sd-field-label">Số kiện thực tế
+            <input name="SoKien" type="number" min="0" max="100000" class="form-control sd-mono" required />
+        </label>
+        <label class="sd-field-label">Khối lượng thực tế (kg)
+            <input name="KhoiLuong" type="number" min="0" max="100000" step="0.01" class="form-control sd-mono" value="@Model.TongKhoiLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+        </label>
+        <label class="sd-field-label">Phân loại
+            <select name="MaPhanLoaiHang" class="form-select" required>
+                @foreach (var item in SDMS.Services.WarehouseRules.Classifications)
+                {
+                    <option value="@item.Key">@item.Value</option>
+                }
+            </select>
+        </label>
+        <label class="sd-field-label">Bao bì
+            <input name="BaoBi" maxlength="100" class="form-control" required placeholder="Nguyên vẹn, móp, rách…" />
+        </label>
+        <label class="sd-field-label">Tình trạng hàng
+            <input name="TinhTrang" maxlength="100" class="form-control" required placeholder="Bình thường, hư hỏng…" />
+        </label>
+        <label class="sd-field-label">Kết quả
+            <select name="KetQua" class="form-select" required>
+                <option value="Đạt">Đạt kiểm định</option>
+                <option value="Tạm giữ">Tạm giữ để xử lý</option>
+                <option value="Từ chối">Từ chối tiếp nhận / chờ trả</option>
+            </select>
+        </label>
+        <label class="sd-field-label">Trách nhiệm giữ hàng
+            <select name="DaGiuHang" class="form-select">
+                <option value="true">Kho đã giữ hàng</option>
+                <option value="false">Người gửi vẫn giữ (từ chối tại quầy)</option>
+            </select>
+        </label>
+        <label class="sd-field-label">Lưu ý xử lý
+            <textarea name="LuuYXuLy" maxlength="500" class="form-control" placeholder="Bắt buộc với hàng đặc thù được vận chuyển"></textarea>
+        </label>
+        <label class="sd-field-label">Ghi chú / xử lý ngoại lệ
+            <textarea name="GhiChu" maxlength="500" class="form-control" placeholder="Bắt buộc khi tạm giữ, từ chối hoặc giải phóng hàng tạm giữ"></textarea>
+        </label>
     </div>
-    <button type="submit" class="btn-premium">Lưu kiểm định và chốt phí</button>
-    <p>Phí được tính trên server theo khối lượng cân thực tế; không tự cộng phụ phí phân loại. Khách phải chấp thuận mức tăng trước khi xuất kho.</p>
+    <div style="margin-top: 1.25rem;">
+        <button type="submit" class="btn-premium" style="min-height: 44px;">
+            <i class="fas fa-check-double" aria-hidden="true"></i> Lưu kiểm định và chốt phí
+        </button>
+    </div>
+    <p style="margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--sd-ink-muted);">Phí được tính trên server theo khối lượng cân thực tế; không tự cộng phụ phí phân loại. Khách phải chấp thuận mức tăng trước khi xuất kho.</p>
 </form>
-<a asp-action="History" asp-route-id="@Model.MaDonHang">Xem lịch sử kiểm định, nhập, xuất và hoàn kho</a>

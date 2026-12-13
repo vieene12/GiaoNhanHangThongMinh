@@ -4,108 +4,81 @@
 }
 
 <style>
-    /* Ocean Tech Theme Variables */
-    :root {
-        --vp-red: #2563eb;
-        --vp-red-hover: #1d4ed8;
-        --vp-bg-light: var(--bg-secondary, #f8fafc);
-        --vp-text-dark: var(--text-main, #0f172a);
-        --vp-text-muted: var(--text-muted, #64748b);
-        --vp-border: var(--border-color, rgba(226, 232, 240, 0.8));
-        --vp-shadow-card: 0 10px 30px -10px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.02);
-        --vp-shadow-input: 0 1px 2px rgba(0, 0, 0, 0.02);
-    }
-
+    /* Option C "Precision Dispatch Teal" Scoped Order Builder Styles */
     .order-container {
-        max-width: 1450px;
+        max-width: 1400px;
         margin: 0 auto;
-        padding: 1.25rem 1.75rem;
-        padding-bottom: 140px; /* Space for sticky bar */
-        font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-        color: var(--vp-text-dark);
-        background-color: var(--bg-color, #F8FAFC);
+        padding: 0.5rem 0 130px;
+        font-family: var(--sd-font-sans);
+        color: var(--sd-ink);
     }
 
-    /* Back Header */
     .order-header-bar {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.75rem;
         margin-bottom: 1.25rem;
-        background: var(--card-bg, rgba(255, 255, 255, 0.85));
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-        padding: 0.85rem 1.5rem;
-        border-radius: 12px;
-        box-shadow: var(--vp-shadow-card);
-        border: 1px solid var(--vp-border);
+        background: var(--sd-surface);
+        padding: 0.9rem 1.25rem;
+        border-radius: var(--sd-radius-md);
+        border: 1px solid var(--sd-border);
     }
 
     .back-btn {
         background: transparent;
         border: none;
-        color: var(--vp-text-dark);
+        color: var(--sd-ink);
         font-size: 1.15rem;
         cursor: pointer;
-        display: flex;
+        display: inline-flex;
         align-items: center;
-        gap: 0.5rem;
+        gap: 0.55rem;
         text-decoration: none;
-        font-weight: 800;
-        transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        font-weight: 700;
+        transition: color var(--sd-transition);
     }
 
     .back-btn:hover {
-        transform: translateX(-4px);
-        color: var(--vp-red);
+        color: var(--sd-primary);
     }
 
-    /* Form Layout Grid */
     .form-grid {
         display: grid;
-        grid-template-columns: 1.1fr 1fr;
-        gap: 1.5rem;
+        grid-template-columns: 1.08fr 1fr;
+        gap: 1.25rem;
     }
 
     @@media (max-width: 1024px) {
         .form-grid {
             grid-template-columns: 1fr;
-            gap: 1.25rem;
         }
     }
 
-    /* Card Panels - Upgraded to Premium Glassmorphism */
     .premium-card {
-        background: var(--card-bg, rgba(255, 255, 255, 0.85));
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border-radius: 12px;
-        padding: 1.5rem;
-        box-shadow: var(--vp-shadow-card);
-        border: 1px solid var(--vp-border);
+        background: var(--sd-surface);
+        border-radius: var(--sd-radius-md);
+        padding: 1.35rem 1.5rem;
+        border: 1px solid var(--sd-border);
         margin-bottom: 1.25rem;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .premium-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 20px 40px -15px rgba(37, 99, 235, 0.05), 0 1px 3px rgba(37, 99, 235, 0.02);
-        border-color: rgba(37, 99, 235, 0.2);
     }
 
     .card-title {
-        font-size: 0.925rem;
-        font-weight: 800;
+        font-size: 0.9rem;
+        font-weight: 700;
         margin-top: 0;
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.15rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        color: var(--vp-text-dark);
-        border-bottom: 1.5px solid var(--border-color, #F1F5F9);
-        padding-bottom: 0.75rem;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        color: var(--sd-ink);
+        border-bottom: 1px solid var(--sd-border);
+        padding-bottom: 0.7rem;
         text-transform: uppercase;
-        letter-spacing: 0.75px;
+        letter-spacing: 0.04em;
     }
 
     .card-title-left {
@@ -115,16 +88,15 @@
     }
 
     .card-title-left i {
-        font-size: 1.15rem;
-        color: var(--vp-red);
+        font-size: 1.05rem;
+        color: var(--sd-primary);
     }
 
-    /* Premium Segmented Radio selectors style */
     .radio-group-custom {
         display: flex;
-        gap: 0.75rem;
+        gap: 0.6rem;
         margin-bottom: 1rem;
-        align-items: center;
+        align-items: stretch;
         width: 100%;
     }
 
@@ -133,41 +105,40 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.5rem;
+        gap: 0.45rem;
         font-size: 0.825rem;
-        font-weight: 700;
-        color: #475569;
-        background: rgba(248, 250, 252, 0.6);
-        border: 1.5px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 0.65rem 0.85rem;
+        font-weight: 600;
+        color: var(--sd-ink-muted);
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.6rem 0.75rem;
+        min-height: 44px;
         cursor: pointer;
         user-select: none;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: border-color var(--sd-transition), background-color var(--sd-transition), color var(--sd-transition);
         text-align: center;
     }
 
     .radio-label-custom:hover {
-        background: #F1F5F9;
-        border-color: #CBD5E1;
-        color: #1E293B;
+        background: var(--sd-surface-muted);
+        color: var(--sd-ink);
     }
 
     .radio-label-custom input[type="radio"] {
         appearance: none;
         -webkit-appearance: none;
-        background-color: #fff;
+        background-color: var(--sd-surface);
         margin: 0;
         font: inherit;
-        color: var(--vp-red);
-        width: 1.15em;
-        height: 1.15em;
-        border: 1.5px solid #CBD5E1;
+        color: var(--sd-primary);
+        width: 1.1em;
+        height: 1.1em;
+        border: 1.5px solid var(--sd-border-strong);
         border-radius: 50%;
-        transform: translateY(-0.05em);
         display: grid;
         place-content: center;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        flex-shrink: 0;
     }
 
     .radio-label-custom input[type="radio"]::before {
@@ -176,8 +147,12 @@
         height: 0.55em;
         border-radius: 50%;
         transform: scale(0);
-        transition: 120ms transform ease-in-out;
+        transition: 0.12s transform ease-in-out;
         background-color: currentColor;
+    }
+
+    .radio-label-custom input[type="radio"]:checked {
+        border-color: var(--sd-primary);
     }
 
     .radio-label-custom input[type="radio"]:checked::before {
@@ -185,12 +160,11 @@
     }
 
     .radio-label-custom:has(input[type="radio"]:checked) {
-        background: rgba(59, 130, 246, 0.07);
-        border-color: var(--vp-red);
-        color: var(--vp-red);
+        background: var(--sd-primary-soft);
+        border-color: var(--sd-primary);
+        color: var(--sd-primary);
     }
 
-    /* Standard Label and Inputs */
     .form-group-custom {
         margin-bottom: 1rem;
     }
@@ -198,79 +172,80 @@
     .form-label-custom {
         display: block;
         font-size: 0.8rem;
-        font-weight: 750;
-        color: var(--vp-text-dark);
-        margin-bottom: 0.45rem;
-        letter-spacing: 0.2px;
+        font-weight: 700;
+        color: var(--sd-ink);
+        margin-bottom: 0.4rem;
     }
 
     .input-wrapper-custom {
         display: flex;
         align-items: center;
-        background: var(--card-bg, white);
-        border: 1.5px solid var(--border-color, #E2E8F0);
-        border-radius: 8px;
-        padding: 0.15rem 0.75rem;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        box-shadow: var(--vp-shadow-input);
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        padding: 0 0.75rem;
+        min-height: 44px;
+        transition: border-color var(--sd-transition);
     }
 
     .input-wrapper-custom:focus-within {
-        border-color: var(--vp-red);
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        border-color: var(--sd-primary);
+        outline: 2px solid var(--sd-primary);
+        outline-offset: 1px;
     }
 
     .input-field-custom {
         flex: 1;
         border: none;
         background: transparent;
-        padding: 0.625rem 0;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--vp-text-dark);
-        outline: none;
+        padding: 0.6rem 0;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--sd-ink);
+        outline: none !important;
         width: 100%;
     }
 
     .input-field-custom::placeholder {
-        color: var(--text-light, #94A3B8);
-        font-weight: 500;
+        color: var(--sd-ink-subtle);
+        font-weight: 400;
     }
 
-    /* Select wrappers */
     .select-custom-wrapper {
-        background: var(--card-bg, white);
-        border: 1.5px solid var(--border-color, #E2E8F0);
-        border-radius: 8px;
-        padding: 0.15rem 0.75rem;
-        box-shadow: var(--vp-shadow-input);
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        padding: 0 0.75rem;
+        min-height: 44px;
         position: relative;
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: border-color var(--sd-transition);
     }
 
     .select-custom-wrapper:focus-within {
-        border-color: var(--vp-red);
-        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        border-color: var(--sd-primary);
+        outline: 2px solid var(--sd-primary);
+        outline-offset: 1px;
     }
 
     .select-custom-wrapper select {
         width: 100%;
+        min-height: 42px;
         border: none;
         background: transparent;
-        font-size: 0.875rem;
-        font-weight: 600;
-        color: var(--vp-text-dark);
-        outline: none;
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: var(--sd-ink);
+        outline: none !important;
         cursor: pointer;
-        padding: 0.625rem 0;
+        padding: 0.55rem 1.25rem 0.55rem 0;
         -webkit-appearance: none;
         -moz-appearance: none;
         appearance: none;
     }
 
     .select-custom-wrapper select option {
-        background: var(--card-bg, white);
-        color: var(--vp-text-dark);
+        background: var(--sd-surface);
+        color: var(--sd-ink);
     }
 
     .select-custom-wrapper::after {
@@ -278,15 +253,14 @@
         font-family: 'Font Awesome 6 Free';
         font-weight: 900;
         position: absolute;
-        right: 0.9rem;
+        right: 0.85rem;
         top: 50%;
         transform: translateY(-50%);
-        color: var(--vp-text-muted);
+        color: var(--sd-ink-subtle);
         font-size: 0.75rem;
         pointer-events: none;
     }
 
-    /* Address Select dropdowns row */
     .dropdown-grid {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -294,7 +268,6 @@
         margin-bottom: 0.75rem;
     }
 
-    /* Premium Checkbox Chips style */
     .checkbox-grid-3col {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -308,38 +281,38 @@
         justify-content: center;
         gap: 0.45rem;
         font-size: 0.8rem;
-        font-weight: 700;
-        color: #475569;
-        background: rgba(248, 250, 252, 0.6);
-        border: 1.5px solid #E2E8F0;
-        border-radius: 8px;
-        padding: 0.55rem 0.25rem;
+        font-weight: 600;
+        color: var(--sd-ink-muted);
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.55rem 0.35rem;
+        min-height: 40px;
         cursor: pointer;
         user-select: none;
-        transition: all 0.2s ease;
+        transition: border-color var(--sd-transition), background-color var(--sd-transition), color var(--sd-transition);
         text-align: center;
     }
 
     .checkbox-label-custom:hover {
-        background: #F1F5F9;
-        border-color: #CBD5E1;
-        color: #1E293B;
+        background: var(--sd-surface-muted);
+        color: var(--sd-ink);
     }
 
     .checkbox-label-custom input[type="checkbox"] {
         appearance: none;
         -webkit-appearance: none;
-        background-color: #fff;
+        background-color: var(--sd-surface);
         margin: 0;
         font: inherit;
-        color: var(--vp-red);
-        width: 1.15em;
-        height: 1.15em;
-        border: 1.5px solid #CBD5E1;
+        color: var(--sd-primary);
+        width: 1.1em;
+        height: 1.1em;
+        border: 1.5px solid var(--sd-border-strong);
         border-radius: 4px;
         display: grid;
         place-content: center;
-        transition: all 0.2s ease;
+        flex-shrink: 0;
     }
 
     .checkbox-label-custom input[type="checkbox"]::before {
@@ -347,14 +320,14 @@
         font-family: "Font Awesome 6 Free";
         font-weight: 900;
         font-size: 0.65rem;
-        color: white;
+        color: #FFFFFF;
         transform: scale(0);
-        transition: 120ms transform ease-in-out;
+        transition: 0.12s transform ease-in-out;
     }
 
     .checkbox-label-custom input[type="checkbox"]:checked {
-        background-color: var(--vp-red);
-        border-color: var(--vp-red);
+        background-color: var(--sd-primary);
+        border-color: var(--sd-primary);
     }
 
     .checkbox-label-custom input[type="checkbox"]:checked::before {
@@ -362,24 +335,17 @@
     }
 
     .checkbox-label-custom:has(input[type="checkbox"]:checked) {
-        background: rgba(59, 130, 246, 0.05);
-        border-color: var(--vp-red);
-        color: var(--vp-red);
+        background: var(--sd-primary-soft);
+        border-color: var(--sd-primary);
+        color: var(--sd-primary);
     }
 
-    /* Inline Goods Add Form */
     .goods-form-card {
-        background: rgba(248, 250, 252, 0.6);
-        border: 1.5px dashed rgba(59, 130, 246, 0.25);
-        border-radius: 10px;
-        padding: 1.25rem;
-        margin-bottom: 1.25rem;
-        transition: all 0.3s ease;
-    }
-
-    .goods-form-card:hover {
-        border-color: rgba(59, 130, 246, 0.5);
-        background: rgba(248, 250, 252, 0.9);
+        background: var(--sd-bg);
+        border: 1px dashed var(--sd-primary-border);
+        border-radius: var(--sd-radius-md);
+        padding: 1.15rem;
+        margin-bottom: 1.15rem;
     }
 
     .goods-inline-row {
@@ -391,331 +357,311 @@
 
     .btn-add-goods {
         width: 100%;
-        background: var(--card-bg, white);
-        border: 1.5px solid var(--vp-red);
-        color: var(--vp-red);
-        border-radius: 8px;
-        padding: 0.65rem;
-        font-weight: 800;
-        font-size: 0.85rem;
+        min-height: 44px;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-primary);
+        color: var(--sd-primary);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.6rem;
+        font-weight: 700;
+        font-size: 0.875rem;
         cursor: pointer;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        transition: background-color var(--sd-transition), color var(--sd-transition);
         display: flex;
         align-items: center;
         justify-content: center;
-        gap: 0.4rem;
+        gap: 0.45rem;
         margin-top: 0.75rem;
     }
 
     .btn-add-goods:hover {
-        background: rgba(37, 99, 235, 0.06);
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
-        transform: translateY(-1px);
+        background: var(--sd-primary);
+        color: #FFFFFF;
     }
 
     .added-product-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 0.85rem;
-        border-radius: 8px;
-        background: rgba(248, 250, 252, 0.7);
-        border: 1px solid var(--vp-border);
+        padding: 0.8rem 0.9rem;
+        border-radius: var(--sd-radius-sm);
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border);
         margin-bottom: 0.5rem;
         font-size: 0.85rem;
-        transition: border-color 0.2s ease;
-    }
-
-    .added-product-row:hover {
-        border-color: #3b82f6;
     }
 
     .prod-details h4 {
-        margin: 0 0 0.15rem 0;
+        margin: 0 0 0.15rem;
         font-size: 0.9rem;
         font-weight: 700;
+        color: var(--sd-ink);
     }
 
     .prod-details p {
         margin: 0;
-        color: var(--vp-text-muted);
-        font-weight: 550;
+        color: var(--sd-ink-muted);
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.8rem;
     }
 
     .qty-counter {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        background: var(--card-bg, white);
-        border: 1px solid var(--vp-border);
-        border-radius: 6px;
-        padding: 0.2rem 0.5rem;
+        gap: 0.45rem;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.2rem 0.45rem;
     }
 
     .counter-btn {
         background: transparent;
         border: none;
-        font-weight: 800;
+        font-weight: 700;
+        color: var(--sd-ink);
         cursor: pointer;
-        width: 20px;
-        height: 20px;
+        width: 24px;
+        height: 24px;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: color 0.2s;
     }
 
     .counter-btn:hover {
-        color: var(--vp-red);
+        color: var(--sd-primary);
     }
 
     .counter-val {
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
         font-weight: 700;
-        min-width: 15px;
+        min-width: 18px;
         text-align: center;
     }
 
-    /* Fixed Sticky Floating Bottom Bar - Upgraded to Premium Float Style */
+    /* Sticky Bottom Action Bar (Flat Surface, No Blur) */
     .sticky-bottom-bar {
         position: fixed;
-        bottom: 1.25rem;
-        left: 50%;
-        transform: translateX(-50%);
-        width: calc(100% - 3.5rem);
-        max-width: 1400px;
-        background: rgba(255, 255, 255, 0.85);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border: 1.5px solid var(--border-color, var(--vp-border));
-        border-radius: 16px;
-        padding: 0.9rem 2.25rem;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--sd-surface);
+        border-top: 1px solid var(--sd-border-strong);
+        padding: 0.85rem 1.5rem;
         z-index: 1000;
-        box-shadow: 0 20px 40px -10px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.04);
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .sticky-bottom-bar:hover {
-        box-shadow: 0 30px 60px -15px rgba(15, 23, 42, 0.18);
-        border-color: rgba(37, 99, 235, 0.25);
     }
 
     .sticky-content {
+        max-width: 1400px;
+        margin: 0 auto;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
     }
 
     .sticky-summary-block {
         display: flex;
-        gap: 2rem;
+        gap: 1.5rem;
+        align-items: center;
     }
 
     .sticky-summary-item {
         display: flex;
         flex-direction: column;
-        gap: 0.15rem;
+        gap: 0.1rem;
     }
 
     .sticky-summary-lbl {
-        font-size: 0.75rem;
+        font-size: 0.72rem;
         font-weight: 700;
-        color: var(--vp-text-muted);
+        color: var(--sd-ink-muted);
         text-transform: uppercase;
-        letter-spacing: 0.75px;
+        letter-spacing: 0.04em;
     }
 
     .sticky-summary-val {
-        font-size: 1.35rem;
-        font-weight: 900;
-        color: var(--vp-red);
-        letter-spacing: -0.2px;
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: var(--sd-primary);
     }
 
     .sticky-actions-block {
         display: flex;
         align-items: center;
-        gap: 1.5rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
     }
 
     .checkbox-agreement {
-        display: flex;
+        display: inline-flex;
         align-items: center;
         gap: 0.45rem;
         font-size: 0.825rem;
         font-weight: 600;
+        color: var(--sd-ink-muted);
         cursor: pointer;
     }
 
     .checkbox-agreement input {
-        accent-color: var(--vp-red);
+        accent-color: var(--sd-primary);
         width: 16px;
         height: 16px;
     }
 
     .btn-create-order {
-        background: var(--vp-red);
-        color: white;
-        border: none;
-        padding: 0.8rem 2.5rem;
-        border-radius: 8px;
-        font-weight: 800;
+        background: var(--sd-accent);
+        color: #FFFFFF;
+        border: 1px solid var(--sd-accent);
+        padding: 0.65rem 1.75rem;
+        min-height: 44px;
+        border-radius: var(--sd-radius-sm);
+        font-weight: 700;
         font-size: 0.925rem;
         cursor: pointer;
-        box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.4);
-        transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        position: relative;
-        overflow: hidden;
+        transition: background-color var(--sd-transition), border-color var(--sd-transition);
     }
 
     .btn-create-order:hover {
-        background: var(--vp-red-hover);
-        transform: translateY(-2px);
-        box-shadow: 0 12px 24px -6px rgba(37, 99, 235, 0.6);
-    }
-
-    .btn-create-order:active {
-        transform: translateY(0);
+        background: var(--sd-accent-hover);
+        border-color: var(--sd-accent-hover);
     }
 
     .btn-draft-custom {
-        background: #64748B;
-        color: white;
-        border: none;
-        padding: 0.8rem 1.75rem;
-        border-radius: 8px;
-        font-weight: 800;
-        font-size: 0.925rem;
+        background: var(--sd-primary);
+        color: #FFFFFF;
+        border: 1px solid var(--sd-primary);
+        padding: 0.65rem 1.25rem;
+        min-height: 44px;
+        border-radius: var(--sd-radius-sm);
+        font-weight: 600;
+        font-size: 0.9rem;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background-color var(--sd-transition);
     }
 
     .btn-draft-custom:hover {
-        background: #475569;
-        transform: translateY(-1px);
+        background: var(--sd-primary-hover);
     }
 
     .btn-reset-custom {
-        background: #E2E8F0;
-        color: #334155;
-        border: none;
-        padding: 0.8rem 1.5rem;
-        border-radius: 8px;
-        font-weight: 800;
-        font-size: 0.925rem;
+        background: var(--sd-surface);
+        color: var(--sd-ink);
+        border: 1px solid var(--sd-border-strong);
+        padding: 0.65rem 1.15rem;
+        min-height: 44px;
+        border-radius: var(--sd-radius-sm);
+        font-weight: 600;
+        font-size: 0.9rem;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background-color var(--sd-transition), color var(--sd-transition), border-color var(--sd-transition);
     }
 
     .btn-reset-custom:hover {
-        background: #CBD5E1;
-        transform: translateY(-1px);
+        background: var(--sd-surface-muted);
+        border-color: var(--sd-primary);
+        color: var(--sd-primary);
     }
 
-    /* Premium Catalog Modal Styling */
+    /* Catalog Modal (Flat, No Blur) */
     .modal-overlay-custom {
         position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(8px);
-        -webkit-backdrop-filter: blur(8px);
+        inset: 0;
+        background: rgba(15, 23, 42, 0.55);
         z-index: 2000;
         display: none;
         align-items: center;
         justify-content: center;
-        padding: 1.5rem;
+        padding: 1rem;
     }
 
     .modal-content-custom {
-        background: var(--card-bg, rgba(255, 255, 255, 0.9));
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-        border-radius: 16px;
+        background: var(--sd-surface);
+        border-radius: var(--sd-radius-md);
         width: 100%;
         max-width: 620px;
-        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-        border: 1px solid var(--vp-border);
+        border: 1px solid var(--sd-border);
         overflow: hidden;
         display: flex;
         flex-direction: column;
-        max-height: 80vh;
-        animation: modalFadeIn 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    @@keyframes modalFadeIn {
-        from { transform: scale(0.96); opacity: 0; }
-        to { transform: scale(1); opacity: 1; }
+        max-height: 82vh;
     }
 
     .modal-header-custom {
-        padding: 1.25rem 1.5rem;
-        border-bottom: 1.5px solid var(--border-color, #F1F5F9);
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--sd-border);
         display: flex;
         justify-content: space-between;
         align-items: center;
     }
 
     .modal-title-custom {
-        font-size: 1rem;
-        font-weight: 850;
-        color: var(--vp-text-dark);
+        font-size: 0.975rem;
+        font-weight: 700;
+        color: var(--sd-ink);
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.04em;
         display: flex;
         align-items: center;
         gap: 0.5rem;
     }
 
     .modal-title-custom i {
-        color: var(--vp-red);
+        color: var(--sd-primary);
     }
 
     .modal-close-btn {
-        background: transparent;
-        border: none;
-        font-size: 1.25rem;
-        color: var(--text-light, #94A3B8);
+        background: var(--sd-surface-muted);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+        color: var(--sd-ink-muted);
         cursor: pointer;
-        transition: color 0.2s;
         display: flex;
         align-items: center;
         justify-content: center;
     }
 
     .modal-close-btn:hover {
-        color: var(--vp-red);
+        background: var(--sd-primary);
+        color: #FFFFFF;
+        border-color: var(--sd-primary);
     }
 
     .modal-body-custom {
-        padding: 1.25rem 1.5rem;
+        padding: 1.25rem;
         overflow-y: auto;
         flex: 1;
-        background: var(--bg-secondary, #F8FAFC);
+        background: var(--sd-bg);
     }
 
     .modal-search-wrapper {
-        margin-bottom: 1.25rem;
+        margin-bottom: 1rem;
         position: sticky;
         top: 0;
         z-index: 10;
-        background: var(--bg-secondary, #F8FAFC);
+        background: var(--sd-bg);
         padding-bottom: 0.5rem;
     }
 
     .catalog-goods-grid {
         display: flex;
         flex-direction: column;
-        gap: 0.75rem;
+        gap: 0.65rem;
     }
 
     .catalog-item-card {
-        background: var(--card-bg, white);
-        border: 1.5px solid var(--vp-border);
-        border-radius: 8px;
-        padding: 1rem;
-        transition: all 0.2s;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.9rem 1rem;
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -723,9 +669,7 @@
     }
 
     .catalog-item-card:hover {
-        border-color: var(--vp-red);
-        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
-        transform: translateY(-1px);
+        border-color: var(--sd-primary);
     }
 
     .catalog-item-info {
@@ -733,27 +677,28 @@
     }
 
     .catalog-item-info h4 {
-        margin: 0 0 0.25rem 0;
+        margin: 0 0 0.2rem;
         font-size: 0.9rem;
-        font-weight: 750;
-        color: var(--vp-text-dark);
+        font-weight: 700;
+        color: var(--sd-ink);
     }
 
     .catalog-item-info p {
-        margin: 0 0 0.25rem 0;
+        margin: 0 0 0.25rem;
         font-size: 0.8rem;
-        color: var(--vp-text-muted);
-        font-weight: 550;
+        color: var(--sd-ink-muted);
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
     }
 
     .catalog-item-info .catalog-tag {
         display: inline-block;
-        background: var(--bg-secondary, #F1F5F9);
-        color: var(--text-muted, #475569);
+        background: var(--sd-surface-muted);
+        color: var(--sd-ink-muted);
         font-size: 0.7rem;
         font-weight: 700;
-        padding: 0.15rem 0.4rem;
-        border-radius: 4px;
+        padding: 0.15rem 0.45rem;
+        border-radius: var(--sd-radius-sm);
         text-transform: uppercase;
     }
 
@@ -763,38 +708,52 @@
     }
 
     .btn-catalog-select {
-        background: var(--card-bg, white);
-        border: 1.5px solid var(--border-color, #CBD5E1);
-        color: var(--text-muted, #475569);
-        padding: 0.45rem 0.85rem;
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 0.775rem;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border-strong);
+        color: var(--sd-ink);
+        padding: 0.45rem 0.8rem;
+        border-radius: var(--sd-radius-sm);
+        font-weight: 600;
+        font-size: 0.8rem;
         cursor: pointer;
-        transition: all 0.2s;
     }
 
     .btn-catalog-select:hover {
-        border-color: var(--vp-red);
-        color: var(--vp-red);
-        background: rgba(37, 99, 235, 0.04);
+        border-color: var(--sd-primary);
+        color: var(--sd-primary);
+        background: var(--sd-primary-soft);
     }
 
     .btn-catalog-add {
-        background: var(--vp-red);
-        border: none;
-        color: white;
-        padding: 0.45rem 0.85rem;
-        border-radius: 6px;
-        font-weight: 700;
-        font-size: 0.775rem;
+        background: var(--sd-primary);
+        border: 1px solid var(--sd-primary);
+        color: #FFFFFF;
+        padding: 0.45rem 0.8rem;
+        border-radius: var(--sd-radius-sm);
+        font-weight: 600;
+        font-size: 0.8rem;
         cursor: pointer;
-        transition: all 0.2s;
     }
 
     .btn-catalog-add:hover {
-        background: var(--vp-red-hover);
-        box-shadow: 0 2px 8px rgba(227, 6, 19, 0.15);
+        background: var(--sd-primary-hover);
+    }
+
+    @@media (max-width: 768px) {
+        .radio-group-custom,
+        .dropdown-grid,
+        .goods-inline-row {
+            grid-template-columns: 1fr;
+            flex-direction: column;
+        }
+
+        .checkbox-grid-3col {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .order-container {
+            padding-bottom: 200px;
+        }
     }
 </style>
 
@@ -804,7 +763,7 @@
         <a asp-action="Orders" class="back-btn">
             <i class="fas fa-chevron-left" style="font-size: 0.9rem;"></i> Tạo đơn
         </a>
-        <div style="font-size: 0.8rem; font-weight: 600; color: var(--vp-text-muted);">
+        <div style="font-size: 0.8rem; font-weight: 600; color: var(--sd-ink-muted);">
             Lưu ý: (*) Là các trường bắt buộc nhập
         </div>
     </div>
@@ -829,7 +788,7 @@
                         <div class="card-title-left">
                             <i class="fas fa-circle-chevron-right"></i> Người gửi
                         </div>
-                        <a href="javascript:void(0)" onclick="alert('Quản lý thông tin địa chỉ người gửi hàng')" style="font-size: 0.8rem; color: var(--vp-red); font-weight: 700; text-decoration: none; text-transform: none;">
+                        <a href="javascript:void(0)" onclick="alert('Quản lý thông tin địa chỉ người gửi hàng')" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none; text-transform: none;">
                             Quản lý thông tin người gửi &rarr;
                         </a>
                     </div>
@@ -857,7 +816,7 @@
                                 <option value="primary" data-province="@ViewBag.SenderProvince">@ViewBag.SenderAddress</option>
                             </select>
                         </div>
-                        <div style="font-size: 0.75rem; color: var(--vp-red); font-weight: 600; margin-top: 0.25rem;">
+                        <div style="font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem;">
                             Người gửi không được để trống
                         </div>
                     </div>
@@ -938,11 +897,11 @@
                         
                         <!-- Address Type Selector -->
                         <div style="display: flex; gap: 1rem; margin-bottom: 0.75rem;">
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500;">
-                                <input type="radio" name="ui_addr_type" value="CURRENT" checked onchange="onAddressTypeChange()" style="accent-color: var(--vp-primary);" /> Địa chỉ hiện hành
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: var(--sd-ink);">
+                                <input type="radio" name="ui_addr_type" value="CURRENT" checked onchange="onAddressTypeChange()" style="accent-color: var(--sd-primary);" /> Địa chỉ hiện hành
                             </label>
-                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 500;">
-                                <input type="radio" name="ui_addr_type" value="LEGACY" onchange="onAddressTypeChange()" style="accent-color: var(--vp-primary);" /> Địa chỉ cũ
+                            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-weight: 600; color: var(--sd-ink);">
+                                <input type="radio" name="ui_addr_type" value="LEGACY" onchange="onAddressTypeChange()" style="accent-color: var(--sd-primary);" /> Địa chỉ cũ
                             </label>
                         </div>
 
@@ -993,12 +952,12 @@
                     <!-- Dịch vụ chính -->
                     <div class="form-group-custom">
                         <div class="form-label-custom">Dịch vụ chính</div>
-                        <div style="display: flex; justify-content: space-between; align-items: center; background: #FFF1F2; padding: 0.85rem 1rem; border-radius: 6px; border: 1.5px solid rgba(227, 6, 19, 0.3);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; background: var(--sd-primary-soft); padding: 0.85rem 1rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-primary-border);">
                             <div style="display:flex; align-items:center; gap: 0.5rem;">
-                                <i class="fas fa-truck-fast" style="color: var(--vp-red); font-size: 1.1rem;"></i>
-                                <span style="font-weight: 700; font-size: 0.9rem;">SmartExpress (Giao siêu tốc nội tỉnh & liên tỉnh)</span>
+                                <i class="fas fa-truck-fast" style="color: var(--sd-primary); font-size: 1.05rem;"></i>
+                                <span style="font-weight: 700; font-size: 0.9rem; color: var(--sd-ink);">SmartExpress (Giao nhanh nội tỉnh &amp; liên tỉnh)</span>
                             </div>
-                            <div style="font-size: 1rem; font-weight: 850; color: var(--vp-red);" id="pricing-express-fee">20.000 đ</div>
+                            <div class="sd-mono" style="font-size: 1rem; font-weight: 700; color: var(--sd-primary);" id="pricing-express-fee">20.000 đ</div>
                         </div>
                     </div>
 
@@ -1014,7 +973,7 @@
                         <div class="card-title-left">
                             <i class="fas fa-box-open"></i> Thông tin hàng hóa
                         </div>
-                        <a href="javascript:void(0)" onclick="openCatalogModal()" style="font-size: 0.8rem; color: var(--vp-red); font-weight: 700; text-decoration: none; text-transform: none;">
+                        <a href="javascript:void(0)" onclick="openCatalogModal()" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none; text-transform: none;">
                             Quản lý danh sách hàng hóa &rarr;
                         </a>
                     </div>
@@ -1039,26 +998,26 @@
                             <div class="input-wrapper-custom">
                                 <input type="text" id="new-item-name" class="input-field-custom" placeholder="Nhập tên hàng hóa" oninput="calculateAllTotals()" />
                             </div>
-                            <div style="font-size: 0.75rem; color: var(--vp-red); font-weight: 600; margin-top: 0.25rem; display:none;" id="err-goods-name">
+                            <div style="font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem; display:none;" id="err-goods-name">
                                 Tên hàng hóa không được để trống
                             </div>
                         </div>
 
                         <!-- Qty, weight, price inputs in row -->
                         <div class="goods-inline-row">
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="number" id="new-item-qty" class="input-field-custom" value="1" min="1" style="text-align: center;" oninput="calculateAllTotals()" onchange="calculateAllTotals()" />
+                            <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
+                                <input type="number" id="new-item-qty" class="input-field-custom sd-mono" value="1" min="1" style="text-align: center;" oninput="calculateAllTotals()" onchange="calculateAllTotals()" />
                             </div>
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="number" id="new-item-weight" class="input-field-custom" placeholder="Trọng lượng" min="1" style="text-align: right;" oninput="calculateAllTotals()" />
-                                <span style="font-size: 0.8rem; font-weight: 700; color: var(--vp-text-muted); margin-left: 0.2rem;">g</span>
+                            <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
+                                <input type="number" id="new-item-weight" class="input-field-custom sd-mono" placeholder="Trọng lượng" min="1" style="text-align: right;" oninput="calculateAllTotals()" />
+                                <span class="sd-mono" style="font-size: 0.8rem; font-weight: 700; color: var(--sd-ink-muted); margin-left: 0.25rem;">g</span>
                             </div>
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="text" id="new-item-price" class="input-field-custom" placeholder="Giá trị hàng" style="text-align: right;" oninput="onManualPriceInput(this)" />
-                                <span style="font-size: 0.8rem; font-weight: 700; color: var(--vp-text-muted); margin-left: 0.2rem;">đ</span>
+                            <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
+                                <input type="text" id="new-item-price" class="input-field-custom sd-mono" placeholder="Giá trị hàng" style="text-align: right;" oninput="onManualPriceInput(this)" />
+                                <span class="sd-mono" style="font-size: 0.8rem; font-weight: 700; color: var(--sd-ink-muted); margin-left: 0.25rem;">đ</span>
                             </div>
                         </div>
-                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--vp-red); font-weight: 600; margin-top: 0.25rem;">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem;">
                             <div></div>
                             <div id="err-goods-weight" style="display:none;">Trọng lượng không được để trống</div>
                             <div></div>
@@ -1072,7 +1031,7 @@
                     <!-- Active Added Products List -->
                     <div id="added-products-list" style="margin-top: 1rem; min-height: 20px;">
                         <!-- JS injects rows here dynamically -->
-                        <div id="empty-products-placeholder" style="text-align: center; color: var(--vp-text-muted); padding: 1rem 0; font-size: 0.825rem; font-weight: 600;">
+                        <div id="empty-products-placeholder" style="text-align: center; color: var(--sd-ink-muted); padding: 1rem 0; font-size: 0.825rem; font-weight: 600;">
                             Chưa có mặt hàng nào. Hãy thêm hàng hóa ở trên.
                         </div>
                     </div>
@@ -1097,14 +1056,14 @@
                     </div>
 
                     <!-- Totals calculated labels -->
-                    <div style="border-top: 1px dashed var(--vp-border); padding-top: 1rem; margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.85rem; font-weight: 700;">
+                    <div style="border-top: 1px dashed var(--sd-border-strong); padding-top: 1rem; margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; font-weight: 700;">
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--vp-text-muted);">Tổng khối lượng</span>
-                            <span id="label-summary-weight" style="color: var(--vp-red);">0 g</span>
+                            <span style="color: var(--sd-ink-muted);">Tổng khối lượng</span>
+                            <span id="label-summary-weight" class="sd-mono" style="color: var(--sd-primary);">0 g</span>
                         </div>
                         <div style="display: flex; justify-content: space-between;">
-                            <span style="color: var(--vp-text-muted);">Tổng giá trị hàng</span>
-                            <span id="label-summary-price" style="color: var(--vp-red);">0 đ</span>
+                            <span style="color: var(--sd-ink-muted);">Tổng giá trị hàng</span>
+                            <span id="label-summary-price" class="sd-mono" style="color: var(--sd-primary);">0 đ</span>
                         </div>
                     </div>
                 </div>
@@ -1119,15 +1078,15 @@
 
                     <!-- TIỀN THU HỘ (COD) -->
                     <div class="form-group-custom" style="margin-bottom: 1.25rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
-                            <span style="font-size: 0.825rem; font-weight: 800; color: var(--vp-text-dark);">TIỀN THU HỘ (COD)</span>
-                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.825rem; font-weight: 700; cursor: pointer;">
-                                <input type="checkbox" id="cod-sync-checkbox" style="accent-color: var(--vp-red);" onchange="toggleCodSync(this.checked)" /> Thu hộ bằng giá trị hàng
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                            <span style="font-size: 0.825rem; font-weight: 700; color: var(--sd-ink);">TIỀN THU HỘ (COD)</span>
+                            <label style="display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.825rem; font-weight: 600; cursor: pointer; color: var(--sd-ink-muted);">
+                                <input type="checkbox" id="cod-sync-checkbox" style="accent-color: var(--sd-primary);" onchange="toggleCodSync(this.checked)" /> Thu hộ bằng giá trị hàng
                             </label>
                         </div>
-                        <div class="input-wrapper-custom" id="cod-input-container" style="background: white; border-color: #E2E8F0;">
-                            <input type="text" id="cod-amount-input" class="input-field-custom" value="0" style="text-align: right;" oninput="onCodAmountInput(this)" />
-                            <span style="font-size: 0.85rem; font-weight: 700; color: var(--vp-text-muted); margin-left: 0.25rem;">đ</span>
+                        <div class="input-wrapper-custom" id="cod-input-container">
+                            <input type="text" id="cod-amount-input" class="input-field-custom sd-mono" value="0" style="text-align: right;" oninput="onCodAmountInput(this)" />
+                            <span class="sd-mono" style="font-size: 0.85rem; font-weight: 700; color: var(--sd-ink-muted); margin-left: 0.25rem;">đ</span>
                         </div>
                     </div>
 
@@ -1183,7 +1142,7 @@
                     <div class="form-group-custom" style="margin-bottom: 1rem;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
                             <span class="form-label-custom" style="margin-bottom: 0;">Ghi chú giao hàng</span>
-                            <a href="javascript:void(0)" onclick="alert('Đã sẵn sàng các mẫu ghi chú')" style="font-size: 0.8rem; color: var(--vp-red); font-weight: 700; text-decoration: none;">
+                            <a href="javascript:void(0)" onclick="alert('Đã sẵn sàng các mẫu ghi chú')" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none;">
                                 Ghi chú mẫu &rarr;
                             </a>
                         </div>
@@ -1193,8 +1152,8 @@
                     </div>
 
                     <!-- TÙY CHỌN LƯU -->
-                    <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; font-weight: 600; margin-top: 0.75rem; cursor: pointer; color: var(--vp-text-muted);">
-                        <input type="checkbox" style="accent-color: var(--vp-red);" /> Lưu thông tin đơn hàng vào danh mục mẫu
+                    <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; font-weight: 600; margin-top: 0.75rem; cursor: pointer; color: var(--sd-ink-muted);">
+                        <input type="checkbox" style="accent-color: var(--sd-primary);" /> Lưu thông tin đơn hàng vào danh mục mẫu
                     </label>
                 </div>
             </div>
@@ -1209,21 +1168,21 @@
                         <span class="sticky-summary-lbl">Tổng cước</span>
                         <span class="sticky-summary-val" id="sticky-val-total">20.000 đ</span>
                     </div>
-                    <div class="sticky-summary-item" style="border-left: 1.5px solid var(--vp-border); padding-left: 1.5rem;">
+                    <div class="sticky-summary-item" style="border-left: 1px solid var(--sd-border); padding-left: 1.5rem;">
                         <span class="sticky-summary-lbl">Tiền thu hộ</span>
-                        <span class="sticky-summary-val" id="sticky-val-cod" style="color: var(--vp-text-dark);">0 đ</span>
+                        <span class="sticky-summary-val" id="sticky-val-cod" style="color: var(--sd-ink);">0 đ</span>
                     </div>
                 </div>
 
                 <!-- Middle: delivery estimation -->
-                <div style="font-size: 0.85rem; font-weight: 600; color: var(--vp-text-muted);">
-                    Thời gian dự kiến: <span id="delivery-time-estimate" style="color: var(--vp-text-dark); font-weight: 700;">1 - 2 ngày (Nội tỉnh)</span>
+                <div style="font-size: 0.85rem; font-weight: 600; color: var(--sd-ink-muted);">
+                    Thời gian dự kiến: <span id="delivery-time-estimate" style="color: var(--sd-ink); font-weight: 700;">1 - 2 ngày (Nội tỉnh)</span>
                 </div>
 
                 <!-- Right: actions & agreement -->
                 <div class="sticky-actions-block">
                     <label class="checkbox-agreement">
-                        <input type="checkbox" id="agreement-checkbox" checked /> Tôi đã đọc và đồng ý với <a href="javascript:void(0)" onclick="alert('Xem điều khoản')" style="color: var(--vp-red); text-decoration: none;">Điều khoản quy định</a>
+                        <input type="checkbox" id="agreement-checkbox" checked /> Tôi đã đọc và đồng ý với <a href="javascript:void(0)" onclick="alert('Xem điều khoản')" style="color: var(--sd-primary); text-decoration: none;">Điều khoản quy định</a>
                     </label>
                     
                     <button type="button" class="btn-reset-custom" onclick="resetFormCustom()">Làm mới</button>
@@ -1249,7 +1208,7 @@
         <div class="modal-body-custom">
             <div class="modal-search-wrapper">
                 <div class="input-wrapper-custom">
-                    <i class="fas fa-search" style="color: var(--vp-text-muted); margin-right: 0.5rem;"></i>
+                    <i class="fas fa-search" style="color: var(--sd-ink-muted); margin-right: 0.5rem;"></i>
                     <input type="text" id="catalog-search-input" class="input-field-custom" placeholder="Tìm kiếm hàng hóa mẫu theo tên hoặc mô tả..." oninput="filterCatalogGoods()" />
                 </div>
             </div>
@@ -1302,7 +1261,7 @@
 
         if (goodsList.length === 0) {
             container.innerHTML = `
-                <div style="text-align: center; color: var(--vp-text-muted); padding: 2rem 0; font-size: 0.875rem; font-weight: 600;">
+                <div style="text-align: center; color: var(--sd-ink-muted); padding: 2rem 0; font-size: 0.875rem; font-weight: 600;">
                     Không tìm thấy hàng hóa mẫu nào phù hợp.
                 </div>
             `;
@@ -1374,7 +1333,7 @@
         fields.forEach(id => {
             const input = document.getElementById(id);
             if (input) {
-                input.style.backgroundColor = "#FFF1F2";
+                input.style.backgroundColor = "var(--sd-primary-soft)";
                 setTimeout(() => {
                     input.style.backgroundColor = "";
                 }, 800);
@@ -1629,7 +1588,7 @@
 
         let hasError = false;
         if (!name) {
-            nameInput.style.borderColor = 'var(--vp-red)';
+            nameInput.style.borderColor = 'var(--sd-danger)';
             errName.style.display = 'block';
             hasError = true;
         } else {
@@ -1638,7 +1597,7 @@
         }
 
         if (weightG <= 0) {
-            weightInput.style.borderColor = 'var(--vp-red)';
+            weightInput.style.borderColor = 'var(--sd-danger)';
             errWeight.style.display = 'block';
             hasError = true;
         } else {

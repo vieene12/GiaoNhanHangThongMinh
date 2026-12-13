@@ -4,73 +4,138 @@
 }
 
 <style>
+    .sd-upd-wrap {
+        max-width: 620px;
+        margin: 0 auto;
+    }
+    .sd-upd-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
+    }
+    .sd-upd-card {
+        padding: 1.75rem;
+        border-top: 3px solid var(--sd-primary);
+    }
+    .sd-upd-choices {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-upd-choice {
+        padding: 1.15rem 0.85rem;
+        min-height: 92px;
+        text-align: center;
+        cursor: pointer;
+        border: 2px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-md);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        transition: border-color var(--sd-transition), background-color var(--sd-transition);
+    }
     .glass.active-success {
-        border-color: #16a34a !important;
-        background: rgba(22, 163, 74, 0.08) !important;
+        border-color: var(--sd-success) !important;
+        background: var(--sd-success-soft) !important;
     }
     .glass.active-fail {
-        border-color: #dc2626 !important;
-        background: rgba(220, 38, 38, 0.08) !important;
+        border-color: var(--sd-danger) !important;
+        background: var(--sd-danger-soft) !important;
+    }
+    .sd-upd-field {
+        margin-bottom: 1.15rem;
+    }
+    @@media (max-width: 576px) {
+        .sd-upd-card {
+            padding: 1.25rem;
+        }
     }
 </style>
 
-<div class="glass" style="max-width: 600px; margin: 0 auto; padding: 3rem;">
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div style="background-color: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; padding: 1rem; border-radius: 0.75rem; margin-bottom: 1.5rem; font-weight: 500;">
-            <i class="fas fa-exclamation-circle" style="margin-right: 0.5rem;"></i> @TempData["ErrorMessage"]
-        </div>
-    }
+<div class="sd-upd-wrap">
+    <div class="sd-upd-topbar">
+        <a asp-action="MyDeliveries" class="btn-secondary-premium" style="min-height: 44px;">
+            <i class="fas fa-arrow-left"></i> Về danh sách nhiệm vụ
+        </a>
+        <span class="badge badge-info sd-mono sd-tabular" style="font-size: 0.9rem; padding: 0.35rem 0.75rem;">#@Model.MaDonHang</span>
+    </div>
 
-    <h2 style="font-size: 1.75rem; font-weight: 800; margin-bottom: 2rem; color: var(--text-main); text-align: center;">
-        Hoàn tất Đơn hàng #@Model.MaDonHang
-    </h2>
+    <div class="glass sd-upd-card">
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle" style="margin-top: 2px;"></i>
+                <span>@TempData["ErrorMessage"]</span>
+            </div>
+        }
 
-    <p><strong>@SDMS.Services.DeliveryTaskKind.Label(Model)</strong></p>
-    <form asp-action="ConfirmDelivery" method="post" enctype="multipart/form-data">
-        <input type="hidden" name="maHanhTrinh" value="@Model.MaHanhTrinh" />
-        
-        <div style="display: flex; gap: 1.5rem; margin-bottom: 2.5rem;">
-            <label class="glass" style="flex: 1; padding: 1.5rem; text-align: center; cursor: pointer; border: 2px solid var(--border-color); transition: all 0.2s;" id="label-success">
-                <input type="radio" name="isSuccess" value="true" checked style="display: none;" onchange="toggleStatus(true)" />
-                <i class="fas fa-check-circle" style="color: #16a34a; font-size: 2rem; display: block; margin-bottom: 0.75rem;"></i>
-                <span style="font-weight: 700;">Thành công</span>
-            </label>
-            <label class="glass" style="flex: 1; padding: 1.5rem; text-align: center; cursor: pointer; border: 2px solid var(--border-color); transition: all 0.2s;" id="label-fail">
-                <input type="radio" name="isSuccess" value="false" style="display: none;" onchange="toggleStatus(false)" />
-                <i class="fas fa-times-circle" style="color: #dc2626; font-size: 2rem; display: block; margin-bottom: 0.75rem;"></i>
-                <span style="font-weight: 700;">Thất bại</span>
-            </label>
-        </div>
+        <h1 style="font-size: 1.45rem; margin: 0 0 0.35rem; color: var(--sd-ink);">
+            Hoàn tất Đơn hàng <span class="sd-mono sd-tabular" style="color: var(--sd-primary);">#@Model.MaDonHang</span>
+        </h1>
+        <p style="margin: 0 0 1.5rem; font-size: 0.9rem; color: var(--sd-ink-muted);">
+            Chọn kết quả giao nhận, xác nhận vị trí thực tế và đính kèm ảnh minh chứng.
+        </p>
 
-        <label>COD thực thu (nhập rõ số tiền khi giao thành công đơn có COD; không thu khi hoàn/giao thất bại)
-            <input name="codThucThu" type="number" min="0" max="1000000000" step="0.01" id="actual-cod" /></label>
-        <label>Người thực nhận (bắt buộc khi thành công)<input name="nguoiNhanThucTe" id="actual-recipient" maxlength="100" required class="glass" /></label>
-        <div id="cod-section" class="form-group" style="margin-bottom: 1.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Số tiền thu hộ (COD) - VNĐ</label>
-            <input type="number" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); font-size: 1.125rem; font-weight: 700;" value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? 0 : Model.DonHang?.SoTienCOD)" readonly />
-        </div>
+        <form asp-action="ConfirmDelivery" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="maHanhTrinh" value="@Model.MaHanhTrinh" />
 
-        <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Địa điểm bàn giao thực tế</label>
-            <input type="text" name="viTriHienTai" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" placeholder="Nhập địa chỉ bàn giao..." value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? Model.DonHang?.DiaChiHoanNguoiGui : Model.DonHang?.DiaChiNguoiNhan)" required />
-        </div>
+            <p style="margin: 0 0 1rem; font-weight: 700; color: var(--sd-primary);"><strong>@SDMS.Services.DeliveryTaskKind.Label(Model)</strong></p>
 
-        <div class="form-group" style="margin-bottom: 1.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Ảnh minh chứng thực tế</label>
-            <input type="file" name="proofImageFile" required accept="image/jpeg,image/png,image/webp" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color);" />
-            <span style="font-size: 0.75rem; color: var(--text-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc cho kết quả giao và hoàn hàng.</span>
-        </div>
+            <div class="sd-upd-choices">
+                <label class="glass sd-upd-choice" id="label-success">
+                    <input type="radio" name="isSuccess" value="true" checked style="display: none;" onchange="toggleStatus(true)" />
+                    <i class="fas fa-check-circle" style="color: var(--sd-success); font-size: 1.75rem;"></i>
+                    <span style="font-weight: 700; color: var(--sd-ink);">Thành công</span>
+                </label>
+                <label class="glass sd-upd-choice" id="label-fail">
+                    <input type="radio" name="isSuccess" value="false" style="display: none;" onchange="toggleStatus(false)" />
+                    <i class="fas fa-times-circle" style="color: var(--sd-danger); font-size: 1.75rem;"></i>
+                    <span style="font-weight: 700; color: var(--sd-ink);">Thất bại</span>
+                </label>
+            </div>
 
-        <div id="note-section" class="form-group" style="margin-bottom: 2.5rem;">
-            <label style="display: block; margin-bottom: 0.5rem; color: var(--text-muted); font-size: 0.875rem; font-weight: 600;">Ghi chú / Lý do giao không thành</label>
-            <textarea name="note" class="glass" style="width: 100%; padding: 1rem; border: 1px solid var(--border-color); min-height: 100px;" placeholder="Nhập chi tiết phát sinh nếu có..."></textarea>
-        </div>
+            <div class="sd-upd-field">
+                <label for="actual-cod" class="sd-field-label">COD thực thu (nhập rõ số tiền khi giao thành công đơn có COD; không thu khi hoàn/giao thất bại)</label>
+                <input name="codThucThu" type="number" min="0" max="1000000000" step="0.01" id="actual-cod" class="form-control sd-mono sd-tabular" />
+            </div>
 
-        <button type="submit" class="btn-premium" style="width: 100%; padding: 1.25rem; font-size: 1.125rem;">
-            Xác nhận Hoàn tất
-        </button>
-    </form>
+            <div class="sd-upd-field">
+                <label for="actual-recipient" class="sd-field-label">Người thực nhận (bắt buộc khi thành công)</label>
+                <input name="nguoiNhanThucTe" id="actual-recipient" maxlength="100" required class="form-control" />
+            </div>
+
+            <div id="cod-section" class="sd-upd-field">
+                <label for="upd-cod" class="sd-field-label">Số tiền thu hộ (COD) - VNĐ</label>
+                <input id="upd-cod" type="number" class="form-control sd-mono sd-tabular" style="font-size: 1.1rem; font-weight: 700; background: var(--sd-bg);" value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? 0 : Model.DonHang?.SoTienCOD)" readonly />
+            </div>
+
+            <div class="sd-upd-field">
+                <label for="upd-viTriHienTai" class="sd-field-label">Địa điểm bàn giao thực tế</label>
+                <input id="upd-viTriHienTai" type="text" name="viTriHienTai" class="form-control" placeholder="Nhập địa chỉ bàn giao..." value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? Model.DonHang?.DiaChiHoanNguoiGui : Model.DonHang?.DiaChiNguoiNhan)" required />
+            </div>
+
+            <div class="sd-upd-field">
+                <label for="upd-proofImageFile" class="sd-field-label">Ảnh minh chứng thực tế</label>
+                <input id="upd-proofImageFile" type="file" name="proofImageFile" required accept="image/jpeg,image/png,image/webp" class="form-control" />
+                <span style="display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--sd-ink-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc cho kết quả giao và hoàn hàng.</span>
+            </div>
+
+            <div id="note-section" class="sd-upd-field" style="margin-bottom: 1.5rem;">
+                <label for="upd-note" class="sd-field-label">Ghi chú / Lý do giao không thành</label>
+                <textarea id="upd-note" name="note" class="form-control" placeholder="Nhập chi tiết phát sinh nếu có..."></textarea>
+            </div>
+
+            <button type="submit" class="btn-premium btn-speed" style="width: 100%; min-height: 48px; font-size: 1rem;">
+                <i class="fas fa-check-double"></i> Xác nhận Hoàn tất
+            </button>
+        </form>
+    </div>
 </div>
 
 <script>
@@ -93,6 +158,5 @@
             codSection.style.display = 'none';
         }
     }
-    // Initial call
     toggleStatus(true);
 </script>

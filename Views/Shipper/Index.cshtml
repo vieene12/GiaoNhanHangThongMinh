@@ -1,58 +1,166 @@
-﻿@{
+@{
     ViewData["Title"] = "Điều hành Giao hàng (Shipper)";
 }
-<p><a asp-action="WorkSchedule">Xem ca, đợt giao, kho phân công và COD của tôi</a></p>
-<p><a asp-controller="InterWarehouse" asp-action="Index">Xem nhiệm vụ vận chuyển liên kho của tôi</a></p>
-
-<div style="margin-bottom: 2.5rem;">
-    <h1 style="font-size: 2rem; font-weight: 700; color: var(--text-main); margin: 0;">Chào mừng trở lại, Shipper!</h1>
-    <p style="color: var(--text-muted); margin-top: 0.5rem;">Hãy cập nhật hành trình và đảm bảo đơn hàng được giao an toàn, nhanh chóng.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
+    <a asp-action="WorkSchedule" class="sd-btn sd-btn-ghost"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Xem ca, đợt giao, kho phân công và COD của tôi</a>
+    <a asp-controller="InterWarehouse" asp-action="Index" class="sd-btn sd-btn-ghost"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Xem nhiệm vụ vận chuyển liên kho của tôi</a>
 </div>
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--primary); background: rgba(37, 99, 235, 0.08);">
+<style>
+    .sd-shp-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-shp-head h1 {
+        font-size: 1.65rem;
+        margin: 0 0 0.25rem;
+        color: var(--sd-ink);
+    }
+    .sd-shp-head p {
+        margin: 0;
+        color: var(--sd-ink-muted);
+        font-size: 0.925rem;
+    }
+    .sd-shp-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.15rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-shp-kpi-card {
+        border-top: 3px solid var(--sd-primary);
+    }
+    .sd-shp-kpi-card.is-accent {
+        border-top-color: var(--sd-accent);
+    }
+    .sd-shp-kpi-card.is-success {
+        border-top-color: var(--sd-success);
+    }
+    .sd-shp-kpi-note {
+        color: var(--sd-ink-muted);
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .sd-shp-cta-card {
+        padding: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1.5rem;
+        border-left: 4px solid var(--sd-primary);
+    }
+    .sd-shp-cta-left {
+        display: flex;
+        align-items: center;
+        gap: 1.15rem;
+        max-width: 600px;
+    }
+    .sd-shp-cta-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: var(--sd-radius-md);
+        background: var(--sd-primary-soft);
+        border: 1px solid var(--sd-primary-border);
+        color: var(--sd-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+    .sd-shp-cta-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+    @@media (max-width: 900px) {
+        .sd-shp-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+        .sd-shp-cta-card {
+            padding: 1.35rem;
+        }
+        .sd-shp-cta-actions {
+            width: 100%;
+        }
+        .sd-shp-cta-actions a {
+            flex: 1;
+            min-width: 200px;
+        }
+    }
+</style>
+
+<div class="sd-shp-head">
+    <div>
+        <h1>Chào mừng trở lại, Shipper!</h1>
+        <p>Cập nhật hành trình kịp thời và đảm bảo đơn hàng được giao an toàn, đúng hẹn.</p>
+    </div>
+    <a asp-action="WorkSchedule" class="btn-secondary-premium" style="min-height: 44px;">
+        <i class="fas fa-calendar-check"></i> Ca, đợt giao &amp; COD của tôi
+    </a>
+</div>
+
+<div class="sd-shp-kpi-grid">
+    <div class="glass stat-card sd-shp-kpi-card">
+        <div class="stat-card-icon" style="color: var(--sd-primary); background: var(--sd-primary-soft); border-color: var(--sd-primary-border);">
             <i class="fas fa-box"></i>
         </div>
         <span class="stat-label">Đơn hàng chờ lấy</span>
-        <span class="stat-value">@ViewBag.Stats.AssignedCount</span>
-        <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.AssignedCount</span>
+        <div class="sd-shp-kpi-note">
             <i class="fas fa-barcode"></i> Cần quét mã nhận hàng tại kho
         </div>
     </div>
-    
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--secondary); background: rgba(255, 107, 53, 0.08);">
+
+    <div class="glass stat-card sd-shp-kpi-card is-accent">
+        <div class="stat-card-icon" style="color: var(--sd-accent); background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
             <i class="fas fa-shipping-fast"></i>
         </div>
         <span class="stat-label">Đang đi giao</span>
-        <span class="stat-value">@ViewBag.Stats.DeliveringCount</span>
-        <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.DeliveringCount</span>
+        <div class="sd-shp-kpi-note">
             <i class="fas fa-road"></i> Đang trên đường vận chuyển
         </div>
     </div>
-    
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: #10b981; background: rgba(16, 185, 129, 0.08);">
+
+    <div class="glass stat-card sd-shp-kpi-card is-success">
+        <div class="stat-card-icon" style="color: var(--sd-success); background: var(--sd-success-soft); border-color: var(--sd-success-border);">
             <i class="fas fa-check-circle"></i>
         </div>
         <span class="stat-label">Giao thành công hôm nay</span>
-        <span class="stat-value">@ViewBag.Stats.CompletedToday</span>
-        <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.CompletedToday</span>
+        <div class="sd-shp-kpi-note">
             <i class="fas fa-award"></i> Hoàn thành tốt ca làm việc
         </div>
     </div>
 </div>
 
-<div class="glass" style="padding: 2.5rem; text-align: center; max-width: 800px; margin: 0 auto;">
-    <div style="width: 80px; height: 80px; background: var(--accent-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
-        <i class="fas fa-route" style="color: var(--accent-primary); font-size: 2rem;"></i>
+<div class="glass sd-shp-cta-card">
+    <div class="sd-shp-cta-left">
+        <div class="sd-shp-cta-icon">
+            <i class="fas fa-route"></i>
+        </div>
+        <div>
+            <h2 style="font-size: 1.25rem; margin: 0 0 0.3rem; color: var(--sd-ink);">Nhiệm vụ Giao hàng của bạn</h2>
+            <p style="color: var(--sd-ink-muted); margin: 0; font-size: 0.925rem;">
+                Truy cập danh sách nhiệm vụ để quét mã QR/mã vạch đơn hàng từ kệ hàng và bắt đầu lộ trình giao hàng của ca trực hôm nay.
+            </p>
+        </div>
     </div>
-    <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-bottom: 1rem;">Nhiệm vụ Giao hàng của bạn</h2>
-    <p style="color: var(--text-muted); margin-bottom: 2rem; max-width: 500px; margin-left: auto; margin-right: auto;">
-        Truy cập danh sách nhiệm vụ để quét mã QR/mã vạch đơn hàng từ kệ hàng và bắt đầu lộ trình giao hàng của ca trực hôm nay.
-    </p>
-    <a asp-action="MyDeliveries" class="btn-premium" style="padding: 0.875rem 3rem; text-decoration: none; font-size: 1rem; display: inline-flex; align-items: center; gap: 0.75rem;">
-        <i class="fas fa-truck"></i> Xem danh sách giao hàng
-    </a>
+    <div class="sd-shp-cta-actions">
+        <a asp-action="MyDeliveries" class="btn-premium btn-speed" style="min-height: 48px; padding: 0 1.5rem; font-size: 0.975rem;">
+            <i class="fas fa-truck"></i> Xem danh sách giao hàng
+        </a>
+        <a asp-action="DeliveryHistory" class="btn-secondary-premium" style="min-height: 48px; padding: 0 1.25rem;">
+            <i class="fas fa-history"></i> Lịch sử giao
+        </a>
+    </div>
 </div>

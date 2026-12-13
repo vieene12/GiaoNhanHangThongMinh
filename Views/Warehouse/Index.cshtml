@@ -2,163 +2,514 @@
 @{
     ViewData["Title"] = "Điều hành Kho hàng";
     var pendingReturns = ViewBag.PendingReturns as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>();
+    var pendingInbound = Model.Where(m => m.TrangThaiDonHang == "Mới tạo").ToList();
 }
 
-@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
-@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<style>
+    .sd-ops-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-ops-header h1 {
+        font-size: 1.65rem;
+        margin: 0 0 0.25rem;
+        color: var(--sd-ink);
+    }
+    .sd-ops-header p {
+        margin: 0;
+        color: var(--sd-ink-muted);
+        font-size: 0.925rem;
+    }
+    .sd-ops-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.15rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-ops-kpi-card {
+        border-top: 3px solid var(--sd-primary);
+    }
+    .sd-ops-kpi-card.is-accent {
+        border-top-color: var(--sd-accent);
+    }
+    .sd-ops-kpi-card.is-danger {
+        border-top-color: var(--sd-danger);
+    }
+    .sd-ops-kpi-note {
+        font-size: 0.85rem;
+        color: var(--sd-ink-muted);
+        margin-top: 0.25rem;
+    }
+    .sd-ops-kpi-note.is-success { color: var(--sd-success); font-weight: 600; }
+    .sd-ops-kpi-note.is-danger { color: var(--sd-danger); font-weight: 600; }
+    .sd-ops-section {
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-ops-section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.15rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid var(--sd-border);
+    }
+    .sd-ops-section-head h2 {
+        font-size: 1.2rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: var(--sd-ink);
+    }
+    .sd-ops-section-head p {
+        margin: 0.25rem 0 0;
+        font-size: 0.875rem;
+        color: var(--sd-ink-muted);
+    }
+    .sd-ops-return-form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+        gap: 0.85rem;
+        align-items: end;
+        margin-bottom: 1.25rem;
+        padding: 1rem;
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+    }
+    .sd-ops-table-wrap {
+        overflow-x: auto;
+    }
+    .sd-ops-empty {
+        text-align: center;
+        padding: 2.75rem 1rem;
+        color: var(--sd-ink-muted);
+    }
+    .sd-ops-empty i {
+        font-size: 2.25rem;
+        display: block;
+        margin-bottom: 0.65rem;
+        color: var(--sd-border-strong);
+    }
 
-<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
-    <div class="glass stat-card" style="grid-column: span 2;">
-        <div class="stat-card-icon" style="color: var(--secondary); background: rgba(255, 107, 53, 0.08);">
+    /* Warehouse Scanner Modal (Option C) */
+    .sd-scanner-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(11, 41, 51, 0.72);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+    }
+    .sd-scanner-dialog {
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-md);
+        color: var(--sd-ink);
+        width: 100%;
+        max-width: 880px;
+        max-height: 92vh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+        overflow: hidden;
+    }
+    .sd-scanner-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        padding: 1.1rem 1.5rem;
+        background: var(--sd-primary);
+        color: #FFFFFF;
+    }
+    .sd-scanner-head h3 {
+        margin: 0;
+        font-size: 1.15rem;
+        color: #FFFFFF;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    .sd-scanner-close {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        color: #FFFFFF;
+        font-size: 1.05rem;
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--sd-radius-sm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color var(--sd-transition);
+    }
+    .sd-scanner-close:hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+    .sd-scanner-body {
+        padding: 1.5rem;
+        overflow-y: auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 1.25rem;
+    }
+    .sd-scanner-col {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .sd-scanner-panel {
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        padding: 1rem;
+    }
+    .sd-scanner-kicker {
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--sd-ink-muted);
+        margin-bottom: 0.7rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .scanner-viewport-container {
+        position: relative;
+        width: 100%;
+        height: 210px;
+        border: 2px dashed var(--sd-primary-border);
+        border-radius: var(--sd-radius-sm);
+        overflow: hidden;
+        background: #0B2933;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 0.85rem;
+    }
+    .demo-code-badge {
+        cursor: pointer;
+        padding: 0.45rem 0.75rem;
+        min-height: 36px;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-pill);
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--sd-primary);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        transition: background-color var(--sd-transition), color var(--sd-transition), border-color var(--sd-transition);
+    }
+    .demo-code-badge:hover {
+        background: var(--sd-accent);
+        border-color: var(--sd-accent);
+        color: #FFFFFF;
+    }
+    .laser-line {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 3px;
+        background: var(--sd-success);
+        animation: scan 2s linear infinite;
+        z-index: 10;
+        pointer-events: none;
+        display: none;
+    }
+    .scanner-viewport-container.active .laser-line {
+        display: block;
+    }
+    @@keyframes scan {
+        0% { top: 0%; }
+        50% { top: 100%; }
+        100% { top: 0%; }
+    }
+    .corner-bracket {
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border: 3px solid var(--sd-accent);
+        z-index: 11;
+        pointer-events: none;
+    }
+    .top-left { top: 12px; left: 12px; border-right: none; border-bottom: none; }
+    .top-right { top: 12px; right: 12px; border-left: none; border-bottom: none; }
+    .bottom-left { bottom: 12px; left: 12px; border-right: none; border-top: none; }
+    .bottom-right { bottom: 12px; right: 12px; border-left: none; border-top: none; }
+    .scanning-text {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(11, 41, 51, 0.92);
+        padding: 5px 12px;
+        border-radius: var(--sd-radius-pill);
+        font-size: 0.75rem;
+        color: #ECFDF5;
+        z-index: 12;
+        font-weight: 600;
+        display: none;
+        white-space: nowrap;
+        border: 1px solid var(--sd-success);
+    }
+    #scanner-result-panel {
+        flex: 1;
+        padding: 1.25rem;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        min-height: 220px;
+    }
+
+    @@media (max-width: 991px) {
+        .sd-ops-kpi-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .sd-ops-return-form {
+            grid-template-columns: 1fr;
+        }
+        .sd-scanner-body {
+            grid-template-columns: 1fr;
+            padding: 1rem;
+        }
+    }
+    @@media (max-width: 640px) {
+        .sd-ops-kpi-grid {
+            grid-template-columns: 1fr;
+        }
+        .sd-ops-section {
+            padding: 1.15rem;
+        }
+    }
+</style>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        <i class="fas fa-check-circle" style="margin-top: 2px;"></i>
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle" style="margin-top: 2px;"></i>
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+<div class="sd-ops-header">
+    <div>
+        <h1>Điều hành Kho hàng</h1>
+        <p>Tiếp nhận bưu gửi mới, quét mã nhập kho và xử lý đơn hoàn kho giao thất bại.</p>
+    </div>
+    <button id="btn-open-scanner" class="btn-premium btn-speed" style="min-height: 44px;">
+        <i class="fas fa-barcode"></i> Quét mã đơn hàng
+    </button>
+</div>
+
+<div class="sd-ops-kpi-grid">
+    <div class="glass stat-card sd-ops-kpi-card is-accent">
+        <div class="stat-card-icon" style="color: var(--sd-accent); background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
             <i class="fas fa-sign-in-alt"></i>
         </div>
         <span class="stat-label">Chờ tiếp nhận</span>
-        <span class="stat-value">@ViewBag.Stats.PendingOrders</span>
-        <div style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">Đơn hàng mới từ khách</div>
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.PendingOrders</span>
+        <div class="sd-ops-kpi-note">Đơn hàng mới từ khách</div>
     </div>
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--primary); background: rgba(37, 99, 235, 0.08);">
+    <div class="glass stat-card sd-ops-kpi-card">
+        <div class="stat-card-icon" style="color: var(--sd-primary); background: var(--sd-primary-soft); border-color: var(--sd-primary-border);">
             <i class="fas fa-warehouse"></i>
         </div>
         <span class="stat-label">Đang trong kho</span>
-        <span class="stat-value">@ViewBag.Stats.InStock</span>
-        <div style="color: var(--status-success); font-size: 0.875rem; margin-top: 0.5rem;">Đã xử lý xong nhập kho</div>
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.InStock</span>
+        <div class="sd-ops-kpi-note is-success">Đã xử lý xong nhập kho</div>
     </div>
-    <div class="glass stat-card">
-        <div class="stat-card-icon" style="color: var(--status-danger); background: var(--status-danger-bg);">
+    <div class="glass stat-card sd-ops-kpi-card is-danger">
+        <div class="stat-card-icon" style="color: var(--sd-danger); background: var(--sd-danger-soft); border-color: var(--sd-danger-border);">
             <i class="fas fa-times-circle"></i>
         </div>
         <span class="stat-label">Hàng hoàn / Lỗi</span>
-        <span class="stat-value">@ViewBag.Stats.Returns</span>
-        <div style="color: var(--status-danger); font-size: 0.875rem; margin-top: 0.5rem;">Cần xử lý kiểm kê lại</div>
+        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.Returns</span>
+        <div class="sd-ops-kpi-note is-danger">Cần xử lý kiểm kê lại</div>
     </div>
 </div>
 
-<div class="glass" style="padding:var(--space-xl);margin-bottom:var(--space-xl);">
-    <h2 style="font-size:1.5rem;margin-top:0;">Hoàn kho đơn giao thất bại</h2>
-    <p>Quét hoặc nhập Mã đơn hàng, sau đó xác nhận vị trí lưu tại đúng kho đã xuất giao khách.</p>
-    <a asp-action="TaskReturns" class="btn-premium">Kiểm đếm bàn giao ca và hoàn nhập giao thất bại</a>
+<div class="glass sd-ops-section">
+    <div class="sd-ops-section-head">
+        <div>
+            <h2><i class="fas fa-undo-alt" style="color: var(--sd-accent);"></i> Hoàn kho đơn giao thất bại</h2>
+            <p>Quét hoặc nhập mã đơn hàng, sau đó xác nhận vị trí lưu tại đúng kho đã xuất giao khách.</p>
+        </div>
+        <span class="badge badge-warning sd-mono sd-tabular">@pendingReturns.Count() chờ hoàn kho</span>
+    </div>
 
-    <table class="premium-table">
-        <thead><tr><th>Mã đơn</th><th>Thời gian thất bại</th><th>Lý do</th><th>Trạng thái xử lý</th></tr></thead>
-        <tbody>
-        @foreach (var journey in pendingReturns)
-        {
-            <tr>
-                <td><strong>@journey.MaDonHang</strong></td>
-                <td>@journey.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</td>
-                <td>@journey.LyDoThatBai</td>
-                <td>@journey.TrangThaiXuLyThatBai</td>
-            </tr>
-        }
-        @if (!pendingReturns.Any()) { <tr><td colspan="4" style="text-align:center;">Không có đơn chờ hoàn kho.</td></tr> }
-        </tbody>
-    </table>
+    <div style="margin-bottom: 1.25rem;">
+        <a asp-action="TaskReturns" class="btn-premium" style="min-height: 44px;">
+            <i class="fas fa-undo"></i> Kiểm đếm bàn giao ca và hoàn nhập giao thất bại
+        </a>
+    </div>
+
+    <div class="sd-ops-table-wrap">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Thời gian thất bại</th>
+                    <th>Lý do</th>
+                    <th>Trạng thái xử lý</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var journey in pendingReturns)
+                {
+                    <tr>
+                        <td><strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@journey.MaDonHang</strong></td>
+                        <td class="sd-mono sd-tabular">@journey.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>@journey.LyDoThatBai</td>
+                        <td><span class="badge badge-warning">@journey.TrangThaiXuLyThatBai</span></td>
+                    </tr>
+                }
+                @if (!pendingReturns.Any())
+                {
+                    <tr>
+                        <td colspan="4" class="sd-ops-empty">Không có đơn chờ hoàn kho.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
 
-<div class="glass" style="padding: var(--space-xl);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
-        <h2 style="font-size: 1.5rem; font-weight: 700; margin: 0; color: var(--text-main);">Hàng chờ nhập kho</h2>
-        <button id="btn-open-scanner" class="btn-premium btn-speed" style="padding: 0.75rem 1.5rem;">
-            <i class="fas fa-barcode"></i> Quét mã đơn hàng
-        </button>
+<div class="glass sd-ops-section">
+    <div class="sd-ops-section-head">
+        <div>
+            <h2><i class="fas fa-dolly-flatbed" style="color: var(--sd-primary);"></i> Hàng chờ nhập kho</h2>
+            <p>Các đơn hàng mới tạo đang chờ cân đo, gán vị trí kệ và điều phối giao nhận.</p>
+        </div>
+        <span class="badge badge-info sd-mono sd-tabular">@pendingInbound.Count đơn chờ</span>
     </div>
-    
-    <table class="premium-table">
-        <thead>
-            <tr>
-                <th>Mã đơn hàng</th>
-                <th>Người gửi</th>
-                <th>Địa chỉ nhận</th>
-                <th>Khối lượng</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model.Where(m => m.TrangThaiDonHang == "Mới tạo"))
-            {
+
+    <div class="sd-ops-table-wrap">
+        <table class="premium-table">
+            <thead>
                 <tr>
-                    <td style="font-weight: 700; color: var(--accent-primary);">@item.MaDonHang</td>
-                    <td>@item.KhachHang?.HoTen</td>
-                    <td>@item.DiaChiNguoiNhan</td>
-                    <td>@item.TongKhoiLuong kg</td>
-                    <td><span class="badge badge-warning">@item.TrangThaiDonHang</span></td>
-                    <td>
-                        <a asp-action="ReceiveOrder" asp-route-id="@item.MaDonHang" class="btn-premium" style="padding: 0.5rem 1rem; font-size: 0.875rem; text-decoration: none;">
-                            <i class="fas fa-sign-in-alt"></i> Xử lý nhập
-                        </a>
-                    </td>
+                    <th>Mã đơn hàng</th>
+                    <th>Người gửi</th>
+                    <th>Địa chỉ nhận</th>
+                    <th>Khối lượng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                 </tr>
-            }
-            @if (!Model.Any(m => m.TrangThaiDonHang == "Mới tạo"))
-            {
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
-                        <i class="fas fa-check-double" style="font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.2;"></i>
-                        Hiện không có đơn hàng nào đang chờ.
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var item in pendingInbound)
+                {
+                    <tr>
+                        <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@item.MaDonHang</td>
+                        <td>@item.KhachHang?.HoTen</td>
+                        <td>@item.DiaChiNguoiNhan</td>
+                        <td class="sd-mono sd-tabular">@item.TongKhoiLuong kg</td>
+                        <td><span class="badge badge-warning">@item.TrangThaiDonHang</span></td>
+                        <td>
+                            <a asp-action="ReceiveOrder" asp-route-id="@item.MaDonHang" class="btn-premium" style="min-height: 44px; padding: 0.5rem 1rem; font-size: 0.875rem;">
+                                <i class="fas fa-sign-in-alt"></i> Xử lý nhập
+                            </a>
+                        </td>
+                    </tr>
+                }
+                @if (!pendingInbound.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="sd-ops-empty">
+                            <i class="fas fa-check-double"></i>
+                            Hiện không có đơn hàng nào đang chờ.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- Barcode Scanner Modal -->
-<div id="scanner-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.85); z-index: 9999; justify-content: center; align-items: center; padding: 1.5rem;">
-    <div style="background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(255, 255, 255, 0.15); color: #fff; width: 100%; max-width: 850px; max-height: 90vh; display: grid; grid-template-rows: auto 1fr; border-radius: var(--radius-md); box-shadow: var(--shadow-sm);">
+<div id="scanner-modal" class="sd-scanner-overlay">
+    <div class="sd-scanner-dialog">
         <!-- Modal Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem 2rem; border-bottom: 1px solid rgba(255, 255, 255, 0.08);">
-            <h3 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 0.75rem;">
-                <i class="fas fa-barcode" style="color: var(--secondary);"></i> Trình quét mã vạch Đơn hàng
+        <div class="sd-scanner-head">
+            <h3>
+                <i class="fas fa-barcode" style="color: #FDBA74;"></i> Trình quét mã vạch Đơn hàng
             </h3>
-            <button id="btn-close-scanner" style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted); font-size: 1.1rem; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s;" title="Đóng">
+            <button id="btn-close-scanner" type="button" class="sd-scanner-close" title="Đóng" aria-label="Đóng trình quét mã">
                 <i class="fas fa-times"></i>
             </button>
         </div>
 
         <!-- Modal Body -->
-        <div style="padding: 2rem; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+        <div class="sd-scanner-body">
             <!-- Left Side: Scanner & Controls -->
-            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1rem; border-radius: var(--radius-sm);">
-                    <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--secondary); margin-bottom: 0.75rem; letter-spacing: 0.05em;">Kính ngắm camera quét mã</div>
-                    
-                    <div class="scanner-viewport-container" style="position: relative; width: 100%; height: 200px; border: 2px dashed rgba(255, 107, 53, 0.5); border-radius: var(--radius-sm); overflow: hidden; background: var(--text-main); display: flex; align-items: center; justify-content: center;">
-                        <!-- interactive area -->
+            <div class="sd-scanner-col">
+                <div class="sd-scanner-panel">
+                    <div class="sd-scanner-kicker" style="color: var(--sd-primary);">
+                        <i class="fas fa-video"></i> Kính ngắm camera quét mã
+                    </div>
+
+                    <div class="scanner-viewport-container">
                         <div id="interactive-scanner" style="width: 100%; height: 100%;"></div>
-                        <!-- Laser line -->
                         <div class="laser-line"></div>
-                        <!-- Corner brackets -->
                         <div class="corner-bracket top-left"></div>
                         <div class="corner-bracket top-right"></div>
                         <div class="corner-bracket bottom-left"></div>
                         <div class="corner-bracket bottom-right"></div>
-                        <!-- Text overlay -->
                         <div class="scanning-text"><i class="fas fa-circle-notch fa-spin"></i> Camera đang quét...</div>
-                        
-                        <div id="scanner-placeholder" style="position: absolute; text-align: center; color: rgba(255,255,255,0.35); padding: 1rem;">
-                            <i class="fas fa-camera" style="font-size: 2.5rem; display: block; margin-bottom: 0.75rem; opacity: 0.4;"></i>
-                            <span style="font-size: 0.85rem;">Ấn "Bắt đầu camera" để quét thực tế bằng Camera / Webcam</span>
+
+                        <div id="scanner-placeholder" style="position: absolute; text-align: center; color: #CBD5E1; padding: 1rem;">
+                            <i class="fas fa-camera" style="font-size: 2.25rem; display: block; margin-bottom: 0.65rem; opacity: 0.65;"></i>
+                            <span style="font-size: 0.85rem;">Nhấn "Bắt đầu camera" để quét thực tế bằng Camera / Webcam</span>
                         </div>
                     </div>
 
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
-                        <button id="btn-start-camera" class="btn-premium" style="font-size: 0.85rem; padding: 0.65rem; background: var(--primary);">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
+                        <button id="btn-start-camera" type="button" class="btn-premium" style="min-height: 44px; font-size: 0.875rem;">
                             <i class="fas fa-video"></i> Bắt đầu camera
                         </button>
-                        <button id="btn-stop-camera" class="btn-premium btn-secondary-premium" style="font-size: 0.85rem; padding: 0.65rem; color: #fff; border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05); display: none;">
+                        <button id="btn-stop-camera" type="button" class="btn-secondary-premium" style="min-height: 44px; font-size: 0.875rem; display: none;">
                             <i class="fas fa-video-slash"></i> Tắt camera
                         </button>
                     </div>
                 </div>
 
                 <!-- Manual Input -->
-                <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); padding: 1.25rem; border-radius: var(--radius-sm);">
-                    <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--text-light); margin-bottom: 0.75rem; letter-spacing: 0.05em;">Hoặc Nhập thủ công</div>
+                <div class="sd-scanner-panel">
+                    <label for="input-manual-code" class="sd-scanner-kicker" style="margin-bottom: 0.55rem;">
+                        <i class="fas fa-keyboard"></i> Hoặc nhập mã thủ công
+                    </label>
                     <div style="display: flex; gap: 0.5rem;">
-                        <input id="input-manual-code" type="text" class="glass" style="flex: 1; padding: 0.75rem; border: 1px solid rgba(255,255,255,0.1); border-radius: var(--radius-sm); color: #fff; background: var(--text-main); font-family: monospace; font-size: 1rem;" placeholder="Nhập mã ví dụ: DH10007" />
-                        <button id="btn-check-manual" class="btn-premium" style="padding: 0.75rem 1.25rem; font-size: 0.875rem;">
+                        <input id="input-manual-code" type="text" class="form-control sd-mono" style="flex: 1;" placeholder="Nhập mã ví dụ: DH10007" />
+                        <button id="btn-check-manual" type="button" class="btn-premium" style="min-height: 44px; padding: 0 1.25rem;">
                             Kiểm tra
                         </button>
                     </div>
@@ -166,31 +517,33 @@
             </div>
 
             <!-- Right Side: Live Results -->
-            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div class="sd-scanner-col">
                 <!-- Demo Quick-Click section -->
-                <div style="background: rgba(255, 107, 53, 0.04); border: 1px solid rgba(255, 107, 53, 0.15); padding: 1.25rem; border-radius: var(--radius-sm);">
-                    <div style="font-weight: 700; font-size: 0.825rem; text-transform: uppercase; color: var(--secondary); margin-bottom: 0.75rem; letter-spacing: 0.05em; display: flex; align-items: center; gap: 0.5rem;">
-                        <i class="fas fa-bolt"></i> Giả lập Quét nhanh (Demo Mode)
+                <div class="sd-scanner-panel" style="background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
+                    <div class="sd-scanner-kicker" style="color: var(--sd-accent);">
+                        <i class="fas fa-bolt"></i> Giả lập quét nhanh (Chế độ thử nghiệm)
                     </div>
-                    <div style="color: rgba(255,255,255,0.6); font-size: 0.8rem; margin-bottom: 0.75rem;">Click chuột vào mã bất kỳ dưới đây để giả lập hành động quét bíp bíp bưu phẩm:</div>
+                    <div style="color: var(--sd-ink-muted); font-size: 0.825rem; margin-bottom: 0.7rem;">
+                        Chọn một mã đơn bên dưới để giả lập thao tác quét mã vạch bưu gửi:
+                    </div>
                     <div id="demo-codes-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                        @foreach (var item in Model.Where(m => m.TrangThaiDonHang == "Mới tạo").Take(4))
+                        @foreach (var item in pendingInbound.Take(4))
                         {
-                            <span class="demo-code-badge" data-code="@item.MaDonHang" style="cursor: pointer; padding: 0.4rem 0.8rem; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; font-family: monospace; font-size: 0.825rem; font-weight: 700; color: #fff; transition: all 0.2s;">
+                            <span class="demo-code-badge" data-code="@item.MaDonHang">
                                 <i class="fas fa-barcode"></i> @item.MaDonHang
                             </span>
                         }
-                        @if (!Model.Any(m => m.TrangThaiDonHang == "Mới tạo"))
+                        @if (!pendingInbound.Any())
                         {
-                            <span style="font-size: 0.8rem; color: rgba(255,255,255,0.4); font-style: italic;">Không có đơn hàng mới nào chờ xử lý.</span>
+                            <span style="font-size: 0.825rem; color: var(--sd-ink-muted); font-style: italic;">Không có đơn hàng mới nào chờ xử lý.</span>
                         }
                     </div>
                 </div>
 
                 <!-- Result Card -->
-                <div id="scanner-result-panel" class="glass" style="flex: 1; padding: 1.5rem; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; border-radius: var(--radius-sm); min-height: 220px;">
-                    <i class="fas fa-barcode" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.15; color: #fff;"></i>
-                    <div style="font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.4);">
+                <div id="scanner-result-panel">
+                    <i class="fas fa-barcode" style="font-size: 2.5rem; margin-bottom: 0.75rem; color: var(--sd-border-strong);"></i>
+                    <div style="font-size: 0.925rem; font-weight: 600; color: var(--sd-ink-muted);">
                         Đang đợi quét mã bưu gửi...
                     </div>
                 </div>
@@ -199,113 +552,41 @@
     </div>
 </div>
 
-<style>
-    /* Styling for demo codes */
-    .demo-code-badge:hover {
-        background: var(--secondary) !important;
-        border-color: var(--secondary) !important;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(255, 107, 53, 0.25);
-    }
-    
-    .demo-code-badge:active {
-        transform: translateY(0);
-    }
-
-    /* High-tech Viewport overlay details */
-    .laser-line {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 3px;
-        background: linear-gradient(90deg, transparent, var(--status-success), var(--status-success-light), var(--status-success), transparent);
-        box-shadow: 0 0 12px var(--status-success), 0 0 4px var(--status-success-light);
-        animation: scan 2s linear infinite;
-        z-index: 10;
-        pointer-events: none;
-        display: none; /* Only show when scanning starts */
-    }
-    
-    .scanner-viewport-container.active .laser-line {
-        display: block;
-    }
-    
-    @@keyframes scan {
-        0% { top: 0%; }
-        50% { top: 100%; }
-        100% { top: 0%; }
-    }
-    
-    .corner-bracket {
-        position: absolute;
-        width: 18px;
-        height: 18px;
-        border: 3px solid var(--secondary);
-        z-index: 11;
-        pointer-events: none;
-    }
-    
-    .top-left { top: 12px; left: 12px; border-right: none; border-bottom: none; }
-    .top-right { top: 12px; right: 12px; border-left: none; border-bottom: none; }
-    .bottom-left { bottom: 12px; left: 12px; border-right: none; border-top: none; }
-    .bottom-right { bottom: 12px; right: 12px; border-left: none; border-top: none; }
-    
-    .scanning-text {
-        position: absolute;
-        bottom: 12px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0,0,0,0.85);
-        padding: 5px 12px;
-        border-radius: 20px;
-        font-size: 0.725rem;
-        color: var(--status-success);
-        z-index: 12;
-        font-weight: 700;
-        letter-spacing: 0.05em;
-        display: none;
-        white-space: nowrap;
-        border: 1px solid var(--status-success-border);
-    }
-</style>
-
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const scannerModal = document.getElementById('scanner-modal');
             const btnOpenScanner = document.getElementById('btn-open-scanner');
             const btnCloseScanner = document.getElementById('btn-close-scanner');
-            
+
             const btnStartCamera = document.getElementById('btn-start-camera');
             const btnStopCamera = document.getElementById('btn-stop-camera');
             const scannerPlaceholder = document.getElementById('scanner-placeholder');
             const scannerViewport = document.querySelector('.scanner-viewport-container');
             const scanningText = document.querySelector('.scanning-text');
-            
+
             const inputManualCode = document.getElementById('input-manual-code');
             const btnCheckManual = document.getElementById('btn-check-manual');
             const resultPanel = document.getElementById('scanner-result-panel');
-            
+
             let html5QrcodeScanner = null;
-            
-            // Play a standard scanner beep sound using browser Web Audio API
+
             function playScannerBeep() {
                 try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     const oscillator = audioCtx.createOscillator();
                     const gainNode = audioCtx.createGain();
-                    
+
                     oscillator.connect(gainNode);
                     gainNode.connect(audioCtx.destination);
-                    
+
                     oscillator.type = 'sine';
-                    oscillator.frequency.value = 1150; // Pitch of scanner beep
-                    
+                    oscillator.frequency.value = 1150;
+
                     gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
                     gainNode.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.015);
                     gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.12);
-                    
+
                     oscillator.start(audioCtx.currentTime);
                     oscillator.stop(audioCtx.currentTime + 0.13);
                 } catch (e) {
@@ -313,20 +594,18 @@
                 }
             }
 
-            // Open Modal
             btnOpenScanner.addEventListener('click', function() {
                 scannerModal.style.display = 'flex';
-                document.body.style.overflow = 'hidden'; // Lock background scroll
+                document.body.style.overflow = 'hidden';
             });
 
-            // Close Modal
             function closeModal() {
                 stopCamera();
                 scannerModal.style.display = 'none';
                 document.body.style.overflow = '';
                 resultPanel.innerHTML = `
-                    <i class="fas fa-barcode" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.15; color: #fff;"></i>
-                    <div style="font-size: 0.95rem; font-weight: 600; color: rgba(255,255,255,0.4);">
+                    <i class="fas fa-barcode" style="font-size: 2.5rem; margin-bottom: 0.75rem; color: var(--sd-border-strong);"></i>
+                    <div style="font-size: 0.925rem; font-weight: 600; color: var(--sd-ink-muted);">
                         Đang đợi quét mã bưu gửi...
                     </div>
                 `;
@@ -334,21 +613,18 @@
             }
 
             btnCloseScanner.addEventListener('click', closeModal);
-            
-            // Close when clicking outside content area
+
             scannerModal.addEventListener('click', function(e) {
                 if (e.target === scannerModal) {
                     closeModal();
                 }
             });
 
-            // Camera Controls
             btnStartCamera.addEventListener('click', function() {
-                // Dynamically load html5-qrcode library if not present
                 if (typeof Html5Qrcode === 'undefined') {
                     scanningText.style.display = 'block';
                     scanningText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tải thư viện camera...';
-                    
+
                     const script = document.createElement('script');
                     script.src = "https://unpkg.com/html5-qrcode";
                     script.onload = function() {
@@ -372,30 +648,28 @@
                 scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Khởi động máy ảnh...';
 
                 html5QrcodeScanner = new Html5Qrcode("interactive-scanner");
-                
-                const config = { 
-                    fps: 15, 
+
+                const config = {
+                    fps: 15,
                     qrbox: function(width, height) {
                         return { width: width * 0.7, height: height * 0.5 };
-                    } 
+                    }
                 };
 
                 html5QrcodeScanner.start(
                     { facingMode: "environment" },
                     config,
                     function(decodedText) {
-                        // On successful scan
                         playScannerBeep();
                         handleScannedCode(decodedText);
                     },
                     function(errorMessage) {
-                        // Silence frame scan errors to prevent debug console spam
                     }
                 ).then(function() {
                     scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Đang quét. Căn mã vào khung...';
                 }).catch(function(err) {
                     console.error("Camera startup error:", err);
-                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: var(--status-danger);"></i> Lỗi máy ảnh: ' + window.escapeHtml(err);
+                    scanningText.innerHTML = '<i class="fas fa-exclamation-triangle" style="color: #FCA5A5;"></i> Lỗi máy ảnh: ' + window.escapeHtml(err);
                     stopCamera();
                 });
             }
@@ -426,7 +700,6 @@
 
             btnStopCamera.addEventListener('click', stopCamera);
 
-            // Manual Code Lookup
             btnCheckManual.addEventListener('click', function() {
                 const code = inputManualCode.value.trim();
                 if (code) {
@@ -443,7 +716,6 @@
                 }
             });
 
-            // Demo Click-to-Scan Simulator
             document.querySelectorAll('.demo-code-badge').forEach(badge => {
                 badge.addEventListener('click', function() {
                     const code = this.getAttribute('data-code');
@@ -452,19 +724,16 @@
                 });
             });
 
-            // Fetch and render scanned order details
             function handleScannedCode(code) {
-                // Play feedback visual
                 flashScannerViewport();
-                
+
                 resultPanel.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;">
-                        <i class="fas fa-circle-notch fa-spin" style="font-size: 2.5rem; color: var(--secondary);"></i>
-                        <div style="font-size: 0.875rem; color: rgba(255,255,255,0.6);">Đang truy vấn đơn hàng: <strong style="color: #fff; font-family: monospace;">${window.escapeHtml(code)}</strong></div>
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem;">
+                        <i class="fas fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--sd-primary);"></i>
+                        <div style="font-size: 0.875rem; color: var(--sd-ink-muted);">Đang truy vấn đơn hàng: <strong class="sd-mono" style="color: var(--sd-ink);">${window.escapeHtml(code)}</strong></div>
                     </div>
                 `;
 
-                // AJAX lookup
                 fetch(`/Warehouse/GetOrderDetails?id=${encodeURIComponent(code)}`)
                     .then(response => response.json())
                     .then(data => {
@@ -481,22 +750,22 @@
             }
 
             function flashScannerViewport() {
-                scannerViewport.style.borderColor = '#10b981';
+                scannerViewport.style.borderColor = 'var(--sd-success)';
                 setTimeout(() => {
-                    scannerViewport.style.borderColor = 'rgba(255, 107, 53, 0.5)';
+                    scannerViewport.style.borderColor = 'var(--sd-primary-border)';
                 }, 400);
             }
 
             function renderOrderDetails(order) {
                 let itemsHtml = order.items.map(item => `
-                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.35rem 0; border-bottom: 1px solid rgba(255,255,255,0.04);">
-                        <span style="font-weight: 500;">${window.escapeHtml(item.tenHangHoa)}</span>
-                        <span style="color: rgba(255,255,255,0.7);">x${item.soLuong} (${item.khoiLuong}kg)</span>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.35rem 0; border-bottom: 1px solid var(--sd-border);">
+                        <span style="font-weight: 600; color: var(--sd-ink);">${window.escapeHtml(item.tenHangHoa)}</span>
+                        <span class="sd-mono sd-tabular" style="color: var(--sd-ink-muted);">x${item.soLuong} (${item.khoiLuong} kg)</span>
                     </div>
                 `).join('');
-                
+
                 if (order.items.length === 0) {
-                    itemsHtml = '<div style="font-size: 0.8rem; color: rgba(255,255,255,0.4); text-align: center; padding: 0.5rem 0;">Không có thông tin hàng hóa</div>';
+                    itemsHtml = '<div style="font-size: 0.825rem; color: var(--sd-ink-muted); text-align: center; padding: 0.5rem 0;">Không có thông tin hàng hóa</div>';
                 }
 
                 let badgeClass = 'badge-warning';
@@ -506,53 +775,49 @@
                 let actionButtonHtml = '';
                 if (order.trangThai === 'Mới tạo') {
                     actionButtonHtml = `
-                        <a href="/Warehouse/ReceiveOrder/${encodeURIComponent(order.maDonHang)}" class="btn-premium" style="width: 100%; padding: 1rem; font-size: 1.05rem; box-shadow: 0 10px 20px rgba(37,99,235,0.25); text-decoration: none;">
+                        <a href="/Warehouse/ReceiveOrder/${encodeURIComponent(order.maDonHang)}" class="btn-premium btn-speed" style="width: 100%; min-height: 46px; font-size: 0.975rem;">
                             <i class="fas fa-sign-in-alt"></i> Bắt đầu xử lý nhập kho
                         </a>
                     `;
                 } else {
                     actionButtonHtml = `
-                        <div style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37,99,235,0.2); color: var(--primary-light); padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.825rem; display: flex; gap: 0.5rem; align-items: flex-start; text-align: left;">
-                            <i class="fas fa-info-circle" style="font-size: 1rem; margin-top: 0.1rem;"></i>
+                        <div class="sd-info-callout" style="margin-bottom: 0; text-align: left;">
+                            <i class="fas fa-info-circle" style="color: var(--sd-primary); margin-top: 2px;"></i>
                             <span>Đơn hàng đã được lưu kho hoặc đang phân phối. Không cần xử lý nhập thêm lần nữa.</span>
                         </div>
                     `;
                 }
 
                 resultPanel.innerHTML = `
-                    <div style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 1.25rem;">
-                        <!-- Header & Status -->
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 0.75rem;">
-                            <span style="font-size: 1.15rem; font-weight: 800; color: #fff; font-family: monospace;">${window.escapeHtml(order.maDonHang)}</span>
+                    <div style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 1rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--sd-border); padding-bottom: 0.65rem;">
+                            <span class="sd-mono sd-tabular" style="font-size: 1.1rem; font-weight: 700; color: var(--sd-primary);">${window.escapeHtml(order.maDonHang)}</span>
                             <span class="badge ${badgeClass}">${window.escapeHtml(order.trangThai)}</span>
                         </div>
 
-                        <!-- Sender & Receiver info -->
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; background: rgba(255,255,255,0.02); padding: 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.04);">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: var(--sd-bg); padding: 0.75rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
                             <div>
-                                <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Người gửi</label>
-                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiGui)}</div>
+                                <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Người gửi</div>
+                                <div style="font-size: 0.875rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiGui)}</div>
                             </div>
                             <div>
-                                <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Người nhận</label>
-                                <div style="font-size: 0.85rem; font-weight: 600; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiNhan)}</div>
+                                <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Người nhận</div>
+                                <div style="font-size: 0.875rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiNhan)}</div>
                             </div>
                             <div style="grid-column: span 2;">
-                                <label style="font-size: 0.65rem; color: rgba(255,255,255,0.4); text-transform: uppercase; font-weight: 700;">Địa chỉ giao hàng</label>
-                                <div style="font-size: 0.825rem; color: rgba(255,255,255,0.85); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">${window.escapeHtml(order.diaChiNhan)}</div>
+                                <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Địa chỉ giao hàng</div>
+                                <div style="font-size: 0.85rem; color: var(--sd-ink-muted);">${window.escapeHtml(order.diaChiNhan)}</div>
                             </div>
                         </div>
 
-                        <!-- Items list -->
                         <div>
-                            <div style="font-size: 0.75rem; text-transform: uppercase; font-weight: 700; color: rgba(255,255,255,0.4); margin-bottom: 0.5rem; letter-spacing: 0.05em;">Danh sách hàng hóa</div>
-                            <div style="max-height: 120px; overflow-y: auto; background: rgba(0,0,0,0.15); padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid rgba(255,255,255,0.02);">
+                            <div class="sd-field-label" style="margin-bottom: 0.35rem; font-size: 0.72rem;">Danh sách hàng hóa</div>
+                            <div style="max-height: 120px; overflow-y: auto; background: var(--sd-bg); padding: 0.45rem 0.75rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
                                 ${itemsHtml}
                             </div>
                         </div>
 
-                        <!-- Action -->
-                        <div style="margin-top: 0.5rem;">
+                        <div>
                             ${actionButtonHtml}
                         </div>
                     </div>
@@ -561,11 +826,11 @@
 
             function renderError(message) {
                 resultPanel.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem;">
-                        <i class="fas fa-exclamation-circle" style="font-size: 3rem; color: var(--status-danger);"></i>
-                        <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Quét lỗi / Thất bại</div>
-                        <div style="font-size: 0.825rem; color: rgba(255,255,255,0.5);">${window.escapeHtml(message)}</div>
-                        <button onclick="document.getElementById('input-manual-code').focus();" class="btn-premium btn-secondary-premium" style="margin-top: 0.5rem; padding: 0.5rem 1rem; font-size: 0.75rem; color: #fff; border-color: rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);">
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem;">
+                        <i class="fas fa-exclamation-circle" style="font-size: 2.5rem; color: var(--sd-danger);"></i>
+                        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sd-ink);">Quét lỗi / Thất bại</div>
+                        <div style="font-size: 0.85rem; color: var(--sd-ink-muted);">${window.escapeHtml(message)}</div>
+                        <button type="button" onclick="document.getElementById('input-manual-code').focus();" class="btn-secondary-premium" style="margin-top: 0.35rem; min-height: 44px; padding: 0 1rem; font-size: 0.85rem;">
                             Thử nhập thủ công
                         </button>
                     </div>
@@ -574,4 +839,3 @@
         });
     </script>
 }
-

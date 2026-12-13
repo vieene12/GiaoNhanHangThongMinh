@@ -1,55 +1,190 @@
 @model IEnumerable<SDMS.Models.LenhChuyenKho>
 @{
     ViewData["Title"] = "Nhập xuất chuyển kho";
+
+    string GetTransferBadgeClass(string? status)
+    {
+        if (string.IsNullOrWhiteSpace(status)) return "badge-neutral";
+        if (status.Contains("Hoàn tất") || status.Contains("Đã nhập")) return "badge-success";
+        if (status.Contains("Sai lệch") || status.Contains("Sự cố") || status.Contains("Hủy")) return "badge-danger";
+        if (status.Contains("Đang vận chuyển") || status.Contains("Đang chuyển")) return "badge-info";
+        return "badge-warning";
+    }
 }
 
-<h2>Nhập xuất hàng chuyển kho</h2>
-<p>Quét hoặc nhập mã đơn hàng; hệ thống chỉ chấp nhận kho đang được phân công.</p>
+<style>
+    .sd-trf-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .sd-trf-head h1 {
+        font-size: 1.65rem;
+        margin: 0 0 0.25rem;
+        color: var(--sd-ink);
+    }
+    .sd-trf-head p {
+        margin: 0;
+        color: var(--sd-ink-muted);
+        font-size: 0.925rem;
+    }
+    .sd-trf-forms {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+        align-items: start;
+    }
+    .sd-trf-form-card {
+        padding: 1.5rem;
+        border-top: 3px solid var(--sd-primary);
+    }
+    .sd-trf-form-card.is-accent {
+        border-top-color: var(--sd-accent);
+    }
+    .sd-trf-form-card h2 {
+        font-size: 1.15rem;
+        margin: 0 0 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--sd-ink);
+    }
+    .sd-trf-field {
+        margin-bottom: 0.95rem;
+    }
+    .sd-trf-discrepancy {
+        margin: 0.45rem 0 0;
+        padding: 0.45rem 0.65rem;
+        border-radius: var(--sd-radius-sm);
+        background: var(--sd-danger-soft);
+        border: 1px solid var(--sd-danger-border);
+        color: #991B1B;
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+    @@media (max-width: 900px) {
+        .sd-trf-forms {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
 
-@if (TempData["SuccessMessage"] != null) { <div class="alert alert-success">@TempData["SuccessMessage"]</div> }
-@if (TempData["ErrorMessage"] != null) { <div class="alert alert-danger">@TempData["ErrorMessage"]</div> }
+<div class="sd-trf-head">
+    <div>
+        <h1>Nhập xuất hàng chuyển kho</h1>
+        <p>Quét hoặc nhập mã đơn hàng; hệ thống chỉ chấp nhận kho đang được phân công.</p>
+    </div>
+    <a asp-action="Index" class="btn-secondary-premium" style="min-height: 44px;">
+        <i class="fas fa-arrow-left"></i> Điều hành kho
+    </a>
+</div>
 
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:1rem;margin-bottom:1.5rem;">
-    <form asp-action="ConfirmTransferExport" method="post" class="glass" style="padding:1.5rem;">
-        <h3>Xác nhận xuất kho nguồn</h3>
-        <input name="maDonHang" maxlength="20" required autocomplete="off" placeholder="Quét MaDonHang" style="width:100%;margin:.5rem 0 1rem;" />
-        <button type="submit" class="btn-premium">Xác nhận xuất kho</button>
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">
+        <i class="fas fa-check-circle" style="margin-top: 2px;"></i>
+        <span>@TempData["SuccessMessage"]</span>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">
+        <i class="fas fa-exclamation-circle" style="margin-top: 2px;"></i>
+        <span>@TempData["ErrorMessage"]</span>
+    </div>
+}
+
+<div class="sd-trf-forms">
+    <form asp-action="ConfirmTransferExport" method="post" class="glass sd-trf-form-card">
+        <h2><i class="fas fa-truck-loading" style="color: var(--sd-primary);"></i> Xác nhận xuất kho nguồn</h2>
+        <div class="sd-trf-field">
+            <label for="export-maDonHang" class="sd-field-label">Mã đơn hàng</label>
+            <input id="export-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+        </div>
+        <button type="submit" class="btn-premium" style="width: 100%; min-height: 44px;">
+            <i class="fas fa-sign-out-alt"></i> Xác nhận xuất kho
+        </button>
     </form>
-    <form asp-action="ConfirmTransferReceipt" method="post" class="glass" style="padding:1.5rem;">
-        <h3>Nhập kho đích</h3>
-        <input name="maDonHang" maxlength="20" required autocomplete="off" placeholder="Quét MaDonHang" style="width:100%;margin:.5rem 0;" />
-        <label for="destination-count">Số kiện kho đích kiểm đếm thực nhận</label>
-        <input id="destination-count" name="soKienThucNhan" type="number" min="0" max="2147483647" required style="width:100%;margin:.5rem 0;" />
-        <input name="moTa" maxlength="255" aria-label="Mô tả sai lệch tại kho đích" placeholder="Mô tả nếu thiếu/thừa" style="width:100%;margin:.5rem 0;" />
-        <input name="viTri" maxlength="100" required placeholder="Vị trí lưu kho" style="width:100%;margin:.5rem 0 1rem;" />
-        <p>Nếu có sai lệch: chưa nhập tồn kho; chờ Admin xử lý rồi xác nhận lại đúng số kiện trong biên bản.</p>
-        <button type="submit" class="btn-premium">Xác nhận nhập kho đích</button>
+
+    <form asp-action="ConfirmTransferReceipt" method="post" class="glass sd-trf-form-card is-accent">
+        <h2><i class="fas fa-dolly" style="color: var(--sd-accent);"></i> Nhập kho đích</h2>
+        <div class="sd-trf-field">
+            <label for="receipt-maDonHang" class="sd-field-label">Mã đơn hàng</label>
+            <input id="receipt-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+        </div>
+        <div class="sd-trf-field">
+            <label for="destination-count" class="sd-field-label">Số kiện kho đích kiểm đếm thực nhận</label>
+            <input id="destination-count" name="soKienThucNhan" type="number" class="form-control sd-mono sd-tabular" min="0" max="2147483647" required />
+        </div>
+        <div class="sd-trf-field">
+            <label for="receipt-moTa" class="sd-field-label">Mô tả sai lệch (nếu có)</label>
+            <input id="receipt-moTa" name="moTa" class="form-control" maxlength="255" aria-label="Mô tả sai lệch tại kho đích" placeholder="Mô tả nếu thiếu/thừa" />
+        </div>
+        <div class="sd-trf-field">
+            <label for="receipt-viTri" class="sd-field-label">Vị trí lưu kho</label>
+            <input id="receipt-viTri" name="viTri" class="form-control" maxlength="100" required placeholder="Vị trí lưu kho" />
+        </div>
+        <div class="sd-info-callout orange" style="margin-bottom: 1rem;">
+            <i class="fas fa-exclamation-triangle" style="color: var(--sd-accent); margin-top: 2px;"></i>
+            <span>Nếu có sai lệch: chưa nhập tồn kho; chờ Admin xử lý rồi xác nhận lại đúng số kiện trong biên bản.</span>
+        </div>
+        <button type="submit" class="btn-premium btn-speed" style="width: 100%; min-height: 44px;">
+            <i class="fas fa-check-circle"></i> Xác nhận nhập kho đích
+        </button>
     </form>
 </div>
 
-<div class="glass" style="padding:1.5rem;overflow-x:auto;">
-    <table class="premium-table">
-        <thead><tr><th>Chặng</th><th>Mã đơn</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Kiện xuất / Shipper nhận / bàn giao / kho đích đếm</th></tr></thead>
-        <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.SoThuTuChang</td>
-                <td>@item.MaDonHang
-                    @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
-                </td>
-                <td>@item.KhoNguon?.TenKho</td>
-                <td>@item.KhoDich?.TenKho</td>
-                <td>@item.ShipperLienKho?.HoTen</td>
-                <td><span class="badge">@item.TrangThai</span>
-                    @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
-                    {
-                        <p>@discrepancy.GiaiDoan: @discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan kiện · @discrepancy.TrangThai · @discrepancy.HuongXuLy</p>
-                    }
-                </td>
-                <td>@(item.SoKienXuat?.ToString() ?? "—") / @(item.SoKienShipperNhan?.ToString() ?? "—") / @(item.SoKienBanGiaoThucTe?.ToString() ?? "—") / @(item.SoKienNhapKhoThucTe?.ToString() ?? "—")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+<div class="glass" style="padding: 1.5rem;">
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Chặng</th>
+                    <th>Mã đơn</th>
+                    <th>Kho nguồn</th>
+                    <th>Kho đích</th>
+                    <th>Shipper liên kho</th>
+                    <th>Trạng thái</th>
+                    <th>Kiện xuất / Shipper nhận / bàn giao / kho đích đếm</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="sd-mono sd-tabular">@item.SoThuTuChang</td>
+                        <td>
+                            <strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</strong>
+                            @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
+                        </td>
+                        <td>@item.KhoNguon?.TenKho</td>
+                        <td>@item.KhoDich?.TenKho</td>
+                        <td>@item.ShipperLienKho?.HoTen</td>
+                        <td>
+                            <span class="badge @GetTransferBadgeClass(item.TrangThai)">@item.TrangThai</span>
+                            @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
+                            {
+                                <p class="sd-trf-discrepancy sd-tabular">
+                                    <strong>@discrepancy.GiaiDoan:</strong> @discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan kiện · @discrepancy.TrangThai · @discrepancy.HuongXuLy
+                                </p>
+                            }
+                        </td>
+                        <td class="sd-mono sd-tabular">@(item.SoKienXuat?.ToString() ?? "—") / @(item.SoKienShipperNhan?.ToString() ?? "—") / @(item.SoKienBanGiaoThucTe?.ToString() ?? "—") / @(item.SoKienNhapKhoThucTe?.ToString() ?? "—")</td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 2.75rem; color: var(--sd-ink-muted);">
+                            Chưa có lệnh chuyển kho nào liên quan đến kho của bạn.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>
