@@ -1,4 +1,4 @@
-﻿@model SDMS.Models.ApplicationUser
+@model SDMS.Models.ApplicationUser
 @{
     ViewData["Title"] = "Thông tin tài khoản";
     var customer = ViewBag.Customer as SDMS.Models.KhachHang;
@@ -8,416 +8,222 @@
     string birthDate = staff?.NgaySinh.ToString("yyyy-MM-dd") ?? "";
 }
 
-<style>
-    :root {
-        --profile-red: #E30613;
-        --profile-bg: #F4F6F9;
-        --profile-text-dark: #1E293B;
-        --profile-text-muted: #64748B;
-        --profile-border: #E2E8F0;
-        --profile-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-    }
-
-    .profile-page-wrapper {
-        font-family: 'Inter', system-ui, -apple-system, sans-serif;
-        background-color: var(--profile-bg);
-        min-height: 100vh;
-        margin: -2rem -1rem; /* Negative margin to pull page full-bleed */
-        padding: 0;
-    }
-
-    /* Top Search Bar & Header */
-    .profile-top-header {
-        background: white;
-        padding: 0.75rem 2rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        border-bottom: 1px solid var(--profile-border);
-        box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-    }
-
-    .search-container-custom {
-        position: relative;
-        width: 400px;
-    }
-
-    .search-input-custom {
-        width: 100%;
-        background: #F8FAFC;
-        border: 1px solid var(--profile-border);
-        border-radius: 8px;
-        padding: 0.6rem 1rem 0.6rem 2.5rem;
-        font-size: 0.9rem;
-        outline: none;
-        transition: all 0.2s;
-    }
-
-    .search-input-custom:focus {
-        border-color: var(--profile-red);
-        background: white;
-        box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.05);
-    }
-
-    .search-icon-left {
-        position: absolute;
-        left: 0.9rem;
-        top: 50%;
-        transform: translateY(-50%);
-        color: var(--profile-text-muted);
-        font-size: 0.95rem;
-    }
-
-    .header-actions-custom {
-        display: flex;
-        align-items: center;
-        gap: 1.5rem;
-    }
-
-    .notification-bell-wrapper {
-        position: relative;
-        cursor: pointer;
-        color: var(--profile-text-muted);
-        transition: color 0.2s;
-    }
-
-    .notification-bell-wrapper:hover {
-        color: var(--profile-red);
-    }
-
-    .bell-badge-count {
-        position: absolute;
-        top: -6px;
-        right: -8px;
-        background: var(--profile-red);
-        color: white;
-        font-size: 0.7rem;
-        font-weight: 800;
-        border-radius: 10px;
-        padding: 1px 5px;
-        min-width: 15px;
-        text-align: center;
-    }
-
-    .user-profile-widget {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        font-weight: 600;
-        font-size: 0.9rem;
-        color: var(--profile-text-dark);
-    }
-
-    .widget-avatar {
-        width: 32px;
-        height: 32px;
-        border-radius: 50%;
-        background: #E2E8F0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--profile-text-muted);
-        font-size: 1rem;
-    }
-
-    /* Page Grid Layout */
-    .profile-main-grid {
-        max-width: 1350px;
-        margin: 1.5rem auto;
-        padding: 0 1.5rem;
-        display: grid;
-        grid-template-columns: 280px 1fr;
-        gap: 1.5rem;
-    }
-
-    @@media(max-width: 992px) {
-        .profile-main-grid {
-            grid-template-columns: 1fr;
+@section Styles {
+    <style>
+        .sd-profile-grid {
+            display: grid;
+            grid-template-columns: 280px minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
         }
-    }
 
-    /* Sidebar list */
-    .profile-sidebar-card {
-        background: white;
-        border-radius: 12px;
-        border: 1px solid var(--profile-border);
-        box-shadow: var(--profile-shadow);
-        overflow: hidden;
-        padding: 0.5rem 0;
-    }
-
-    .sidebar-menu-item {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.85rem 1.25rem;
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--profile-text-dark);
-        text-decoration: none;
-        transition: all 0.2s;
-        border-left: 3px solid transparent;
-        cursor: pointer;
-    }
-
-    .sidebar-menu-item:hover {
-        background-color: #F8FAFC;
-        color: var(--profile-red);
-    }
-
-    .sidebar-menu-item.active {
-        background-color: #FFF1F2;
-        color: var(--profile-red);
-        border-left-color: var(--profile-red);
-    }
-
-    .sidebar-menu-item i {
-        font-size: 1.05rem;
-        width: 20px;
-        text-align: center;
-        color: var(--profile-text-muted);
-        transition: color 0.2s;
-    }
-
-    .sidebar-menu-item.active i {
-        color: var(--profile-red);
-    }
-
-    /* Form Content Box */
-    .profile-content-card {
-        background: white;
-        border-radius: 12px;
-        border: 1px solid var(--profile-border);
-        box-shadow: var(--profile-shadow);
-        padding: 2rem;
-    }
-
-    .section-headline {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: var(--profile-text-dark);
-        text-transform: uppercase;
-        border-bottom: 2px solid #F1F5F9;
-        padding-bottom: 0.75rem;
-        margin-top: 0;
-        margin-bottom: 1.5rem;
-        letter-spacing: 0.5px;
-    }
-
-    .profile-form-group {
-        margin-bottom: 1.5rem;
-    }
-
-    .profile-form-label {
-        display: block;
-        font-size: 0.875rem;
-        font-weight: 700;
-        color: var(--profile-text-dark);
-        margin-bottom: 0.5rem;
-    }
-
-    .profile-input-row {
-        display: flex;
-        gap: 0.75rem;
-    }
-
-    .profile-input-field {
-        flex: 1;
-        background: white;
-        border: 1.5px solid #CBD5E1;
-        border-radius: 6px;
-        padding: 0.65rem 0.9rem;
-        font-size: 0.925rem;
-        font-weight: 500;
-        color: var(--profile-text-dark);
-        outline: none;
-        transition: all 0.2s;
-    }
-
-    .profile-input-field:focus {
-        border-color: var(--profile-red);
-        box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.05);
-    }
-
-    .profile-input-field:disabled {
-        background: #F1F5F9;
-        color: #94A3B8;
-        cursor: not-allowed;
-        border-color: #E2E8F0;
-    }
-
-    .btn-action-blue {
-        background: #0066FF;
-        color: white;
-        border: none;
-        border-radius: 6px;
-        padding: 0.65rem 1.25rem;
-        font-weight: 700;
-        font-size: 0.875rem;
-        cursor: pointer;
-        transition: background 0.2s;
-        white-space: nowrap;
-    }
-
-    .btn-action-blue:hover {
-        background: #0052CC;
-    }
-
-    .btn-action-red {
-        background: var(--profile-red);
-        color: white;
-        border: none;
-        border-radius: 6px;
-        padding: 0.85rem 2rem;
-        font-weight: 700;
-        font-size: 0.95rem;
-        cursor: pointer;
-        transition: background 0.2s;
-        display: inline-flex;
-        align-items: center;
-        gap: 0.5rem;
-        box-shadow: 0 4px 10px rgba(227, 6, 19, 0.15);
-    }
-
-    .btn-action-red:hover {
-        background: #C20510;
-    }
-
-    /* Address Selects row */
-    .address-select-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 0.75rem;
-    }
-
-    @@media(max-width: 768px) {
-        .address-select-grid {
-            grid-template-columns: 1fr;
+        .sd-profile-sidebar {
+            padding: 1.25rem;
         }
-    }
 
-    .custom-select-profile {
-        background: white;
-        border: 1.5px solid #CBD5E1;
-        border-radius: 6px;
-        padding: 0.65rem 0.9rem;
-        font-size: 0.9rem;
-        font-weight: 500;
-        outline: none;
-        cursor: pointer;
-        width: 100%;
-        transition: border-color 0.2s;
-    }
+        .sd-profile-user-head {
+            display: flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid var(--sd-border);
+        }
 
-    .custom-select-profile:focus {
-        border-color: var(--profile-red);
-    }
-</style>
+        .sd-profile-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--sd-primary);
+            color: #FFFFFF;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.15rem;
+            flex-shrink: 0;
+        }
 
-<div class="profile-page-wrapper">
-    <!-- Top Header Bar matching screenshot -->
-    <div class="profile-top-header">
-        <div class="search-container-custom">
-            <i class="fas fa-search search-icon-left"></i>
-            <input type="text" class="search-input-custom" placeholder="Tra cứu đơn hàng" />
-        </div>
-        <div class="header-actions-custom">
-            <div class="notification-bell-wrapper">
-                <i class="far fa-bell" style="font-size: 1.25rem;"></i>
-                <span class="bell-badge-count">46</span>
-            </div>
-            <div class="user-profile-widget">
-                <span style="font-weight: 700;">@Model.FullName</span>
-                <div class="widget-avatar">
-                    <i class="fas fa-user-circle" style="font-size: 1.5rem; color: var(--profile-red);"></i>
-                </div>
-            </div>
-        </div>
+        .sd-profile-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.75rem 0.9rem;
+            border-radius: var(--sd-radius-sm);
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--sd-primary);
+            background: var(--sd-primary-soft);
+            border-left: 3px solid var(--sd-primary);
+        }
+
+        .sd-profile-card {
+            padding: 1.75rem;
+        }
+
+        .sd-profile-section-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--sd-ink);
+            border-bottom: 1px solid var(--sd-border);
+            padding-bottom: 0.85rem;
+            margin: 0 0 1.5rem;
+        }
+
+        .sd-profile-field {
+            margin-bottom: 1.25rem;
+        }
+
+        .sd-profile-input-row {
+            display: flex;
+            gap: 0.65rem;
+            align-items: stretch;
+        }
+
+        .sd-profile-input-row .form-control {
+            flex: 1;
+        }
+
+        .sd-profile-address-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 0.75rem;
+        }
+
+        .form-control[readonly] {
+            background-color: var(--sd-surface-muted);
+            color: var(--sd-ink-muted);
+        }
+
+        .form-select:disabled {
+            background-color: var(--sd-surface-muted);
+            color: var(--sd-ink-subtle);
+            cursor: not-allowed;
+        }
+
+        @@media (max-width: 991px) {
+            .sd-profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @@media (max-width: 768px) {
+            .sd-profile-address-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .sd-profile-input-row {
+                flex-direction: column;
+            }
+
+            .sd-profile-card {
+                padding: 1.25rem;
+            }
+        }
+    </style>
+}
+
+<section aria-label="Cấu hình thông tin tài khoản">
+    <div style="margin-bottom: 1.5rem;">
+        <h1 style="font-size: 1.65rem; margin: 0 0 0.3rem;">Thông tin tài khoản</h1>
+        <p style="margin: 0; color: var(--sd-ink-muted); font-size: 0.925rem;">
+            Cập nhật thông tin liên hệ và địa chỉ mặc định của bạn trên hệ thống SmartDelivery.
+        </p>
     </div>
 
-    <div class="profile-main-grid">
-        <!-- Sidebar Navigation List -->
-        <div>
-            <div class="profile-sidebar-card">
-                <div class="sidebar-menu-item active">
-                    <i class="fas fa-user-edit"></i> Thông tin tài khoản
+    <div class="sd-profile-grid">
+        <!-- Cột trái: Thông tin tóm tắt -->
+        <aside class="glass sd-profile-sidebar" aria-label="Điều hướng tài khoản">
+            <div class="sd-profile-user-head">
+                <div class="sd-profile-avatar" aria-hidden="true">
+                    <i class="fas fa-user"></i>
+                </div>
+                <div style="min-width: 0;">
+                    <div style="font-weight: 700; color: var(--sd-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        @(string.IsNullOrWhiteSpace(Model.FullName) ? Model.UserName : Model.FullName)
+                    </div>
+                    <div class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        @(Model.PhoneNumber ?? Model.Email)
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Form Card details -->
+            <div class="sd-profile-nav-item">
+                <i class="fas fa-user-edit" aria-hidden="true"></i>
+                <span>Thông tin tài khoản</span>
+            </div>
+        </aside>
+
+        <!-- Cột phải: Biểu mẫu cập nhật -->
         <div>
             @if (TempData["Success"] != null)
             {
-                <div style="background: #ECFDF5; border: 1px solid #10B981; color: #065F46; padding: 1rem; border-radius: 8px; font-weight: 600; margin-bottom: 1.5rem; font-size: 0.9rem;">
-                    <i class="fas fa-check-circle" style="color: #10B981; margin-right: 0.5rem;"></i> @TempData["Success"]
+                <div class="alert alert-success" role="status">
+                    <i class="fas fa-check-circle" aria-hidden="true"></i>
+                    <span>@TempData["Success"]</span>
                 </div>
             }
             @if (TempData["Error"] != null)
             {
-                <div style="background: #FEF2F2; border: 1px solid #EF4444; color: #991B1B; padding: 1rem; border-radius: 8px; font-weight: 600; margin-bottom: 1.5rem; font-size: 0.9rem;">
-                    <i class="fas fa-exclamation-circle" style="color: #EF4444; margin-right: 0.5rem;"></i> @TempData["Error"]
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+                    <span>@TempData["Error"]</span>
                 </div>
             }
 
-            <div class="profile-content-card">
+            <div class="glass sd-profile-card">
                 <form asp-action="UpdateProfile" method="post">
                     @Html.AntiForgeryToken()
-                    
-                    <h3 class="section-headline">Thông tin tài khoản</h3>
 
-                    <!-- Customer/Company Name -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="fullName">Tên khách hàng, công ty</label>
-                        <input type="text" id="fullName" name="fullName" class="profile-input-field" value="@Model.FullName" placeholder="Nhập tên khách hàng hoặc tên công ty *" required />
+                    <h2 class="sd-profile-section-title">Thông tin cá nhân &amp; liên hệ</h2>
+
+                    <!-- Tên khách hàng / công ty -->
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="fullName">Tên khách hàng / Công ty</label>
+                        <input type="text" id="fullName" name="fullName" class="form-control" value="@Model.FullName" placeholder="Nhập tên khách hàng hoặc tên công ty *" required />
                     </div>
 
                     <!-- Email -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="email">Email</label>
-                        <div class="profile-input-row">
-                            <input type="email" id="email" name="email" class="profile-input-field" value="@Model.Email" placeholder="Chưa cấu hình Email" readonly />
-                            <button type="button" class="btn-action-blue" onclick="enableEmailEdit()">Thay đổi</button>
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="email">Email</label>
+                        <div class="sd-profile-input-row">
+                            <input type="email" id="email" name="email" class="form-control" value="@Model.Email" placeholder="Chưa cấu hình Email" readonly />
+                            <button type="button" class="sd-btn sd-btn-outline" onclick="enableEmailEdit()">Thay đổi</button>
                         </div>
                     </div>
 
-                    <!-- Phone Number -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="phoneNumber">Số điện thoại</label>
-                        <div class="profile-input-row">
-                            <input type="tel" id="phoneNumber" name="phoneNumber" class="profile-input-field" value="@Model.PhoneNumber" placeholder="Chưa cấu hình SĐT *" readonly required />
-                            <button type="button" class="btn-action-blue" onclick="enablePhoneEdit()">Thay đổi</button>
+                    <!-- Số điện thoại -->
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="phoneNumber">Số điện thoại</label>
+                        <div class="sd-profile-input-row">
+                            <input type="tel" id="phoneNumber" name="phoneNumber" class="form-control sd-mono" value="@Model.PhoneNumber" placeholder="Chưa cấu hình SĐT *" readonly required />
+                            <button type="button" class="sd-btn sd-btn-outline" onclick="enablePhoneEdit()">Thay đổi</button>
                         </div>
                     </div>
 
-                    <!-- Date of birth -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="birthDate">Ngày sinh</label>
-                        <input type="date" id="birthDate" name="birthDate" class="profile-input-field" value="@birthDate" />
+                    <!-- Ngày sinh -->
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="birthDate">Ngày sinh</label>
+                        <input type="date" id="birthDate" name="birthDate" class="form-control sd-mono" value="@birthDate" />
                     </div>
 
-                    <!-- Tax code/ID number -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="taxId">Chứng minh thư/ Mã số thuế</label>
-                        <input type="text" id="taxId" name="taxId" class="profile-input-field" placeholder="Nhập số CMT/CCCD hoặc Mã số thuế doanh nghiệp" />
+                    <!-- Chứng minh thư / Mã số thuế -->
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="taxId">CCCD / Mã số thuế</label>
+                        <input type="text" id="taxId" name="taxId" class="form-control sd-mono" placeholder="Nhập số CCCD hoặc Mã số thuế doanh nghiệp" />
                     </div>
 
-                    <!-- Permanent Address / Billing address -->
-                    <div class="profile-form-group">
-                        <label class="profile-form-label" for="address">Địa chỉ thường trú/ Địa chỉ xuất hóa đơn</label>
-                        <input type="text" id="address" name="address" class="profile-input-field" value="@address" placeholder="Nhập địa chỉ nhà, số đường, khu dân cư..." />
+                    <!-- Địa chỉ thường trú / xuất hóa đơn -->
+                    <div class="sd-profile-field">
+                        <label class="sd-field-label" for="address">Địa chỉ thường trú / Địa chỉ xuất hóa đơn</label>
+                        <input type="text" id="address" name="address" class="form-control" value="@address" placeholder="Nhập địa chỉ nhà, số đường, khu dân cư..." />
                     </div>
 
-                    <!-- Location Grid Selects -->
-                    <div class="profile-form-group">
-                        <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                            <span class="profile-form-label" style="margin-bottom:0;">Tỉnh/Thành phố</span>
-                            <span class="profile-form-label" style="margin-bottom:0;">Quận/Huyện</span>
-                            <span class="profile-form-label" style="margin-bottom:0;">Phường xã</span>
-                        </div>
-                        <div class="address-select-grid">
+                    <!-- Chọn nhanh khu vực -->
+                    <div class="sd-profile-field">
+                        <div class="sd-profile-address-grid">
                             <div>
-                                <select id="province-sel" class="custom-select-profile" onchange="onProvinceSelect()">
+                                <label class="sd-field-label" for="province-sel">Tỉnh / Thành phố</label>
+                                <select id="province-sel" class="form-select" onchange="onProvinceSelect()">
                                     <option value="" selected disabled>-- Chọn Tỉnh/Thành --</option>
                                     <option value="Hà Nội">Hà Nội</option>
                                     <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
@@ -426,28 +232,30 @@
                                 </select>
                             </div>
                             <div>
-                                <select id="district-sel" class="custom-select-profile" disabled onchange="onDistrictSelect()">
+                                <label class="sd-field-label" for="district-sel">Quận / Huyện</label>
+                                <select id="district-sel" class="form-select" disabled onchange="onDistrictSelect()">
                                     <option value="" selected disabled>-- Chọn Quận/Huyện --</option>
                                 </select>
                             </div>
                             <div>
-                                <select id="ward-sel" class="custom-select-profile" disabled onchange="appendSelectedLocation()">
+                                <label class="sd-field-label" for="ward-sel">Phường / Xã</label>
+                                <select id="ward-sel" class="form-select" disabled onchange="appendSelectedLocation()">
                                     <option value="" selected disabled>-- Chọn Phường/Xã --</option>
                                 </select>
                             </div>
                         </div>
                     </div>
 
-                    <div style="margin-top: 2rem; border-top: 1.5px solid #F1F5F9; padding-top: 1.5rem; text-align: right;">
-                        <button type="submit" class="btn-action-red">
-                            <i class="fas fa-save"></i> Lưu thông tin cấu hình
+                    <div style="margin-top: 1.75rem; border-top: 1px solid var(--sd-border); padding-top: 1.25rem; display: flex; justify-content: flex-end;">
+                        <button type="submit" class="sd-btn sd-btn-primary sd-m-btn-lg">
+                            <i class="fas fa-save" aria-hidden="true"></i> Lưu thông tin cấu hình
                         </button>
                     </div>
                 </form>
             </div>
         </div>
     </div>
-</div>
+</section>
 
 <script>
     const locationData = {
@@ -475,15 +283,14 @@
         const input = document.getElementById("email");
         input.removeAttribute("readonly");
         input.focus();
-        input.style.borderColor = "var(--profile-red)";
+        input.style.borderColor = "var(--sd-primary)";
     }
 
-    // Allow user to temporarily override standard readonly values (e.g. email/phone) to trigger successful DB updates
     function enablePhoneEdit() {
         const input = document.getElementById("phoneNumber");
         input.removeAttribute("readonly");
         input.focus();
-        input.style.borderColor = "var(--profile-red)";
+        input.style.borderColor = "var(--sd-primary)";
     }
 
     function onProvinceSelect() {
@@ -534,7 +341,7 @@
         const province = document.getElementById("province-sel").value;
         const district = document.getElementById("district-sel").value;
         const ward = document.getElementById("ward-sel").value;
-        
+
         let parts = [];
         if (ward) parts.push(ward);
         if (district) parts.push(district);
@@ -543,13 +350,13 @@
         if (parts.length > 0) {
             const locString = parts.join(", ");
             const addressInput = document.getElementById("address");
-            
-            // Extract the core house number part if any
+
             let currentAddr = addressInput.value.split(" - ")[0].trim();
-            if (currentAddr === "18c khu phố 4" || !currentAddr) {
-                currentAddr = "18c khu phố 4";
+            if (!currentAddr) {
+                addressInput.value = locString;
+            } else {
+                addressInput.value = currentAddr + " - " + locString;
             }
-            addressInput.value = currentAddr + " - " + locString;
         }
     }
 </script>

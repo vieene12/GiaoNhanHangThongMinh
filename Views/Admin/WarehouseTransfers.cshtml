@@ -6,82 +6,160 @@
     var shippers = ViewBag.TransferShippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
 }
 
-<h2>Quản lý lệnh chuyển kho</h2>
-<p>Tạo, phân công và giám sát lệnh chuyển một chặng giữa hai kho.</p>
-<p>Đơn hoàn kho còn thuộc đợt giao chưa đóng sẽ chưa xuất hiện trong danh sách tạo lệnh. Hãy đóng đợt cũ trước khi chuyển kho.</p>
+<div style="margin-bottom: 1.5rem;">
+    <h1 style="font-size: 1.6rem; margin: 0;">Quản lý lệnh chuyển kho</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Tạo, phân công và giám sát lệnh chuyển một chặng giữa hai kho.</p>
+</div>
 
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
+<div class="sd-info-callout">
+    <i class="fas fa-info-circle" aria-hidden="true" style="color: var(--sd-primary); margin-top: 2px;"></i>
+    <span>Đơn hoàn kho còn thuộc đợt giao chưa đóng sẽ chưa xuất hiện trong danh sách tạo lệnh. Hãy đóng đợt cũ trước khi chuyển kho.</span>
+</div>
 
-<form asp-action="CreateWarehouseTransfer" method="post" class="glass" style="padding:1.5rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1rem;margin-bottom:1.5rem;">
-    <select name="maDonHang" required>
-        <option value="">-- Đơn đang trong kho --</option>
-        @foreach (var stock in inventory)
-        {
-            <option value="@stock.MaDonHang">@stock.MaDonHang — @stock.KhoHang?.TenKho</option>
-        }
-    </select>
-    <select name="maKhoDich" required>
-        <option value="">-- Kho đích --</option>
-        @foreach (var warehouse in warehouses)
-        {
-            <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
-        }
-    </select>
-    <select name="maShipperLienKho" required>
-        <option value="">-- Shipper liên kho --</option>
-        @foreach (var shipper in shippers)
-        {
-            <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
-        }
-    </select>
-    <input name="ghiChu" maxlength="255" placeholder="Ghi chú (không bắt buộc)" />
-    <button type="submit" class="btn-premium">Tạo lệnh chuyển</button>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<form asp-action="CreateWarehouseTransfer" method="post" class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+    <div>
+        <label class="sd-field-label">Đơn đang trong kho</label>
+        <select name="maDonHang" class="form-select" required>
+            <option value="">-- Đơn đang trong kho --</option>
+            @foreach (var stock in inventory)
+            {
+                <option value="@stock.MaDonHang">@stock.MaDonHang — @stock.KhoHang?.TenKho</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="sd-field-label">Kho đích</label>
+        <select name="maKhoDich" class="form-select" required>
+            <option value="">-- Kho đích --</option>
+            @foreach (var warehouse in warehouses)
+            {
+                <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="sd-field-label">Shipper liên kho</label>
+        <select name="maShipperLienKho" class="form-select" required>
+            <option value="">-- Shipper liên kho --</option>
+            @foreach (var shipper in shippers)
+            {
+                <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+            }
+        </select>
+    </div>
+    <div>
+        <label class="sd-field-label">Ghi chú</label>
+        <input name="ghiChu" class="form-control" maxlength="255" placeholder="Ghi chú (không bắt buộc)" />
+    </div>
+    <button type="submit" class="btn-premium" style="min-height: 44px;">
+        <i class="fas fa-exchange-alt" aria-hidden="true"></i> Tạo lệnh chuyển
+    </button>
 </form>
 
-<div class="glass" style="padding:1.5rem;overflow-x:auto;">
-    <table class="premium-table">
-        <thead><tr><th>Chặng</th><th>Mã lệnh</th><th>Đơn hàng</th><th>Kho nguồn</th><th>Kho đích</th><th>Shipper liên kho</th><th>Trạng thái</th><th>Sai lệch</th><th>Thời gian</th></tr></thead>
-        <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td>@item.SoThuTuChang</td>
-                <td>@item.MaLenhChuyen</td>
-                <td>@item.MaDonHang
-                    @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
-                </td>
-                <td>@item.KhoNguon?.TenKho</td>
-                <td>@item.KhoDich?.TenKho</td>
-                <td>@item.ShipperLienKho?.HoTen</td>
-                <td><span class="badge">@item.TrangThai</span></td>
-                <td>
-                    @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
+<div class="glass" style="padding: 1.5rem;">
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Chặng</th>
+                    <th>Mã lệnh</th>
+                    <th>Đơn hàng</th>
+                    <th>Kho nguồn</th>
+                    <th>Kho đích</th>
+                    <th>Shipper liên kho</th>
+                    <th>Trạng thái</th>
+                    <th>Sai lệch</th>
+                    <th>Thời gian</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="9" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">Chưa có lệnh chuyển kho nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
                     {
-                        <div><strong>@discrepancy.GiaiDoan:</strong> @discrepancy.LoaiSaiLech @Math.Abs(discrepancy.ChenhLech) kiện (@discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan)</div>
-                        <div>@discrepancy.MoTa · @discrepancy.ThoiGianGhiNhan.ToString("dd/MM/yyyy HH:mm") · @discrepancy.TrangThai</div>
-                        @if (discrepancy.TrangThai == SDMS.Services.WarehouseTransferWorkflow.Pending)
+                        var transferBadge = "badge-info";
+                        if (item.TrangThai != null && (item.TrangThai.Contains("Hoàn tất") || item.TrangThai.Contains("Đã nhập kho đích")))
                         {
-                            <form asp-action="ResolveTransferDiscrepancy" method="post" style="display:flex;gap:.5rem;margin-top:.5rem;">
-                                <input type="hidden" name="maLenhChuyen" value="@item.MaLenhChuyen" />
-                                <input type="hidden" name="maSaiLech" value="@discrepancy.MaSaiLech" />
-                                <input name="huongXuLy" maxlength="255" required placeholder="Hướng xử lý" />
-                                <button type="submit" class="btn-premium">Xử lý</button>
-                            </form>
+                            transferBadge = "badge-success";
                         }
-                        else
+                        else if (item.TrangThai != null && (item.TrangThai.Contains("Hủy") || item.TrangThai.Contains("Sai lệch")))
                         {
-                            <small>@discrepancy.HuongXuLy · @discrepancy.MaNguoiXuLy · @discrepancy.ThoiGianXuLy?.ToString("dd/MM/yyyy HH:mm")</small>
+                            transferBadge = "badge-error";
                         }
+                        else if (item.TrangThai != null && item.TrangThai.Contains("Chờ"))
+                        {
+                            transferBadge = "badge-warning";
+                        }
+                        <tr>
+                            <td class="sd-mono sd-tabular" style="font-weight: 700;">@item.SoThuTuChang</td>
+                            <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@item.MaLenhChuyen</td>
+                            <td class="sd-mono sd-tabular" style="font-weight: 600;">
+                                @item.MaDonHang
+                                @if (item.DonHang != null) { <partial name="_WarehouseOrderInfo" model="item.DonHang" /> }
+                            </td>
+                            <td>@item.KhoNguon?.TenKho</td>
+                            <td style="font-weight: 600;">@item.KhoDich?.TenKho</td>
+                            <td>@item.ShipperLienKho?.HoTen</td>
+                            <td><span class="badge @transferBadge">@item.TrangThai</span></td>
+                            <td style="min-width: 240px;">
+                                @foreach (var discrepancy in item.SaiLechBanGiaos.OrderBy(s => s.ThoiGianGhiNhan))
+                                {
+                                    var isPending = discrepancy.TrangThai == SDMS.Services.WarehouseTransferWorkflow.Pending;
+                                    <div style="padding: 0.6rem 0.75rem; border-radius: var(--sd-radius-sm); background: @(isPending ? "var(--sd-danger-soft)" : "var(--sd-bg)"); border: 1px solid @(isPending ? "var(--sd-danger-border)" : "var(--sd-border)"); margin-bottom: 0.45rem; font-size: 0.85rem;">
+                                        <div>
+                                            <strong>@discrepancy.GiaiDoan:</strong> @discrepancy.LoaiSaiLech
+                                            <span class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-danger);">@Math.Abs(discrepancy.ChenhLech) kiện (@discrepancy.SoKienDuKien → @discrepancy.SoKienThucNhan)</span>
+                                        </div>
+                                        <div style="color: var(--sd-ink-muted); font-size: 0.8rem; margin-top: 0.2rem;">
+                                            @discrepancy.MoTa · <span class="sd-mono sd-tabular">@discrepancy.ThoiGianGhiNhan.ToString("dd/MM/yyyy HH:mm")</span> ·
+                                            <span class="badge @(isPending ? "badge-error" : "badge-success")" style="margin-left: 0.2rem;">@discrepancy.TrangThai</span>
+                                        </div>
+                                        @if (isPending)
+                                        {
+                                            <form asp-action="ResolveTransferDiscrepancy" method="post" style="display: flex; gap: 0.5rem; margin-top: 0.5rem; flex-wrap: wrap;">
+                                                <input type="hidden" name="maLenhChuyen" value="@item.MaLenhChuyen" />
+                                                <input type="hidden" name="maSaiLech" value="@discrepancy.MaSaiLech" />
+                                                <input name="huongXuLy" class="form-control" style="flex: 1; min-width: 150px;" maxlength="255" required placeholder="Hướng xử lý" />
+                                                <button type="submit" class="sd-btn sd-btn-accent" style="min-height: 44px;">Xử lý</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <small style="color: var(--sd-ink-muted); display: block; margin-top: 0.25rem;">@discrepancy.HuongXuLy · <span class="sd-mono">@discrepancy.MaNguoiXuLy</span> · <span class="sd-mono sd-tabular">@discrepancy.ThoiGianXuLy?.ToString("dd/MM/yyyy HH:mm")</span></small>
+                                        }
+                                    </div>
+                                }
+                                @if (!item.SaiLechBanGiaos.Any())
+                                {
+                                    <span style="color: var(--sd-ink-subtle);">—</span>
+                                }
+                            </td>
+                            <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted); white-space: nowrap;">@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        </tr>
                     }
-                    @if (!item.SaiLechBanGiaos.Any())
-                    {
-                        <span>—</span>
-                    }
-                </td>
-                <td>@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

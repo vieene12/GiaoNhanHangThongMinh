@@ -3,35 +3,36 @@
     ViewData["Title"] = "Thống kê & Báo cáo Vận đơn";
 }
 
-@if (Model.Any(o => o.TrangThaiXacNhanPhi == SDMS.Services.WarehouseRules.AwaitingApproval)) { <p role="status"><a asp-action="Fees">Bạn có đơn cần xác nhận phí tăng trước khi vận chuyển.</a></p> }
-@if (Model.Any(o => o.PhiChinhThuc < o.PhiTamTinh)) { <p role="status"><a asp-action="Fees">Phí vận chuyển đã giảm sau kiểm định. Xem mức phí mới.</a></p> }
+@if (Model.Any(o => o.TrangThaiXacNhanPhi == SDMS.Services.WarehouseRules.AwaitingApproval)) { <div class="alert alert-warning" role="status" style="margin-bottom: 1rem;"><a asp-action="Fees">Bạn có đơn cần xác nhận phí tăng trước khi vận chuyển.</a></div> }
+@if (Model.Any(o => o.PhiChinhThuc < o.PhiTamTinh)) { <div class="alert alert-info" role="status" style="margin-bottom: 1rem;"><a asp-action="Fees">Phí vận chuyển đã giảm sau kiểm định. Xem mức phí mới.</a></div> }
 
-<div style="max-width: 1200px; margin: 0 auto; padding: 1.5rem 0 3rem 0;">
+<div style="padding: 0.5rem 0 2.5rem;">
     <!-- Dashboard Header -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
         <div>
-            <h2 style="font-size: 1.75rem; font-weight: 800; margin: 0; color: var(--text-main); display: flex; align-items: center; gap: 0.75rem;">
-                <i class="fas fa-chart-line" style="color: var(--primary);"></i> Thống kê & Báo cáo
-            </h2>
-            <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.35rem;">Phân tích hiệu suất giao nhận và đối soát tài chính trực quan.</p>
+            <h1 style="font-size: 1.65rem; margin: 0; color: var(--sd-ink); display: flex; align-items: center; gap: 0.65rem;">
+                <i class="fas fa-chart-line" style="color: var(--sd-primary);" aria-hidden="true"></i> Thống kê &amp; Báo cáo
+            </h1>
+            <p style="color: var(--sd-ink-muted); font-size: 0.925rem; margin: 0.3rem 0 0;">
+                Phân tích hiệu suất giao nhận và đối soát tài chính theo kỳ.
+            </p>
         </div>
-        <div style="display: flex; gap: 0.75rem;">
-            <a asp-action="CreateOrder" class="btn-premium" style="display: inline-flex; align-items: center; gap: 0.5rem;">
-                <i class="fas fa-plus"></i> Tạo vận đơn mới
+        <div style="display: flex; gap: 0.65rem;">
+            <a asp-action="CreateOrder" class="sd-btn sd-btn-accent">
+                <i class="fas fa-plus" aria-hidden="true"></i> Tạo vận đơn mới
             </a>
         </div>
     </div>
 
     <!-- Interactive Filters Section -->
-    <div class="glass" style="padding: 1.5rem; margin-bottom: 2rem;">
-        <h3 style="font-size: 1rem; font-weight: 750; margin-top: 0; margin-bottom: 1rem; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fas fa-filter" style="color: var(--primary);"></i> Bộ lọc báo cáo bưu gửi
-        </h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.25rem; align-items: flex-end;">
-            <!-- Quick select month -->
-            <div class="form-group-custom">
-                <label style="display: block; font-size: 0.8rem; font-weight: 750; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.4rem;">Chọn nhanh mốc thời gian</label>
-                <div class="select-custom-wrapper" style="width: 100%;">
+    <div class="glass" style="padding: 1.35rem 1.5rem; margin-bottom: 1.5rem;">
+        <h2 style="font-size: 0.975rem; margin: 0 0 1rem; color: var(--sd-ink); display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-filter" style="color: var(--sd-primary);" aria-hidden="true"></i> Bộ lọc báo cáo bưu gửi
+        </h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: end;">
+            <div>
+                <label for="quick-date-filter" class="sd-field-label">Chọn nhanh mốc thời gian</label>
+                <div class="sd-select-wrap">
                     <select id="quick-date-filter" onchange="applyQuickDateFilter(this.value)">
                         <option value="all" selected>Tất cả thời gian</option>
                         <option value="this-month">Tháng này</option>
@@ -41,74 +42,67 @@
                 </div>
             </div>
 
-            <!-- From Date -->
-            <div class="form-group-custom">
-                <label style="display: block; font-size: 0.8rem; font-weight: 750; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.4rem;">Từ ngày</label>
-                <input type="date" id="filter-from-date" class="glass" style="width: 100%; padding: 0.6rem 1rem; border: 1px solid var(--border-color); color: var(--text-main); font-family: inherit; font-size: 0.9rem;" onchange="onCustomDateChange()" />
+            <div>
+                <label for="filter-from-date" class="sd-field-label">Từ ngày</label>
+                <input type="date" id="filter-from-date" class="form-control sd-mono" onchange="onCustomDateChange()" />
             </div>
 
-            <!-- To Date -->
-            <div class="form-group-custom">
-                <label style="display: block; font-size: 0.8rem; font-weight: 750; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.4rem;">Đến ngày</label>
-                <input type="date" id="filter-to-date" class="glass" style="width: 100%; padding: 0.6rem 1rem; border: 1px solid var(--border-color); color: var(--text-main); font-family: inherit; font-size: 0.9rem;" onchange="onCustomDateChange()" />
+            <div>
+                <label for="filter-to-date" class="sd-field-label">Đến ngày</label>
+                <input type="date" id="filter-to-date" class="form-control sd-mono" onchange="onCustomDateChange()" />
             </div>
 
-            <!-- Actions buttons -->
-            <div style="display: flex; gap: 0.75rem;">
-                <button type="button" class="btn-premium" style="flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;" onclick="filterAndCalculate()">
-                    <i class="fas fa-arrows-rotate"></i> Cập nhật
+            <div style="display: flex; gap: 0.6rem;">
+                <button type="button" class="sd-btn sd-btn-primary" style="flex: 1;" onclick="filterAndCalculate()">
+                    <i class="fas fa-arrows-rotate" aria-hidden="true"></i> Cập nhật
                 </button>
-                <button type="button" class="btn-premium" style="background-color: #10b981 !important; background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; flex: 1.2; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; font-weight: 700;" onclick="triggerReportPrint()">
-                    <i class="fas fa-file-pdf"></i> In báo cáo PDF
+                <button type="button" class="sd-btn sd-btn-outline" style="flex: 1.15;" onclick="triggerReportPrint()">
+                    <i class="fas fa-file-pdf" style="color: var(--sd-accent);" aria-hidden="true"></i> In báo cáo PDF
                 </button>
             </div>
         </div>
     </div>
 
     <!-- Stat Dashboard Grid -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-        <!-- Card 1: Total Orders -->
-        <div class="glass" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid var(--primary); position: relative;">
-            <div>
-                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 750; letter-spacing: 0.5px;">Tổng số đơn gửi</span>
-                <h3 id="stat-total-orders" style="font-size: 2.25rem; font-weight: 850; margin: 0.5rem 0 0 0; color: var(--text-main);">0</h3>
+    <div class="sd-adm-kpi-grid">
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-primary);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Tổng số đơn gửi</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-primary-soft); color: var(--sd-primary);"><i class="fas fa-box" aria-hidden="true"></i></span>
             </div>
-            <i class="fas fa-box" style="position: absolute; right: 1.25rem; top: 1.25rem; font-size: 2rem; color: var(--primary); opacity: 0.08;"></i>
+            <div id="stat-total-orders" class="sd-adm-kpi-val">0</div>
         </div>
 
-        <!-- Card 2: Success Rate -->
-        <div class="glass" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid #16a34a; position: relative;">
-            <div>
-                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 750; letter-spacing: 0.5px;">Tỷ lệ thành công</span>
-                <h3 id="stat-success-rate" style="font-size: 2.25rem; font-weight: 850; margin: 0.5rem 0 0 0; color: #16a34a;">0%</h3>
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-success);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Tỷ lệ thành công</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-success-soft); color: var(--sd-success);"><i class="fas fa-circle-check" aria-hidden="true"></i></span>
             </div>
-            <i class="fas fa-circle-check" style="position: absolute; right: 1.25rem; top: 1.25rem; font-size: 2rem; color: #16a34a; opacity: 0.08;"></i>
+            <div id="stat-success-rate" class="sd-adm-kpi-val" style="color: var(--sd-success);">0%</div>
         </div>
 
-        <!-- Card 3: Total Spent -->
-        <div class="glass" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid #ff6b35; position: relative;">
-            <div>
-                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 750; letter-spacing: 0.5px;">Cước vận chuyển</span>
-                <h3 id="stat-total-spent" style="font-size: 2rem; font-weight: 850; margin: 0.75rem 0 0 0; color: var(--text-main); white-space: nowrap;">0 đ</h3>
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-accent);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Cước vận chuyển</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-accent-soft); color: var(--sd-accent);"><i class="fas fa-coins" aria-hidden="true"></i></span>
             </div>
-            <i class="fas fa-coins" style="position: absolute; right: 1.25rem; top: 1.25rem; font-size: 2rem; color: #ff6b35; opacity: 0.08;"></i>
+            <div id="stat-total-spent" class="sd-adm-kpi-val" style="white-space: nowrap;">0 đ</div>
         </div>
 
-        <!-- Card 4: Total COD -->
-        <div class="glass" style="padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; border-left: 4px solid #06b6d4; position: relative;">
-            <div>
-                <span style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; font-weight: 750; letter-spacing: 0.5px;">Tiền COD khai báo</span>
-                <h3 id="stat-total-cod" style="font-size: 2rem; font-weight: 850; margin: 0.75rem 0 0 0; color: var(--text-main); white-space: nowrap;">0 đ</h3>
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-info);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Tiền COD khai báo</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-info-soft); color: var(--sd-info);"><i class="fas fa-truck-ramp-box" aria-hidden="true"></i></span>
             </div>
-            <i class="fas fa-truck-ramp-box" style="position: absolute; right: 1.25rem; top: 1.25rem; font-size: 2rem; color: #06b6d4; opacity: 0.08;"></i>
+            <div id="stat-total-cod" class="sd-adm-kpi-val" style="white-space: nowrap;">0 đ</div>
         </div>
     </div>
 
     <!-- Active Orders Detailed table matching the filter -->
-    <div class="glass" style="padding: 2rem;">
-        <h3 style="font-size: 1.15rem; font-weight: 800; margin-top: 0; margin-bottom: 1.5rem; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
-            <i class="fas fa-list-ul" style="color: var(--primary);"></i> Chi tiết danh sách bưu gửi trong kỳ báo cáo
-        </h3>
+    <div class="glass" style="padding: 1.5rem;">
+        <h2 style="font-size: 1.05rem; margin: 0 0 1.25rem; color: var(--sd-ink); display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-list-ul" style="color: var(--sd-primary);" aria-hidden="true"></i> Chi tiết danh sách bưu gửi trong kỳ báo cáo
+        </h2>
 
         <div style="overflow-x: auto;">
             <table class="premium-table" id="dashboard-orders-table">
@@ -124,7 +118,7 @@
                     </tr>
                 </thead>
                 <tbody id="orders-table-body">
-                    <!-- JS will dynamically filter and render rows here -->
+                    <!-- JS dynamically filters and renders rows here -->
                 </tbody>
             </table>
         </div>
@@ -132,12 +126,10 @@
 </div>
 
 <!-- ========================================================================== -->
-<!-- 📄 PRINTABLE A4 REPORT OUTLINE (HIDDEN ON SCREEN, VISIBLE ON PRINT) -->
+<!-- PRINTABLE A4 REPORT OUTLINE (HIDDEN ON SCREEN, VISIBLE ON PRINT) -->
 <!-- ========================================================================== -->
 <div id="pdf-report-printable-area">
     <div style="font-family: 'Times New Roman', Times, serif; color: black; background: white; padding: 2rem; line-height: 1.5; text-align: left; font-size: 0.9rem;">
-        
-        <!-- Standard Header -->
         <table style="width: 100%; border-collapse: collapse; margin-bottom: 1.5rem;">
             <tr>
                 <td style="width: 50%; font-size: 0.85rem; font-weight: bold; text-align: left; vertical-align: top;">
@@ -152,14 +144,12 @@
             </tr>
         </table>
 
-        <!-- Main Report Title -->
         <div style="text-align: center; margin: 2rem 0; font-weight: bold; text-transform: uppercase;">
             <span style="font-size: 1.4rem;">BÁO CÁO ĐỐI SOÁT DỊCH VỤ VẬN CHUYỂN</span><br />
             <span style="font-size: 0.95rem; font-weight: normal; font-style: italic;" id="print-lbl-timeframe">Kỳ đối soát: Toàn bộ thời gian</span>
         </div>
 
-        <!-- Customer Summary -->
-        <div style="margin-bottom: 1.5rem; font-size: 0.95rem; border: 1.5px solid black; padding: 1rem; border-radius: 0;">
+        <div style="margin-bottom: 1.5rem; font-size: 0.95rem; border: 1.5px solid black; padding: 1rem;">
             <table style="width: 100%; border-collapse: collapse;">
                 <tr>
                     <td style="width: 50%; padding: 0.25rem 0;">Tên khách hàng: <strong>@User.Identity?.Name</strong></td>
@@ -176,7 +166,6 @@
             </table>
         </div>
 
-        <!-- Detailed Table -->
         <div style="margin-bottom: 3rem;">
             <table style="width: 100%; border-collapse: collapse; font-size: 0.825rem; color: black; border: 1px solid black; text-align: left;">
                 <thead>
@@ -191,12 +180,10 @@
                     </tr>
                 </thead>
                 <tbody id="print-table-body">
-                    <!-- Javascript will copy filtered rows here -->
                 </tbody>
             </table>
         </div>
 
-        <!-- Signature Boxes -->
         <table style="width: 100%; border-collapse: collapse; text-align: center; margin-top: 3rem;">
             <tr>
                 <td style="width: 50%; font-size: 0.95rem; font-weight: bold; vertical-align: top;">
@@ -217,12 +204,10 @@
 </div>
 
 <style>
-    /* Hide printable report area on screen by default */
     #pdf-report-printable-area {
         display: none;
     }
 
-    /* Styling specifically optimized for printing as PDF statement */
     @@media print {
         body {
             background: white !important;
@@ -244,18 +229,16 @@
             margin: 0 !important;
             padding: 0 !important;
         }
-        .sidebar, .navbar, .footer-section, .btn-premium, .glass {
+        .sidebar, .navbar, .footer-section, .btn-premium, .sd-btn, .glass {
             display: none !important;
         }
     }
 </style>
 
 <script>
-    // Global database model serialised into array of items
     const rawOrdersData = [
         @foreach (var item in Model)
         {
-            // Compute item COD
             var codVal = item.SoTienCOD;
             <text>{
                 maDonHang: @Html.Raw(Json.Serialize(item.MaDonHang)),
@@ -270,7 +253,6 @@
         }
     ];
 
-    // Applies date range filters quickly
     function localDate(date) {
         return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     }
@@ -309,7 +291,6 @@
         filterAndCalculate();
     }
 
-    // Main filter function
     function filterAndCalculate() {
         const fromDateVal = document.getElementById("filter-from-date").value;
         const toDateVal = document.getElementById("filter-to-date").value;
@@ -317,7 +298,6 @@
         const fromTime = fromDateVal ? new Date(fromDateVal + "T00:00:00").getTime() : null;
         const toTime = toDateVal ? new Date(toDateVal + "T23:59:59").getTime() : null;
 
-        // Perform filter on memory list
         const filtered = rawOrdersData.filter(order => {
             const orderTime = new Date(order.thoiGianTaoStr).getTime();
             if (fromTime && orderTime < fromTime) return false;
@@ -325,7 +305,6 @@
             return true;
         });
 
-        // Sum statistics
         let totalCount = filtered.length;
         let successCount = filtered.filter(o => o.trangThai === "Giao hàng thành công").length;
         let successRate = totalCount > 0 ? Math.round((successCount / totalCount) * 100) : 0;
@@ -337,46 +316,44 @@
             totalCOD += o.codValue;
         });
 
-        // 1. Update UI Counters
         document.getElementById("stat-total-orders").innerText = totalCount;
         document.getElementById("stat-success-rate").innerText = successRate + "%";
         document.getElementById("stat-total-spent").innerText = totalSpent.toLocaleString('vi-VN') + " đ";
         document.getElementById("stat-total-cod").innerText = totalCOD.toLocaleString('vi-VN') + " đ";
 
-        // 2. Render UI Table
         const tbody = document.getElementById("orders-table-body");
         tbody.innerHTML = "";
 
         if (totalCount === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="7" style="text-align: center; padding: 4rem; color: var(--text-muted);">
-                        <i class="fas fa-box-open" style="font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.1;"></i>
+                    <td colspan="7" style="text-align: center; padding: 3.5rem 1rem; color: var(--sd-ink-muted);">
+                        <i class="fas fa-box-open" style="font-size: 2.25rem; display: block; margin-bottom: 0.75rem; opacity: 0.25;"></i>
                         Không phát sinh vận đơn nào trong khoảng thời gian đã chọn.
                     </td>
                 </tr>
             `;
         } else {
             filtered.forEach(order => {
-                const badgeClass = order.trangThai === "Giao hàng thành công" ? "badge-success" : 
+                const badgeClass = order.trangThai === "Giao hàng thành công" ? "badge-success" :
                                   (order.trangThai === "Giao hàng thất bại" ? "badge-error" : "badge-warning");
                 const tr = document.createElement("tr");
                 tr.innerHTML = `
-                    <td style="font-weight: 700; color: var(--accent-primary);">${order.maDonHang}</td>
+                    <td class="sd-mono" style="font-weight: 700; color: var(--sd-primary);">${order.maDonHang}</td>
                     <td>
-                        <div style="font-weight: 600;">${window.escapeHtml(order.tenNguoiNhan)}</div>
-                        <div style="font-size: 0.8125rem; color: var(--text-muted);">${window.escapeHtml(order.soDienThoaiNguoiNhan)}</div>
+                        <div style="font-weight: 600; color: var(--sd-ink);">${window.escapeHtml(order.tenNguoiNhan)}</div>
+                        <div class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted);">${window.escapeHtml(order.soDienThoaiNguoiNhan)}</div>
                     </td>
-                    <td>${order.thoiGianTaoFormatted}</td>
-                    <td style="font-weight: 700;">${order.phiGiaoHang.toLocaleString('vi-VN')} đ</td>
-                    <td style="font-weight: 700; color: var(--primary);">${order.codValue.toLocaleString('vi-VN')} đ</td>
+                    <td class="sd-mono" style="font-size: 0.85rem; color: var(--sd-ink-muted);">${order.thoiGianTaoFormatted}</td>
+                    <td class="sd-mono" style="font-weight: 700;">${order.phiGiaoHang.toLocaleString('vi-VN')} đ</td>
+                    <td class="sd-mono" style="font-weight: 700; color: var(--sd-primary);">${order.codValue.toLocaleString('vi-VN')} đ</td>
                     <td><span class="badge ${badgeClass}">${window.escapeHtml(order.trangThai)}</span></td>
-                    <td style="text-align: right;">
-                        <a href="/Customer/Track/${order.maDonHang}" class="glass" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); color: var(--accent-primary); cursor: pointer; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;" title="Xem hành trình">
-                            <i class="fas fa-search-location"></i>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <a href="/Customer/Track/${order.maDonHang}" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px;" title="Xem hành trình" aria-label="Xem hành trình ${order.maDonHang}">
+                            <i class="fas fa-search-location" style="color: var(--sd-primary);"></i>
                         </a>
-                        <a href="/Customer/Track/${order.maDonHang}?print=true" class="glass" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); color: #10b981; cursor: pointer; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; margin-left: 0.25rem;" title="In phiếu giao hàng">
-                            <i class="fas fa-print"></i>
+                        <a href="/Customer/Track/${order.maDonHang}?print=true" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px; margin-left: 0.25rem;" title="In phiếu giao hàng" aria-label="In phiếu giao hàng ${order.maDonHang}">
+                            <i class="fas fa-print" style="color: var(--sd-success);"></i>
                         </a>
                     </td>
                 `;
@@ -384,7 +361,6 @@
             });
         }
 
-        // 3. Render Printable PDF Report Area
         document.getElementById("print-summary-orders").innerText = totalCount;
         document.getElementById("print-summary-rate").innerText = successRate + "%";
         document.getElementById("print-summary-spent").innerText = totalSpent.toLocaleString('vi-VN') + " đ";
@@ -419,7 +395,6 @@
             });
         }
 
-        // Update Kỳ báo cáo label on PDF header
         const timeframeLabel = document.getElementById("print-lbl-timeframe");
         if (fromDateVal && toDateVal) {
             const fDateStr = new Date(fromDateVal).toLocaleDateString('vi-VN');
@@ -440,9 +415,7 @@
         window.print();
     }
 
-    // Run initial data bindings on startup
     document.addEventListener("DOMContentLoaded", () => {
-        // Default select quick all filter
         applyQuickDateFilter("all");
     });
 </script>

@@ -20,186 +20,63 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - SmartDelivery</title>
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <style>
-        /* Premium Sidebar styles */
-        .sidebar {
-            position: fixed;
-            top: 0;
-            left: 0;
-            height: 100vh;
-            width: 260px;
-            background: var(--card-bg, rgba(255, 255, 255, 0.95));
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border-right: 1px solid var(--border-color);
-            z-index: 1010;
-            display: flex;
-            flex-direction: column;
-            padding: 1.5rem 1rem;
-            box-shadow: 4px 0 25px rgba(0, 0, 0, 0.02);
-            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-        .sidebar-brand {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            padding-bottom: 2rem;
-            border-bottom: 1px solid var(--border-color);
-            margin-bottom: 1.5rem;
-            text-decoration: none;
-        }
-
-        .sidebar-nav {
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-            flex: 1;
-            overflow-y: auto;
-        }
-
-        .sidebar-item {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-            padding: 0.75rem 1.1rem;
-            color: var(--text-muted);
-            font-weight: 600;
-            font-size: 0.9rem;
-            border-radius: var(--radius-sm);
-            transition: all 0.2s ease;
-        }
-
-        .sidebar-item:hover {
-            color: var(--primary);
-            background: var(--accent-secondary);
-            transform: translateX(4px);
-        }
-
-        .sidebar-item.active {
-            color: var(--primary);
-            background: rgba(37, 99, 235, 0.08);
-            font-weight: 700;
-            border-left: 4px solid var(--primary);
-        }
-
-        .sidebar-footer {
-            padding-top: 1rem;
-            border-top: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            gap: 0.75rem;
-        }
-
-        /* Content Area Shifts for Staff/Admin Layout */
-        body.staff-layout {
-            padding-left: 260px;
-        }
-
-        body.staff-layout .navbar {
-            position: fixed !important;
-            top: 0;
-            left: 260px;
-            width: calc(100% - 260px);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
-            background: var(--navbar-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            z-index: 1000;
-        }
-
-        body.staff-layout .main-container {
-            margin-top: 6rem;
-            max-width: 100%;
-            padding: 0 2.5rem;
-        }
-
-        body.staff-layout .footer-section {
-            margin-top: 4rem;
-            padding-left: 2.5rem;
-            padding-right: 2.5rem;
-            border-top: 1px solid var(--border-color);
-        }
-
-        /* Mobile Responsive Sidebar */
-        @@media (max-width: 991px) {
-            body.staff-layout {
-                padding-left: 0;
-            }
-            .sidebar {
-                transform: translateX(-100%);
-            }
-            .sidebar.open {
-                transform: translateX(0);
-            }
-            body.staff-layout .navbar {
-                left: 0;
-                width: 100%;
-                position: sticky !important;
-            }
-            body.staff-layout .main-container {
-                margin-top: 2rem;
-                padding: 0 1.5rem;
-            }
-            #sidebar-toggle {
-                display: flex !important;
-            }
-        }
-    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
 </head>
-<body class="@(isStaffOrAdmin ? "staff-layout" : "")">
+<body class="@(isStaffOrAdmin ? "staff-layout" : "") @(ViewData["BodyClass"]?.ToString() ?? "")">
     @if (isStaffOrAdmin)
     {
-        <div class="sidebar">
-            <a asp-controller="Home" asp-action="Index" class="sidebar-brand">
-                <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 32px; height: 32px; filter: drop-shadow(0 2px 8px rgba(37, 99, 235, 0.25));">
-                    <path d="M16 2L3 9.5v13L16 30l13-7.5v-13L16 2z" fill="var(--primary)" fill-opacity="0.15" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" />
-                    <path d="M16 2L3 9.5M16 2l13 7.5M16 2v28M3 9.5l13 7.5M29 9.5l-13 7.5" stroke="var(--primary)" stroke-width="1.5" stroke-linejoin="round" opacity="0.6" />
-                    <path d="M11 12.5h5.5l-3.5 3.5h5L14 20" stroke="var(--secondary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        <aside class="sidebar" aria-label="Điều hướng vận hành">
+            <a asp-controller="@(User.IsInRole("Admin") ? "Admin" : "Home")" asp-action="Index" class="sidebar-brand">
+                <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M16 2.5L4 9.25v13.5L16 29.5l12-6.75V9.25L16 2.5z" fill="#F0F9FF" stroke="#0B1F3A" stroke-width="2" stroke-linejoin="round" />
+                    <path d="M4 9.25L16 16m0 0l12-6.75M16 16v13.5" stroke="#0B1F3A" stroke-width="1.6" stroke-linejoin="round" />
+                    <path d="M12 11.5h5.2l-3.2 3.5h4.5L14 19.5" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                 </svg>
-                <span class="brand-name" style="font-size: 1.3rem; font-weight: 850; color: var(--primary); letter-spacing: -0.04em;">SmartDelivery</span>
+                <span class="brand-name">SmartDelivery</span>
             </a>
 
-            <div class="sidebar-nav">
-                <a class="sidebar-item" asp-controller="Cod" asp-action="Index"><i class="fas fa-money-bill-wave"></i> COD và đối soát</a>
+            <nav class="sidebar-nav" aria-label="Danh mục chức năng">
+                <a class="sidebar-item @(currentController == "Cod" ? "active" : "")" asp-controller="Cod" asp-action="Index" title="COD và đối soát">
+                    <i class="fas fa-money-bill-wave" aria-hidden="true"></i> <span class="sd-nav-label">COD và đối soát</span>
+                </a>
                 @if (User.IsInRole("Admin"))
                 {
                     <a class="sidebar-item @(currentController == "Admin" && currentAction == "Index" ? "active" : "")" asp-controller="Admin" asp-action="Index" title="Tổng quan">
-                        <i class="fas fa-gauge-high"></i> <span class="sd-nav-label">Tổng quan</span>
+                        <i class="fas fa-gauge-high" aria-hidden="true"></i> <span class="sd-nav-label">Tổng quan</span>
                     </a>
 
                     <!-- Nhóm 1: Quản lý Danh mục -->
                     <div class="sd-nav-group @(inCatalogGroup ? "open" : "")" data-group="catalog">
                         <button type="button" class="sd-nav-group-btn" aria-expanded="@(inCatalogGroup ? "true" : "false")" title="Quản lý Danh mục">
                             <span class="sd-nav-group-left">
-                                <i class="fas fa-folder-tree"></i>
+                                <i class="fas fa-folder-tree" aria-hidden="true"></i>
                                 <span class="sd-nav-label">Quản lý Danh mục</span>
                             </span>
-                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
                         </button>
                         <div class="sd-nav-group-items">
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Staff" ? "active" : "")" asp-controller="Admin" asp-action="Staff" title="Nhân sự">
-                                <i class="fas fa-users-cog"></i> <span class="sd-nav-label">Nhân sự</span>
+                                <i class="fas fa-users-cog" aria-hidden="true"></i> <span class="sd-nav-label">Nhân sự</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Customers" ? "active" : "")" asp-controller="Admin" asp-action="Customers" title="Khách hàng">
-                                <i class="fas fa-user-friends"></i> <span class="sd-nav-label">Khách hàng</span>
+                                <i class="fas fa-user-friends" aria-hidden="true"></i> <span class="sd-nav-label">Khách hàng</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Warehouses" ? "active" : "")" asp-controller="Admin" asp-action="Warehouses" title="Kho bãi">
-                                <i class="fas fa-warehouse"></i> <span class="sd-nav-label">Kho bãi</span>
+                                <i class="fas fa-warehouse" aria-hidden="true"></i> <span class="sd-nav-label">Kho bãi</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Categories" ? "active" : "")" asp-controller="Admin" asp-action="Categories" title="Nhóm hàng">
-                                <i class="fas fa-tags"></i> <span class="sd-nav-label">Nhóm hàng</span>
+                                <i class="fas fa-tags" aria-hidden="true"></i> <span class="sd-nav-label">Nhóm hàng</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Routes" ? "active" : "")" asp-controller="Admin" asp-action="Routes" title="Tuyến đường">
-                                <i class="fas fa-route"></i> <span class="sd-nav-label">Tuyến đường</span>
+                                <i class="fas fa-route" aria-hidden="true"></i> <span class="sd-nav-label">Tuyến đường</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "Shifts" ? "active" : "")" asp-controller="Admin" asp-action="Shifts" title="Ca làm việc">
-                                <i class="fas fa-clock"></i> <span class="sd-nav-label">Ca làm việc</span>
+                                <i class="fas fa-clock" aria-hidden="true"></i> <span class="sd-nav-label">Ca làm việc</span>
                             </a>
                         </div>
                     </div>
@@ -208,20 +85,20 @@
                     <div class="sd-nav-group @(inDispatchGroup ? "open" : "")" data-group="dispatch">
                         <button type="button" class="sd-nav-group-btn" aria-expanded="@(inDispatchGroup ? "true" : "false")" title="Điều phối &amp; Vận hành">
                             <span class="sd-nav-group-left">
-                                <i class="fas fa-diagram-project"></i>
+                                <i class="fas fa-diagram-project" aria-hidden="true"></i>
                                 <span class="sd-nav-label">Điều phối &amp; Vận hành</span>
                             </span>
-                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
                         </button>
                         <div class="sd-nav-group-items">
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseAssignments" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseAssignments" title="Phân công kho">
-                                <i class="fas fa-user-tag"></i> <span class="sd-nav-label">Phân công kho</span>
+                                <i class="fas fa-user-tag" aria-hidden="true"></i> <span class="sd-nav-label">Phân công kho</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "DeliveryAssignments" ? "active" : "")" asp-controller="Admin" asp-action="DeliveryAssignments" title="Phân công giao hàng">
-                                <i class="fas fa-truck-loading"></i> <span class="sd-nav-label">Phân công giao hàng</span>
+                                <i class="fas fa-truck-loading" aria-hidden="true"></i> <span class="sd-nav-label">Phân công giao hàng</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "WarehouseTransfers" ? "active" : "")" asp-controller="Admin" asp-action="WarehouseTransfers" title="Điều chuyển liên kho">
-                                <i class="fas fa-exchange-alt"></i> <span class="sd-nav-label">Điều chuyển liên kho</span>
+                                <i class="fas fa-exchange-alt" aria-hidden="true"></i> <span class="sd-nav-label">Điều chuyển liên kho</span>
                             </a>
                         </div>
                     </div>
@@ -229,7 +106,7 @@
                 else
                 {
                     <a class="sidebar-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")" asp-controller="Home" asp-action="Index" title="Trang chủ">
-                        <i class="fas fa-home"></i> <span class="sd-nav-label">Trang chủ</span>
+                        <i class="fas fa-home" aria-hidden="true"></i> <span class="sd-nav-label">Trang chủ</span>
                     </a>
                 }
 
@@ -239,10 +116,10 @@
                     <div class="sd-nav-group @(inOpsGroup || !User.IsInRole("Admin") ? "open" : "")" data-group="ops">
                         <button type="button" class="sd-nav-group-btn" aria-expanded="@(inOpsGroup || !User.IsInRole("Admin") ? "true" : "false")" title="Kho &amp; Giao hàng">
                             <span class="sd-nav-group-left">
-                                <i class="fas fa-boxes-stacked"></i>
+                                <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
                                 <span class="sd-nav-label">Kho &amp; Giao hàng</span>
                             </span>
-                            <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
                         </button>
                         <div class="sd-nav-group-items">
                             @if (User.IsInRole("Admin"))
@@ -251,13 +128,13 @@
                                 <a class="sidebar-item" asp-controller="Warehouse" asp-action="TaskReturns"><i class="fas fa-undo"></i><span class="sd-nav-label">Kiểm đếm hoàn nhập ca</span></a>
                                 <a class="sidebar-item" asp-controller="Warehouse" asp-action="Operations" title="Kiểm định, phí và tạm giữ"><i class="fas fa-clipboard-list"></i> <span class="sd-nav-label">Kiểm định, phí &amp; tạm giữ</span></a>
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Index" ? "active" : "")" asp-controller="Warehouse" asp-action="Index" title="Nhập hàng / Hoàn kho">
-                                    <i class="fas fa-box-open"></i> <span class="sd-nav-label">Nhập hàng / Hoàn kho</span>
+                                    <i class="fas fa-box-open" aria-hidden="true"></i> <span class="sd-nav-label">Nhập hàng / Hoàn kho</span>
                                 </a>
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory" title="Tồn kho">
-                                    <i class="fas fa-boxes"></i> <span class="sd-nav-label">Tồn kho</span>
+                                    <i class="fas fa-boxes" aria-hidden="true"></i> <span class="sd-nav-label">Tồn kho</span>
                                 </a>
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers" title="Nhập xuất liên kho">
-                                    <i class="fas fa-dolly"></i> <span class="sd-nav-label">Nhập xuất liên kho</span>
+                                    <i class="fas fa-dolly" aria-hidden="true"></i> <span class="sd-nav-label">Nhập xuất liên kho</span>
                                 </a>
                                 <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "DeliveryHandover" ? "active" : "")" asp-controller="Warehouse" asp-action="DeliveryHandover" title="Xuất và bàn giao giao khách">
                                     <i class="fas fa-clipboard-check"></i> <span class="sd-nav-label">Xuất &amp; bàn giao giao khách</span>
@@ -267,19 +144,19 @@
                             {
                                 <a class="sidebar-item" asp-controller="Shipper" asp-action="Operations"><i class="fas fa-calendar-check"></i><span class="sd-nav-label">Điểm danh &amp; bàn giao</span></a>
                                 <a class="sidebar-item @(currentController == "Shipper" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Shipper" asp-action="WorkSchedule" title="Ca, đợt giao &amp; COD">
-                                    <i class="fas fa-calendar-alt"></i> <span class="sd-nav-label">Ca, đợt giao &amp; COD</span>
+                                    <i class="fas fa-calendar-alt" aria-hidden="true"></i> <span class="sd-nav-label">Ca, đợt giao &amp; COD</span>
                                 </a>
                                 <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries" title="Đơn đang giao">
-                                    <i class="fas fa-shipping-fast"></i> <span class="sd-nav-label">Đơn đang giao</span>
+                                    <i class="fas fa-shipping-fast" aria-hidden="true"></i> <span class="sd-nav-label">Đơn đang giao</span>
                                 </a>
                                 <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory" title="Lịch sử giao hàng">
-                                    <i class="fas fa-history"></i> <span class="sd-nav-label">Lịch sử giao hàng</span>
+                                    <i class="fas fa-history" aria-hidden="true"></i> <span class="sd-nav-label">Lịch sử giao hàng</span>
                                 </a>
                             }
                             @if (User.IsInRole("Shipper"))
                             {
                                 <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho">
-                                    <i class="fas fa-exchange-alt"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
+                                    <i class="fas fa-exchange-alt" aria-hidden="true"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
                                 </a>
                             }
                         </div>
@@ -290,46 +167,44 @@
                 <div class="sd-nav-group @(inSystemGroup ? "open" : "")" data-group="system">
                     <button type="button" class="sd-nav-group-btn" aria-expanded="@(inSystemGroup ? "true" : "false")" title="Báo cáo &amp; Hệ thống">
                         <span class="sd-nav-group-left">
-                            <i class="fas fa-chart-pie"></i>
+                            <i class="fas fa-chart-pie" aria-hidden="true"></i>
                             <span class="sd-nav-label">Báo cáo &amp; Hệ thống</span>
                         </span>
-                        <i class="fas fa-chevron-down sd-nav-chevron"></i>
+                        <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
                     </button>
                     <div class="sd-nav-group-items">
                         @if (User.IsInRole("Admin"))
                         {
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "OrderReport" ? "active" : "")" asp-controller="Admin" asp-action="OrderReport" title="Báo cáo &amp; Thống kê">
-                                <i class="fas fa-chart-line"></i> <span class="sd-nav-label">Báo cáo &amp; Thống kê</span>
+                                <i class="fas fa-chart-line" aria-hidden="true"></i> <span class="sd-nav-label">Báo cáo &amp; Thống kê</span>
                             </a>
                             <a class="sidebar-item @(currentController == "Admin" && currentAction == "AuditLogs" ? "active" : "")" asp-controller="Admin" asp-action="AuditLogs" title="Nhật ký hoạt động">
-                                <i class="fas fa-clipboard-list"></i> <span class="sd-nav-label">Nhật ký hoạt động</span>
+                                <i class="fas fa-clipboard-list" aria-hidden="true"></i> <span class="sd-nav-label">Nhật ký hoạt động</span>
                             </a>
                         }
                         <a class="sidebar-item @(currentController == "Home" && currentAction == "Profile" ? "active" : "")" asp-controller="Home" asp-action="Profile" title="Thông tin cá nhân">
-                            <i class="fas fa-user-circle"></i> <span class="sd-nav-label">Thông tin cá nhân</span>
+                            <i class="fas fa-user-circle" aria-hidden="true"></i> <span class="sd-nav-label">Thông tin cá nhân</span>
                         </a>
                     </div>
                 </div>
-            </div>
+            </nav>
 
             <div class="sidebar-footer">
-                <a asp-controller="Home" asp-action="Profile" style="font-size: 0.85rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.5rem; background: rgba(37, 99, 235, 0.05); padding: 0.75rem 1rem; border-radius: var(--radius-sm); border: 1px solid rgba(37, 99, 235, 0.1); text-decoration: none; width: 100%; transition: background-color 0.2s;" title="Thông tin cá nhân">
-                    <i class="fas fa-user-circle" style="font-size: 1.25rem; color: var(--primary);"></i>
-                    <div class="sidebar-footer-text" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 0.825rem; flex: 1;">
-                        @User.Identity?.Name
-                    </div>
-                    <i class="fas fa-cog" style="font-size: 0.85rem; opacity: 0.6; color: var(--text-light);"></i>
+                <a asp-controller="Home" asp-action="Profile" class="sidebar-profile-link" title="Thông tin cá nhân">
+                    <i class="fas fa-user-circle sidebar-profile-ico" aria-hidden="true"></i>
+                    <div class="sidebar-footer-text">@User.Identity?.Name</div>
+                    <i class="fas fa-cog sidebar-profile-cog" aria-hidden="true"></i>
                 </a>
             </div>
-        </div>
+        </aside>
     }
 
     <header class="navbar">
-        <div style="display: flex; align-items: center; gap: 1.5rem;">
+        <div class="navbar-left">
             @if (isStaffOrAdmin)
             {
-                <button id="sidebar-toggle" style="background: var(--accent-secondary); border: 1px solid var(--border-color); font-size: 1.15rem; cursor: pointer; display: none; color: var(--text-main); align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 8px; transition: all 0.2s;" title="Mở danh mục">
-                    <i class="fas fa-bars"></i>
+                <button id="sidebar-toggle" type="button" class="sd-sidebar-toggle" title="Mở danh mục" aria-label="Mở danh mục điều hướng">
+                    <i class="fas fa-bars" aria-hidden="true"></i>
                 </button>
             }
 
@@ -337,24 +212,24 @@
             {
                 @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
                 {
-                    <a asp-controller="Customer" asp-action="Index" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 0.75rem;">
-                        <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 36px; height: 36px; filter: drop-shadow(0 2px 8px rgba(37, 99, 235, 0.25));">
-                            <path d="M16 2L3 9.5v13L16 30l13-7.5v-13L16 2z" fill="var(--primary)" fill-opacity="0.15" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" />
-                            <path d="M16 2L3 9.5M16 2l13 7.5M16 2v28M3 9.5l13 7.5M29 9.5l-13 7.5" stroke="var(--primary)" stroke-width="1.5" stroke-linejoin="round" opacity="0.6" />
-                            <path d="M11 12.5h5.5l-3.5 3.5h5L14 20" stroke="var(--secondary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <a asp-controller="Customer" asp-action="Index" class="navbar-brand-link">
+                        <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M16 2.5L4 9.25v13.5L16 29.5l12-6.75V9.25L16 2.5z" fill="#F0F9FF" stroke="#0B1F3A" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M4 9.25L16 16m0 0l12-6.75M16 16v13.5" stroke="#0B1F3A" stroke-width="1.6" stroke-linejoin="round" />
+                            <path d="M12 11.5h5.2l-3.2 3.5h4.5L14 19.5" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
-                        <span class="brand-name" style="font-size: 1.45rem; font-weight: 850; color: var(--primary); letter-spacing: -0.04em;">SmartDelivery</span>
+                        <span class="brand-name">SmartDelivery</span>
                     </a>
                 }
                 else
                 {
-                    <a asp-controller="Home" asp-action="Index" style="text-decoration: none; color: inherit; display: flex; align-items: center; gap: 0.75rem;">
-                        <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 36px; height: 36px; filter: drop-shadow(0 2px 8px rgba(37, 99, 235, 0.25));">
-                            <path d="M16 2L3 9.5v13L16 30l13-7.5v-13L16 2z" fill="var(--primary)" fill-opacity="0.15" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" />
-                            <path d="M16 2L3 9.5M16 2l13 7.5M16 2v28M3 9.5l13 7.5M29 9.5l-13 7.5" stroke="var(--primary)" stroke-width="1.5" stroke-linejoin="round" opacity="0.6" />
-                            <path d="M11 12.5h5.5l-3.5 3.5h5L14 20" stroke="var(--secondary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                    <a asp-controller="Home" asp-action="Index" class="navbar-brand-link">
+                        <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M16 2.5L4 9.25v13.5L16 29.5l12-6.75V9.25L16 2.5z" fill="#F0F9FF" stroke="#0B1F3A" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M4 9.25L16 16m0 0l12-6.75M16 16v13.5" stroke="#0B1F3A" stroke-width="1.6" stroke-linejoin="round" />
+                            <path d="M12 11.5h5.2l-3.2 3.5h4.5L14 19.5" stroke="#0EA5E9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
-                        <span class="brand-name" style="font-size: 1.45rem; font-weight: 850; color: var(--primary); letter-spacing: -0.04em;">SmartDelivery</span>
+                        <span class="brand-name">SmartDelivery</span>
                     </a>
                 }
             }
@@ -377,14 +252,14 @@
 
         @if (!isStaffOrAdmin)
         {
-            <nav class="nav-links">
+            <nav class="nav-links" aria-label="Điều hướng chính">
                 @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
                 {
-                    <a asp-controller="Customer" asp-action="Index" class="nav-item @(currentController == "Customer" && currentAction == "Index" ? "active" : "")">Trang Chủ</a>
+                    <a asp-controller="Customer" asp-action="Index" class="nav-item @(currentController == "Customer" && currentAction == "Index" ? "active" : "")">Trang chủ</a>
                 }
                 else
                 {
-                    <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")">Trang Chủ</a>
+                    <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")">Trang chủ</a>
                 }
                 <a asp-controller="Home" asp-action="Pricing" class="nav-item @(currentController == "Home" && currentAction == "Pricing" ? "active" : "")">Bảng giá</a>
 
@@ -396,13 +271,13 @@
             </nav>
         }
 
-        <div style="display: flex; align-items: center; gap: 1.25rem;">
-            @if (User.IsInRole("Customer")) { <a asp-controller="Cod" asp-action="Index">COD của tôi</a> }
-                <partial name="_LoginPartial" />
+        <div class="navbar-right">
+            @if (User.IsInRole("Customer")) { <a class="nav-item @(currentController == "Cod" ? "active" : "")" asp-controller="Cod" asp-action="Index">COD của tôi</a> }
+            <partial name="_LoginPartial" />
             @if (!isStaffOrAdmin)
             {
                 <a asp-controller="Customer" asp-action="CreateOrder" class="btn-premium">
-                    <i class="fas fa-plus"></i> Tạo đơn mới
+                    <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn mới
                 </a>
             }
         </div>
@@ -415,52 +290,48 @@
     <footer class="footer-section">
         <div class="footer-grid">
             <div class="footer-column">
-                <div style="display: flex; align-items: center; gap: 0.65rem; margin-bottom: 1.25rem;">
-                    <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 28px; height: 28px;">
-                        <path d="M16 2L3 9.5v13L16 30l13-7.5v-13L16 2z" fill="var(--primary)" fill-opacity="0.15" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" />
-                        <path d="M16 2L3 9.5M16 2l13 7.5M16 2v28M3 9.5l13 7.5M29 9.5l-13 7.5" stroke="var(--primary)" stroke-width="1.5" stroke-linejoin="round" opacity="0.6" />
-                        <path d="M11 12.5h5.5l-3.5 3.5h5L14 20" stroke="var(--secondary)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                <div class="footer-brand">
+                    <svg class="logo-svg footer-logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M16 2.5L4 9.25v13.5L16 29.5l12-6.75V9.25L16 2.5z" fill="#132E52" stroke="#E2E8F0" stroke-width="2" stroke-linejoin="round" />
+                        <path d="M4 9.25L16 16m0 0l12-6.75M16 16v13.5" stroke="#E2E8F0" stroke-width="1.5" stroke-linejoin="round" />
+                        <path d="M12 11.5h5.2l-3.2 3.5h4.5L14 19.5" stroke="#38BDF8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                     </svg>
-                    <span style="font-size: 1.2rem; font-weight: 850; color: white; letter-spacing: -0.04em;">SmartDelivery</span>
+                    <span class="footer-brand-name">SmartDelivery</span>
                 </div>
-                <p>Hệ thống Quản lý Giao nhận Vận tải Thông minh số 1 Việt Nam. Tối ưu quy trình vận tải bằng công nghệ tự động hóa hiện đại bậc nhất.</p>
-                <div class="footer-socials">
-                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-linkedin-in"></i></a>
-                    <a href="#" class="social-icon"><i class="fab fa-youtube"></i></a>
-                </div>
+                <p>Hệ thống quản lý giao nhận hàng hóa nội địa 63 tỉnh thành Việt Nam. Hỗ trợ tạo vận đơn, theo dõi hành trình, điều phối kho bãi và đối soát COD minh bạch.</p>
             </div>
             <div class="footer-column">
-                <h4>Dịch Vụ</h4>
+                <h4>Dịch vụ</h4>
                 <ul class="footer-links">
-                    <li><a href="#">Giao hàng siêu tốc</a></li>
-                    <li><a href="#">Giao hàng tiết kiệm</a></li>
-                    <li><a href="#">Vận chuyển đường không</a></li>
-                    <li><a href="#">Giải pháp doanh nghiệp</a></li>
+                    <li><a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban">Biểu phí cơ bản (&lt; 2kg)</a></li>
+                    <li><a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can">Hàng vượt cân (&gt; 2kg)</a></li>
+                    <li><a href="@Url.Action("Index", "Home")#home-estimator">Ước tính cước vận chuyển</a></li>
+                    <li><a asp-controller="Customer" asp-action="CreateOrder">Tạo đơn giao hàng</a></li>
                 </ul>
             </div>
             <div class="footer-column">
-                <h4>Hệ Thống</h4>
+                <h4>Hệ thống</h4>
                 <ul class="footer-links">
                     <li><a asp-controller="Home" asp-action="Index">Trang chủ</a></li>
                     <li><a asp-controller="Home" asp-action="Pricing">Bảng giá cước</a></li>
                     <li><a asp-controller="Customer" asp-action="CreateOrder">Tạo đơn mới</a></li>
-                    <li><a href="#">Tra cứu bưu gửi</a></li>
+                    <li><a href="@Url.Action("Index", "Home")#input-track">Tra cứu vận đơn</a></li>
                 </ul>
             </div>
             <div class="footer-column">
-                <h4>Liên Hệ</h4>
-                <p style="margin-bottom: 0.5rem;"><i class="fas fa-map-marker-alt" style="color: var(--primary); margin-right: 0.5rem;"></i> Thủ Đức, TP. Hồ Chí Minh</p>
-                <p style="margin-bottom: 0.5rem;"><i class="fas fa-phone-alt" style="color: var(--primary); margin-right: 0.5rem;"></i> Hotline: 1900 6868</p>
-                <p><i class="fas fa-envelope" style="color: var(--primary); margin-right: 0.5rem;"></i> giaonhanhangsite@gmail.com</p>
+                <h4>Liên hệ</h4>
+                <ul class="footer-contact-list">
+                    <li><i class="fas fa-map-marker-alt" aria-hidden="true"></i> Thủ Đức, TP. Hồ Chí Minh</li>
+                    <li><i class="fas fa-phone-alt" aria-hidden="true"></i> Hotline: <span class="sd-mono">1900 6868</span></li>
+                    <li><i class="fas fa-envelope" aria-hidden="true"></i> giaonhanhangsite@gmail.com</li>
+                </ul>
             </div>
         </div>
         <div class="footer-bottom">
-            <p>&copy; @DateTime.Now.Year SmartDelivery. Tất cả các quyền được bảo lưu.</p>
-            <div style="display: flex; gap: 1.5rem;">
-                <a href="#" style="color: #64748b; hover: color: white;">Điều khoản bảo mật</a>
-                <a href="#" style="color: #64748b; hover: color: white;">Điều kiện sử dụng</a>
+            <p>&copy; @DateTime.Now.Year SmartDelivery (SDMS). Bản quyền thuộc về hệ thống quản lý giao nhận nội địa.</p>
+            <div class="footer-bottom-links">
+                <a asp-controller="Home" asp-action="Pricing">Quy định biểu phí</a>
+                <a href="@Url.Action("Index", "Home")#input-track">Tra cứu hành trình</a>
             </div>
         </div>
     </footer>
@@ -468,30 +339,30 @@
     <!-- Pricing Selector Modal for Mobile -->
     <div id="pricingModal" class="pricing-modal-overlay">
         <div class="pricing-modal-card glass">
-            <button class="pricing-modal-close" id="closePricingModal" aria-label="Close modal">&times;</button>
+            <button type="button" class="pricing-modal-close" id="closePricingModal" aria-label="Đóng hộp thoại">&times;</button>
             <div class="pricing-modal-header">
                 <div class="pricing-modal-icon">
-                    <i class="fas fa-tags"></i>
+                    <i class="fas fa-tags" aria-hidden="true"></i>
                 </div>
-                <h3>Chọn Khu Vực Xem Bảng Giá</h3>
-                <p>Vui lòng lựa chọn tuyến giao nhận bên dưới để xem bảng giá cước chi tiết.</p>
+                <h3>Chọn khu vực xem bảng giá</h3>
+                <p>Vui lòng lựa chọn nhóm biểu phí bên dưới để xem bảng cước vận chuyển chi tiết.</p>
             </div>
             <div class="pricing-modal-options">
                 <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="pricing-modal-option-card opt-red" id="btnPricingCoBan">
-                    <div class="opt-icon"><i class="fas fa-box-open"></i></div>
+                    <div class="opt-icon"><i class="fas fa-box-open" aria-hidden="true"></i></div>
                     <div class="opt-details">
                         <h4>Biểu phí cơ bản</h4>
                         <p>Cước chính áp dụng cho hàng dưới 2kg</p>
                     </div>
-                    <div class="opt-arrow"><i class="fas fa-chevron-right"></i></div>
+                    <div class="opt-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></div>
                 </a>
                 <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="pricing-modal-option-card opt-blue" id="btnPricingVuotCan">
-                    <div class="opt-icon"><i class="fas fa-weight-hanging"></i></div>
+                    <div class="opt-icon"><i class="fas fa-weight-hanging" aria-hidden="true"></i></div>
                     <div class="opt-details">
                         <h4>Hàng trên 2kg</h4>
                         <p>Phụ phí vượt cân tính lũy tiến theo kg</p>
                     </div>
-                    <div class="opt-arrow"><i class="fas fa-chevron-right"></i></div>
+                    <div class="opt-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></div>
                 </a>
             </div>
         </div>
@@ -509,7 +380,8 @@
         // Click outside side navigation to auto-close drawer on mobile
         document.addEventListener('click', function(e) {
             const sidebar = document.querySelector('.sidebar');
-            if (sidebar && sidebar.classList.contains('open') && !sidebar.contains(e.target) && e.target.id !== 'sidebar-toggle') {
+            const toggleBtn = e.target.closest ? e.target.closest('#sidebar-toggle') : null;
+            if (sidebar && sidebar.classList.contains('open') && !sidebar.contains(e.target) && !toggleBtn) {
                 sidebar.classList.remove('open');
             }
         });
@@ -518,7 +390,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             const currentPath = window.location.pathname.toLowerCase().replace(/\/$/, "");
             const sidebarItems = document.querySelectorAll('.sidebar-item');
-            
+
             sidebarItems.forEach(item => {
                 const href = item.getAttribute('href');
                 if (href) {
@@ -538,12 +410,10 @@
             const pricingModal = document.getElementById('pricingModal');
             const closePricingModal = document.getElementById('closePricingModal');
 
-            // Handle clicking Bảng giá
             pricingDropdown?.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
 
-                // Show beautiful Modal on Mobile screen, toggle Dropdown on Desktop
                 if (window.innerWidth <= 768) {
                     pricingModal?.classList.add('active');
                     dropdownParent?.classList.remove('active');
@@ -552,7 +422,6 @@
                 }
             });
 
-            // Close Modal on click
             closePricingModal?.addEventListener('click', function() {
                 pricingModal?.classList.remove('active');
             });
@@ -563,7 +432,6 @@
                 }
             });
 
-            // Close Desktop Dropdown when clicking outside
             document.addEventListener('click', function(e) {
                 if (dropdownParent && !dropdownParent.contains(e.target)) {
                     dropdownParent.classList.remove('active');
@@ -574,7 +442,7 @@
         // Auto-inject Quick Table Search Bar on Admin/Staff tables (client-side only)
         document.addEventListener('DOMContentLoaded', function() {
             if (!document.body.classList.contains('staff-layout')) return;
-            document.querySelectorAll('table.premium-table').forEach(function(table, idx) {
+            document.querySelectorAll('table.premium-table').forEach(function(table) {
                 const tbody = table.querySelector('tbody');
                 if (!tbody) return;
                 const rows = Array.from(tbody.querySelectorAll('tr'));

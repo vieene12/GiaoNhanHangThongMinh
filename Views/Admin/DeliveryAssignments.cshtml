@@ -6,88 +6,204 @@
     var missingRoutes = ViewBag.MissingRouteJourneys as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>();
     var openBatches = ViewBag.OpenBatches as IEnumerable<SDMS.Models.DotGiaoHang> ?? Enumerable.Empty<SDMS.Models.DotGiaoHang>();
 }
-<h2>Phân công giao hàng</h2>
-@if (missingRoutes.Any())
+
+<div style="margin-bottom: 1.5rem;">
+    <h1 style="font-size: 1.6rem; margin: 0;">Phân công giao hàng</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Chỉ các đơn đã nhập kho, còn tồn kho và không thuộc đợt giao chưa đóng mới được phân công. Đơn hoàn kho cần đóng đợt cũ trước khi giao lại.</p>
+</div>
+
+@if (TempData["Success"] != null)
 {
-    <div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;">
-        <h3>Bổ sung tuyến cho hành trình cũ chờ nhận hàng</h3>
-        @foreach (var journey in missingRoutes)
-        {
-            <form asp-action="SetLegacyJourneyRoute" method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.5rem;">
-                <span>@journey.MaDonHang — @journey.MaNhanVien</span>
-                <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
-                <select name="maTuyen" required aria-label="Tuyến cho hành trình cũ"><option value="">-- Chọn tuyến --</option>@foreach (var route in routes) { <option value="@route.MaTuyen">@route.TenTuyen</option> }</select>
-                <button type="submit" class="btn-premium">Lưu tuyến</button>
-            </form>
-        }
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Success"]</span>
     </div>
 }
-<p>Chỉ các đơn đã nhập kho, còn tồn kho và không thuộc đợt giao chưa đóng mới được phân công. Đơn hoàn kho cần đóng đợt cũ trước khi giao lại.</p>
-@if (TempData["Success"] != null) { <div class="alert alert-success">@TempData["Success"]</div> }
-@if (TempData["Error"] != null) { <div class="alert alert-danger">@TempData["Error"]</div> }
-<div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;">
-    <h3>Phân công tuyến cho Shipper</h3>
-    <form asp-action="AssignDeliveryRoute" method="post" style="display:flex;gap:.5rem;flex-wrap:wrap;">
-        <select name="maNhanVien" required aria-label="Shipper"><option value="">-- Chọn Shipper --</option>@foreach (var shipper in shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select>
-        <select name="maTuyen" required aria-label="Tuyến"><option value="">-- Chọn tuyến --</option>@foreach (var route in routes) { <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option> }</select>
-        <button type="submit" class="btn-premium">Phân công tuyến</button>
-    </form>
-</div>
-<div class="glass" style="padding:1.5rem;margin-bottom:1.5rem;overflow-x:auto;">
-    <h3>Đợt đang nhận đơn / đang giao</h3>
-    <table class="premium-table">
-        <thead><tr><th>Đợt</th><th>Shipper</th><th>Số đơn</th><th>Kết quả</th><th>Mở lúc</th><th>Thao tác</th></tr></thead>
-        <tbody>
-        @foreach (var batch in openBatches)
-        {
-            <tr>
-                <td>@batch.MaDotGiaoHang (lần @batch.SoThuTu)</td>
-                <td>@batch.PhanCongCa?.NhanVien?.HoTen</td>
-                <td>@batch.HanhTrinhDonHangs.Count / @SDMS.Services.DeliveryBatchState.MaximumOrders</td>
-                <td>
-                    <strong>@batch.TrangThai</strong><br />
-                    Đã thu hồi: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Withdrawn),
-                    Thành công: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded),
-                    chờ hoàn: @batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Failed && h.TrangThaiXuLyThatBai != SDMS.Services.FailedDeliveryResolutionState.Returned)
-                </td>
-                <td>@batch.ThoiGianMo.ToString("dd/MM/yyyy HH:mm")</td>
-                <td>
-                    @if (batch.TrangThai == SDMS.Services.DeliveryBatchState.Open && batch.PhanCongCa != null
-                        && SDMS.Services.DeliveryShiftService.HasEnded(batch.PhanCongCa, DateTime.Now))
-                    {
-                        <form asp-action="WithdrawExpiredBatchAssignments" method="post">
-                            <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
-                            <button type="submit" class="btn-premium">Thu hồi đơn chưa nhận (hết ca)</button>
-                        </form>
-                        <small>Chỉ thu hồi đơn chưa xuất kho. Hàng đã nhận vẫn giữ nguyên.</small>
-                    }
-                    <form asp-action="CloseDeliveryBatch" method="post">
-                        <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
-                        <button type="submit" class="btn-premium">Đóng đợt</button>
-                    </form>
-                </td>
-            </tr>
-        }
-        @if (!openBatches.Any()) { <tr><td colspan="6" style="text-align:center;">Không có đợt đang mở.</td></tr> }
-        </tbody>
-    </table>
-</div>
-<div class="glass" style="padding:1.5rem;overflow-x:auto;"><table class="premium-table">
-<thead><tr><th>Mã đơn</th><th>Kho hiện tại</th><th>Vị trí</th><th>Số kiện</th><th>Phân công</th></tr></thead><tbody>
-@foreach (var order in Model)
+@if (TempData["Error"] != null)
 {
-    var stock = order.TonKhos.FirstOrDefault(t => t.TrangThai == "Trong kho");
-    <tr><td><strong>@order.MaDonHang</strong></td><td>@stock?.KhoHang?.TenKho</td><td>@stock?.ViTriLuuTru</td><td>@stock?.SoLuongKienHang</td><td>
-    <form asp-action="@(order.TrangThaiDonHang == SDMS.Services.DeliveryTaskKind.AwaitingSenderReturn ? "AssignSenderReturn" : "AssignDelivery")" method="post" style="display:flex;gap:.5rem;">
-        <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
-        <select name="maTuyen" required aria-label="Tuyến giao"><option value="">-- Chọn tuyến --</option>@foreach (var route in routes) { <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option> }</select>
-        <select name="maNhanVien" required><option value="">-- Chọn Shipper --</option>@foreach (var shipper in shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select>
-        <button type="submit" class="btn-premium">Phân công</button>
-    </form>
-    <p>Đã thực hiện @order.SoLanGiaoKhach / @(order.GioiHanLanGiao?.ToString() ?? "Theo cấu hình") lần giao khách. Phí hoàn riêng: @order.PhiHoanNguoiGui</p>
-    <form asp-action="MarkSenderReturn" method="post" class="warehouse-form"><input type="hidden" name="maDonHang" value="@order.MaDonHang" />
-    <label>Lý do hoàn/miễn phí<input name="lyDo" maxlength="255" required /></label><label><input type="checkbox" name="loiVanChuyen" value="true" /> Lỗi đơn vị vận chuyển, miễn phí hoàn</label><button type="submit">Duyệt hoàn người gửi / miễn phí</button></form>
-    </td></tr>
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+        <span>@TempData["Error"]</span>
+    </div>
 }
-@if (!Model.Any()) { <tr><td colspan="5" style="text-align:center;">Không có đơn chờ phân công.</td></tr> }
-</tbody></table></div>
+
+@if (missingRoutes.Any())
+{
+    <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem; border-left: 4px solid var(--sd-warning);">
+        <h2 style="font-size: 1.1rem; margin: 0 0 1rem; color: var(--sd-warning);">
+            <i class="fas fa-exclamation-triangle" aria-hidden="true" style="margin-right: 0.4rem;"></i> Bổ sung tuyến cho hành trình cũ chờ nhận hàng
+        </h2>
+        <div style="display: flex; flex-direction: column; gap: 0.65rem;">
+            @foreach (var journey in missingRoutes)
+            {
+                <form asp-action="SetLegacyJourneyRoute" method="post" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center;">
+                    <span class="sd-mono sd-tabular" style="font-weight: 700; min-width: 190px;">@journey.MaDonHang — @journey.MaNhanVien</span>
+                    <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
+                    <select name="maTuyen" class="form-select" style="flex: 1; min-width: 220px; max-width: 320px;" required aria-label="Tuyến cho hành trình cũ">
+                        <option value="">-- Chọn tuyến --</option>
+                        @foreach (var route in routes)
+                        {
+                            <option value="@route.MaTuyen">@route.TenTuyen</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn-premium" style="min-height: 44px;">Lưu tuyến</button>
+                </form>
+            }
+        </div>
+    </div>
+}
+<div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.15rem; margin: 0 0 1rem;">Phân công tuyến cho Shipper</h2>
+    <form asp-action="AssignDeliveryRoute" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
+        <div>
+            <label class="sd-field-label">Shipper</label>
+            <select name="maNhanVien" class="form-select" required aria-label="Shipper">
+                <option value="">-- Chọn Shipper --</option>
+                @foreach (var shipper in shippers)
+                {
+                    <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+                }
+            </select>
+        </div>
+        <div>
+            <label class="sd-field-label">Tuyến giao</label>
+            <select name="maTuyen" class="form-select" required aria-label="Tuyến">
+                <option value="">-- Chọn tuyến --</option>
+                @foreach (var route in routes)
+                {
+                    <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="btn-premium" style="min-height: 44px;">
+            <i class="fas fa-route" aria-hidden="true"></i> Phân công tuyến
+        </button>
+    </form>
+</div>
+
+<div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+    <h2 style="font-size: 1.15rem; margin: 0 0 1rem;">Đợt đang nhận đơn / đang giao</h2>
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Đợt</th>
+                    <th>Shipper</th>
+                    <th>Số đơn</th>
+                    <th>Kết quả</th>
+                    <th>Mở lúc</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var batch in openBatches)
+                {
+                    var batchBadge = batch.TrangThai == SDMS.Services.DeliveryBatchState.Open ? "badge-info" : "badge-warning";
+                    <tr>
+                        <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">
+                            @batch.MaDotGiaoHang <span style="font-weight: 500; color: var(--sd-ink-muted);">(lần @batch.SoThuTu)</span>
+                        </td>
+                        <td style="font-weight: 700;">@batch.PhanCongCa?.NhanVien?.HoTen</td>
+                        <td class="sd-mono sd-tabular" style="font-weight: 700;">@batch.HanhTrinhDonHangs.Count / @SDMS.Services.DeliveryBatchState.MaximumOrders</td>
+                        <td>
+                            <div style="margin-bottom: 0.35rem;">
+                                <span class="badge @batchBadge">@batch.TrangThai</span>
+                            </div>
+                            <div class="sd-tabular" style="font-size: 0.825rem; color: var(--sd-ink-muted); display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                                <span>Đã thu hồi: <strong>@batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Withdrawn)</strong></span>
+                                <span>· Thành công: <strong style="color: var(--sd-success);">@batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded)</strong></span>
+                                <span>· Chờ hoàn: <strong style="color: var(--sd-danger);">@batch.HanhTrinhDonHangs.Count(h => h.TrangThai == SDMS.Services.DeliveryJourneyState.Failed && h.TrangThaiXuLyThatBai != SDMS.Services.FailedDeliveryResolutionState.Returned)</strong></span>
+                            </div>
+                        </td>
+                        <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted); white-space: nowrap;">@batch.ThoiGianMo.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td>
+                            <div style="display: flex; flex-direction: column; gap: 0.45rem; align-items: flex-start;">
+                                @if (batch.TrangThai == SDMS.Services.DeliveryBatchState.Open && batch.PhanCongCa != null
+                                    && SDMS.Services.DeliveryShiftService.HasEnded(batch.PhanCongCa, DateTime.Now))
+                                {
+                                    <form asp-action="WithdrawExpiredBatchAssignments" method="post">
+                                        <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
+                                        <button type="submit" class="sd-btn sd-btn-accent" style="min-height: 44px; font-size: 0.85rem;">Thu hồi đơn chưa nhận (hết ca)</button>
+                                    </form>
+                                    <small style="color: var(--sd-ink-muted); font-size: 0.78rem;">Chỉ thu hồi đơn chưa xuất kho. Hàng đã nhận vẫn giữ nguyên.</small>
+                                }
+                                <form asp-action="CloseDeliveryBatch" method="post">
+                                    <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
+                                    <button type="submit" class="sd-btn sd-btn-outline" style="min-height: 44px; font-size: 0.85rem;">Đóng đợt</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!openBatches.Any())
+                {
+                    <tr>
+                        <td colspan="6" style="text-align: center; color: var(--sd-ink-muted); padding: 2rem 1rem;">Không có đợt đang mở.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="glass" style="padding: 1.5rem;">
+    <h2 style="font-size: 1.15rem; margin: 0 0 1rem;">Đơn hàng chờ phân công</h2>
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Kho hiện tại</th>
+                    <th>Vị trí</th>
+                    <th>Số kiện</th>
+                    <th>Phân công</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var order in Model)
+                {
+                    var stock = order.TonKhos.FirstOrDefault(t => t.TrangThai == "Trong kho");
+                    <tr>
+                        <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@order.MaDonHang</td>
+                        <td style="font-weight: 600;">@stock?.KhoHang?.TenKho</td>
+                        <td class="sd-mono sd-tabular" style="color: var(--sd-ink-muted);">@stock?.ViTriLuuTru</td>
+                        <td class="sd-mono sd-tabular" style="font-weight: 600;">@stock?.SoLuongKienHang</td>
+                        <td>
+                            <form asp-action="@(order.TrangThaiDonHang == SDMS.Services.DeliveryTaskKind.AwaitingSenderReturn ? "AssignSenderReturn" : "AssignDelivery")" method="post" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                                <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
+                                <select name="maTuyen" class="form-select" style="flex: 1; min-width: 170px;" required aria-label="Tuyến giao">
+                                    <option value="">-- Chọn tuyến --</option>
+                                    @foreach (var route in routes)
+                                    {
+                                        <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option>
+                                    }
+                                </select>
+                                <select name="maNhanVien" class="form-select" style="flex: 1; min-width: 180px;" required aria-label="Shipper">
+                                    <option value="">-- Chọn Shipper --</option>
+                                    @foreach (var shipper in shippers)
+                                    {
+                                        <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn-premium" style="min-height: 44px; white-space: nowrap;">Phân công</button>
+                            </form>
+                            <p style="margin: 0.5rem 0 0.35rem; font-size: 0.825rem; color: var(--sd-ink-muted);">Đã thực hiện @order.SoLanGiaoKhach / @(order.GioiHanLanGiao?.ToString() ?? "Theo cấu hình") lần giao khách. Phí hoàn riêng: @order.PhiHoanNguoiGui</p>
+                            <form asp-action="MarkSenderReturn" method="post" class="warehouse-form" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
+                                <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
+                                <label style="font-size: 0.825rem; display: inline-flex; align-items: center; gap: 0.35rem;">Lý do hoàn/miễn phí <input name="lyDo" maxlength="255" required class="form-control" style="max-width: 220px;" /></label>
+                                <label style="font-size: 0.825rem; display: inline-flex; align-items: center; gap: 0.35rem;"><input type="checkbox" name="loiVanChuyen" value="true" /> Lỗi đơn vị vận chuyển, miễn phí hoàn</label>
+                                <button type="submit" class="sd-btn sd-btn-outline" style="min-height: 36px; font-size: 0.825rem;">Duyệt hoàn người gửi / miễn phí</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--sd-ink-muted); padding: 2rem 1rem;">Không có đơn chờ phân công.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -22,376 +22,496 @@
 
 @if (SignInManager.IsSignedIn(User))
 {
-    @* Dashboard cho người dùng đã đăng nhập *@
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-lg); margin-bottom: var(--space-2xl);">
-        <div class="glass stat-card" style="grid-column: span 2;">
-            <div class="stat-card-icon">
-                <i class="fas fa-box"></i>
-            </div>
-            <span class="stat-label">Đơn hàng đang xử lý</span>
-            <span class="stat-value sd-tabular">1.284</span>
-            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
-                <i class="fas fa-arrow-up"></i> +12% so với tháng trước
-            </div>
-        </div>
-        <div class="glass stat-card">
-            <div class="stat-card-icon" style="color: var(--secondary); background: rgba(255, 107, 53, 0.08);">
-                <i class="fas fa-percent"></i>
-            </div>
-            <span class="stat-label">Tỷ lệ thành công</span>
-            <span class="stat-value sd-tabular">98.2%</span>
-            <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--status-success); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem;">
-                <i class="fas fa-check-circle"></i> Đang ổn định
-            </div>
-        </div>
-        <div class="glass stat-card">
-            <div class="stat-card-icon" style="color: var(--cyan-accent); background: rgba(6, 182, 212, 0.08);">
-                <i class="fas fa-warehouse"></i>
-            </div>
-            <span class="stat-label">Hiệu suất kho</span>
-            <span class="stat-value sd-tabular">64%</span>
-            <div style="width: 100%; height: 6px; background: #e2e8f0; border-radius: var(--radius-sm); overflow: hidden; margin-top: 0.75rem;">
-                <div style="width: 64%; height: 100%; background: var(--primary); border-radius: var(--radius-sm);"></div>
-            </div>
-        </div>
-        <div class="glass stat-card">
-            <div class="stat-card-icon" style="color: var(--status-success); background: var(--status-success-bg);">
-                <i class="fas fa-wallet"></i>
-            </div>
-            <span class="stat-label">Doanh thu COD</span>
-            <span class="stat-value sd-tabular">12.400.000đ</span>
-            <div style="color: var(--text-muted); font-size: 0.875rem; font-weight: 550; margin-top: 0.5rem;">
-                <i class="far fa-calendar-alt"></i> 7 ngày qua
-            </div>
-        </div>
-    </div>
+    var isAdmin = User.IsInRole("Admin");
+    var isWarehouseShipper = User.IsInRole("WarehouseShipper");
+    var isInterWarehouse = User.IsInRole("InterWarehouseShipper");
+    var isCustomer = !isAdmin && !isWarehouseShipper && !isInterWarehouse;
 
-    <div class="glass" style="padding: var(--space-xl); border-radius: var(--radius-md);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-xl); flex-wrap: wrap; gap: var(--space-md);">
+    var roleLabel = isAdmin ? "Quản trị hệ thống"
+        : isWarehouseShipper ? "Nhân viên Kho & Giao hàng"
+        : isInterWarehouse ? "Điều phối Liên kho"
+        : "Khách hàng doanh nghiệp / cá nhân";
+
+    <section aria-label="Bảng điều khiển nhanh">
+        <div class="sd-adm-hero">
             <div>
-                <h2 style="font-size: 1.5rem; font-weight: 800; margin: 0; color: var(--text-main); letter-spacing: -0.02em;">Hoạt động gần đây</h2>
-                <p style="font-size: 0.875rem; color: var(--text-muted); margin: 0.25rem 0 0;">Cập nhật trạng thái đơn hàng thời gian thực</p>
+                <div class="sd-adm-status-pill">
+                    <span class="sd-adm-status-dot" aria-hidden="true"></span>
+                    <span>@roleLabel</span>
+                </div>
+                <h1>Xin chào, @(User.Identity?.Name ?? "Thành viên SmartDelivery")</h1>
+                <p>Chọn nhanh phân hệ nghiệp vụ để bắt đầu làm việc trên hệ thống điều phối SmartDelivery.</p>
             </div>
-            <a asp-controller="Customer" asp-action="Orders" class="btn-premium" style="text-decoration: none;">
-                Xem tất cả <i class="fas fa-arrow-right" style="font-size: 0.8rem; margin-left: 0.25rem;"></i>
-            </a>
+            <div class="sd-adm-hero-actions">
+                @if (isAdmin)
+                {
+                    <a asp-controller="Admin" asp-action="Index" class="sd-btn sd-btn-accent">
+                        <i class="fas fa-gauge-high" aria-hidden="true"></i> Bảng điều khiển Admin
+                    </a>
+                }
+                else if (isWarehouseShipper)
+                {
+                    <a asp-controller="Warehouse" asp-action="Index" class="sd-btn sd-btn-accent">
+                        <i class="fas fa-box-open" aria-hidden="true"></i> Nhập hàng / Hoàn kho
+                    </a>
+                    <a asp-controller="Shipper" asp-action="MyDeliveries" class="sd-btn sd-btn-ghost-dark">
+                        <i class="fas fa-shipping-fast" aria-hidden="true"></i> Đơn đang giao
+                    </a>
+                }
+                else if (isInterWarehouse)
+                {
+                    <a asp-controller="InterWarehouse" asp-action="Index" class="sd-btn sd-btn-accent">
+                        <i class="fas fa-exchange-alt" aria-hidden="true"></i> Lệnh chuyển kho
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent">
+                        <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn hàng mới
+                    </a>
+                    <a asp-controller="Customer" asp-action="Orders" class="sd-btn sd-btn-ghost-dark">
+                        <i class="fas fa-list-ul" aria-hidden="true"></i> Danh sách đơn hàng
+                    </a>
+                }
+            </div>
         </div>
-        <div style="overflow-x: auto;">
-            <table class="premium-table">
-                <thead>
-                    <tr>
-                        <th>Mã đơn hàng</th>
-                        <th>Người nhận</th>
-                        <th>Trạng thái</th>
-                        <th>Mức độ ưu tiên</th>
-                        <th>Cập nhật</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td class="sd-tabular" style="font-weight: 750; color: var(--primary);">#ORD-8291</td>
-                        <td style="font-weight: 600;">Nguyễn Văn A</td>
-                        <td><span class="badge badge-success"><i class="fas fa-shipping-fast"></i> Đang giao</span></td>
-                        <td><span style="color: var(--status-danger); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-exclamation-circle"></i> Cao</span></td>
-                        <td style="color: var(--text-muted); font-weight: 550;">Vừa xong</td>
-                    </tr>
-                    <tr>
-                        <td class="sd-tabular" style="font-weight: 750; color: var(--primary);">#ORD-8290</td>
-                        <td style="font-weight: 600;">Trần Thị B</td>
-                        <td><span class="badge badge-warning"><i class="fas fa-spinner"></i> Đang xử lý</span></td>
-                        <td><span style="color: var(--status-warning); font-weight: 700; font-size: var(--font-size-sm);"><i class="fas fa-minus-circle"></i> Trung bình</span></td>
-                        <td style="color: var(--text-muted); font-weight: 550;">10 phút trước</td>
-                    </tr>
-                </tbody>
-            </table>
+
+        <div class="sd-portal-hub-grid">
+            @if (isAdmin)
+            {
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-gauge-high" aria-hidden="true"></i></span>
+                        <h3>Quản trị &amp; Báo cáo</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Admin" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-chart-line" aria-hidden="true"></i> Tổng quan Admin
+                        </a>
+                        <a asp-controller="Admin" asp-action="OrderReport" class="sd-portal-hub-link">
+                            <i class="fas fa-file-invoice" aria-hidden="true"></i> Báo cáo đơn hàng
+                        </a>
+                        <a asp-controller="Admin" asp-action="AuditLogs" class="sd-portal-hub-link">
+                            <i class="fas fa-clipboard-list" aria-hidden="true"></i> Nhật ký hệ thống
+                        </a>
+                        <a asp-controller="Admin" asp-action="Staff" class="sd-portal-hub-link">
+                            <i class="fas fa-users-cog" aria-hidden="true"></i> Quản lý nhân sự
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-diagram-project" aria-hidden="true"></i></span>
+                        <h3>Điều phối &amp; Vận hành</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-portal-hub-link">
+                            <i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công giao hàng
+                        </a>
+                        <a asp-controller="Admin" asp-action="WarehouseAssignments" class="sd-portal-hub-link">
+                            <i class="fas fa-user-tag" aria-hidden="true"></i> Phân công kho
+                        </a>
+                        <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-portal-hub-link">
+                            <i class="fas fa-exchange-alt" aria-hidden="true"></i> Điều chuyển liên kho
+                        </a>
+                        <a asp-controller="Admin" asp-action="Warehouses" class="sd-portal-hub-link">
+                            <i class="fas fa-warehouse" aria-hidden="true"></i> Danh sách kho bãi
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-boxes-stacked" aria-hidden="true"></i></span>
+                        <h3>Tác nghiệp Kho &amp; Giao nhận</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Warehouse" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-box-open" aria-hidden="true"></i> Nhập / Hoàn kho
+                        </a>
+                        <a asp-controller="Warehouse" asp-action="Inventory" class="sd-portal-hub-link">
+                            <i class="fas fa-boxes" aria-hidden="true"></i> Tồn kho hiện tại
+                        </a>
+                        <a asp-controller="Shipper" asp-action="MyDeliveries" class="sd-portal-hub-link">
+                            <i class="fas fa-shipping-fast" aria-hidden="true"></i> Đơn đang giao
+                        </a>
+                        <a asp-controller="InterWarehouse" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-dolly" aria-hidden="true"></i> Lệnh liên kho
+                        </a>
+                    </div>
+                </div>
+            }
+
+            @if (isWarehouseShipper)
+            {
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-warehouse" aria-hidden="true"></i></span>
+                        <h3>Nghiệp vụ Kho bãi</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Warehouse" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-box-open" aria-hidden="true"></i> Nhập hàng / Hoàn kho
+                        </a>
+                        <a asp-controller="Warehouse" asp-action="Inventory" class="sd-portal-hub-link">
+                            <i class="fas fa-boxes" aria-hidden="true"></i> Kiểm tra tồn kho
+                        </a>
+                        <a asp-controller="Warehouse" asp-action="Transfers" class="sd-portal-hub-link">
+                            <i class="fas fa-dolly" aria-hidden="true"></i> Nhập xuất liên kho
+                        </a>
+                        <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link">
+                            <i class="fas fa-user-cog" aria-hidden="true"></i> Thông tin tài khoản
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-shipping-fast" aria-hidden="true"></i></span>
+                        <h3>Nghiệp vụ Giao hàng</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Shipper" asp-action="MyDeliveries" class="sd-portal-hub-link">
+                            <i class="fas fa-truck-fast" aria-hidden="true"></i> Đơn đang giao
+                        </a>
+                        <a asp-controller="Shipper" asp-action="WorkSchedule" class="sd-portal-hub-link">
+                            <i class="fas fa-calendar-alt" aria-hidden="true"></i> Ca, đợt giao &amp; COD
+                        </a>
+                        <a asp-controller="Shipper" asp-action="DeliveryHistory" class="sd-portal-hub-link">
+                            <i class="fas fa-history" aria-hidden="true"></i> Lịch sử giao hàng
+                        </a>
+                        <a asp-controller="Home" asp-action="Pricing" class="sd-portal-hub-link">
+                            <i class="fas fa-tags" aria-hidden="true"></i> Tra cứu bảng giá
+                        </a>
+                    </div>
+                </div>
+            }
+
+            @if (isInterWarehouse)
+            {
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-exchange-alt" aria-hidden="true"></i></span>
+                        <h3>Trung chuyển Liên kho</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="InterWarehouse" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-dolly" aria-hidden="true"></i> Danh sách lệnh chuyển kho
+                        </a>
+                        <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link">
+                            <i class="fas fa-user-cog" aria-hidden="true"></i> Thông tin tài khoản
+                        </a>
+                    </div>
+                </div>
+            }
+
+            @if (isCustomer)
+            {
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-box-open" aria-hidden="true"></i></span>
+                        <h3>Quản lý Vận đơn</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Customer" asp-action="CreateOrder" class="sd-portal-hub-link">
+                            <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn hàng mới
+                        </a>
+                        <a asp-controller="Customer" asp-action="Orders" class="sd-portal-hub-link">
+                            <i class="fas fa-list-ul" aria-hidden="true"></i> Lịch sử gửi hàng
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+                        <h3>Thống kê &amp; Đối soát</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Customer" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Thống kê &amp; Báo cáo
+                        </a>
+                        <a asp-controller="Home" asp-action="Pricing" class="sd-portal-hub-link">
+                            <i class="fas fa-calculator" aria-hidden="true"></i> Bảng giá &amp; Tính cước
+                        </a>
+                    </div>
+                </div>
+
+                <div class="sd-portal-hub-card">
+                    <div class="sd-portal-hub-head">
+                        <span class="sd-adm-quick-ico"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
+                        <h3>Tài khoản</h3>
+                    </div>
+                    <div class="sd-portal-hub-links">
+                        <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link">
+                            <i class="fas fa-user-edit" aria-hidden="true"></i> Thông tin tài khoản
+                        </a>
+                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-portal-hub-link">
+                            <i class="fas fa-weight-hanging" aria-hidden="true"></i> Biểu phí vượt cân
+                        </a>
+                    </div>
+                </div>
+            }
         </div>
-    </div>
+    </section>
 }
 else
 {
-    <!-- 1. COMMANDING ENTERPRISE HERO (MURPHY LOGISTICS STYLE — 100% NỘI ĐỊA VIỆT NAM) -->
-    <section class="sd-fullbleed sd-m-hero" aria-label="Giải pháp giao nhận hàng hóa toàn quốc">
-        <div class="sd-container" style="width: 100%;">
-            <div class="sd-m-hero-content">
-                <div class="sd-m-kicker">
-                    <span class="sd-m-kicker-line" aria-hidden="true"></span>
-                    SmartDelivery · Giao nhận toàn quốc 63 tỉnh thành
-                </div>
-
-                <h1>
-                    Giải pháp giao nhận<br />
-                    <span>hàng hóa toàn quốc</span>
-                </h1>
-
-                <p class="sd-m-hero-lead">
-                    Kết nối vận chuyển thông suốt 3 miền Bắc – Trung – Nam. Quản lý kho bãi bằng mã vạch, cước phí niêm yết minh bạch và theo dõi hành trình trực tuyến 24/7.
-                </p>
-
-                <!-- Thanh tra cứu vận đơn kích thước lớn -->
-                <label for="input-track" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Nhập mã vận đơn để tra cứu</label>
-                <div class="sd-m-track-bar">
-                    <i class="fas fa-barcode sd-track-icon" style="font-size: 1.2rem;" aria-hidden="true"></i>
-                    <input id="input-track" type="text" placeholder="Nhập mã vận đơn để tra cứu (VD: DH123456, SDMS-8291)..." autocomplete="off" />
-                    <button id="btn-track" type="button" class="sd-m-track-btn">
-                        <i class="fas fa-search" aria-hidden="true"></i> Tra cứu ngay
-                    </button>
-                </div>
-
-                <!-- 2 Nút CTA chính lớn -->
-                <div class="sd-m-hero-actions">
-                    <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent sd-m-btn-lg">
-                        <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn gửi hàng
-                    </a>
-                    <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg">
-                        <i class="fas fa-tags" aria-hidden="true"></i> Xem bảng giá cước
-                    </a>
-                </div>
-
-                <div class="sd-m-hero-proof">
-                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Phủ sóng 63 tỉnh thành</span>
-                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Cước chỉ từ 8.000đ</span>
-                    <span><i class="fas fa-check-circle" aria-hidden="true"></i> Đối soát COD minh bạch</span>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- KẾT QUẢ TRA CỨU VẬN ĐƠN (Ẩn mặc định, hiện mượt khi bấm Tra cứu) -->
-    <div id="tracking-result-container" class="tracking-timeline-card" style="display: none; text-align: left; max-width: 860px; margin: 2rem auto 0;">
-        <div class="stepper-header">
-            <div>
-                <span style="font-size: 0.8rem; font-weight: 700; text-transform: uppercase; color: var(--text-light); letter-spacing: 0.05em;">Đơn hàng của bạn</span>
-                <h4 id="track-code-disp" class="sd-tabular" style="margin: 0.15rem 0 0; font-size: 1.3rem; font-weight: 800; color: var(--primary);">DH123456</h4>
-            </div>
-            <span id="track-status-badge" class="badge badge-info">Đang vận chuyển</span>
-        </div>
-
-        <div class="truck-line-anim-wrapper" aria-hidden="true">
-            <div class="truck-line-progress"></div>
-            <div class="truck-icon-anim">
-                <i class="fas fa-truck-fast"></i>
-            </div>
-        </div>
-
-        <div class="stepper-timeline">
-            <div class="stepper-progress-line"></div>
-            <div class="step-item">
-                <div class="step-marker"></div>
-                <span class="step-title">Đã tiếp nhận yêu cầu</span>
-                <span class="step-desc">Hệ thống ghi nhận bưu gửi mới thành công.</span>
-                <span class="step-time">Đang cập nhật...</span>
-            </div>
-            <div class="step-item">
-                <div class="step-marker"></div>
-                <span class="step-title">Đang xử lý tại kho bãi</span>
-                <span class="step-desc">Kiểm đếm trọng lượng và phân loại tuyến.</span>
-                <span class="step-time">Đang cập nhật...</span>
-            </div>
-            <div class="step-item">
-                <div class="step-marker"></div>
-                <span class="step-title">Đang vận chuyển</span>
-                <span class="step-desc">Bưu gửi đang được luân chuyển tới người nhận.</span>
-                <span class="step-time">Đang cập nhật...</span>
-            </div>
-            <div class="step-item">
-                <div class="step-marker"></div>
-                <span class="step-title">Giao hàng thành công</span>
-                <span class="step-desc">Người nhận đã xác nhận ký nhận đơn hàng.</span>
-                <span class="step-time">Đang đợi cập nhật...</span>
-            </div>
-        </div>
-    </div>
-
-    <!-- 2. 3 THẺ GIẢI PHÁP CỐT LÕI DẠNG ẢNH NỀN LỚN (MURPHY SIGNATURE) -->
-    <section class="sd-fullbleed sd-m-section sd-m-section--white" aria-labelledby="sd-sol-title">
+    <!-- 1. BRIGHT SPLIT HERO (MOCKUP 1: ROYAL NAVY + SOFT ICE + SKY BLUE) -->
+    <section class="sd-fullbleed sd-bm-hero" aria-label="Giải pháp giao nhận hàng hóa toàn quốc">
         <div class="sd-container">
-            <div class="sd-m-head sd-reveal">
-                <span class="sd-m-tag">Giải pháp trọng tâm</span>
-                <h2 id="sd-sol-title" class="sd-m-h2">Vận hành trọn gói từ kho đến tay người nhận</h2>
-                <p class="sd-m-lead">Ba trụ cột dịch vụ nội địa giúp tối ưu tốc độ giao hàng, kiểm soát tồn kho và tiết kiệm chi phí vận chuyển cho bạn.</p>
-            </div>
-
-            <div class="sd-m-sol-grid">
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-m-sol-card sd-reveal">
-                    <div class="sd-m-sol-bg" style="background-image: url('/images/hero-logistics-bg.jpg');"></div>
-                    <div class="sd-m-sol-overlay"></div>
-                    <div class="sd-m-sol-body">
-                        <span class="sd-m-sol-pill orange">≤ 2 kg · Từ 8.000đ</span>
-                        <div class="sd-m-sol-bar"></div>
-                        <h3>Chuyển phát nhanh toàn quốc</h3>
-                        <p>Đồng giá minh bạch cho bưu gửi nhẹ trên cả 3 tuyến Nội miền, Cận miền và Liên miền.</p>
-                        <span class="sd-m-sol-cta">Xem biểu phí cơ bản <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-                    </div>
-                </a>
-
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-m-sol-card sd-reveal sd-delay-1">
-                    <div class="sd-m-sol-bg" style="background-image: url('/images/hero-fleet.jpg'); background-position: center 65%;"></div>
-                    <div class="sd-m-sol-overlay"></div>
-                    <div class="sd-m-sol-body">
-                        <span class="sd-m-sol-pill">&gt; 2 kg · Từ +2.800đ/kg</span>
-                        <div class="sd-m-sol-bar"></div>
-                        <h3>Vận tải hàng nặng &amp; Vượt cân</h3>
-                        <p>Tối ưu cước lũy tiến cho kiện hàng lớn và đơn sỉ liên tỉnh, giảm đơn giá sâu khi trên 100kg.</p>
-                        <span class="sd-m-sol-cta">Xem bảng phụ phí <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-                    </div>
-                </a>
-
-                <a asp-controller="Customer" asp-action="CreateOrder" class="sd-m-sol-card sd-reveal sd-delay-2">
-                    <div class="sd-m-sol-bg" style="background-image: url('/images/about-warehouse.jpg');"></div>
-                    <div class="sd-m-sol-overlay"></div>
-                    <div class="sd-m-sol-body">
-                        <span class="sd-m-sol-pill cyan">Kho vận &amp; COD 24/7</span>
-                        <div class="sd-m-sol-bar"></div>
-                        <h3>Kho bãi thông minh &amp; Thu hộ COD</h3>
-                        <p>Kiểm đếm mã vạch, điều phối trung chuyển liên kho và đối soát tiền thu hộ minh bạch.</p>
-                        <span class="sd-m-sol-cta">Tạo đơn hàng ngay <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
-                    </div>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. PHẦN GIỚI THIỆU CHUNG (VỀ SMARTDELIVERY) -->
-    <section id="about-section" class="sd-fullbleed sd-m-section sd-m-section--tint" style="border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0;" aria-labelledby="sd-about-title">
-        <div class="sd-container">
-            <div class="sd-about-grid">
-                <div class="sd-about-media sd-reveal">
-                    <div class="sd-about-img-frame">
-                        <img src="~/images/about-warehouse.jpg" asp-append-version="true" alt="Nhân viên kho SmartDelivery quét mã vạch phân loại bưu kiện" />
-                    </div>
-                    <div class="sd-about-badge">
-                        <strong class="sd-tabular">63 Tỉnh / Thành</strong>
-                        <span>Mạng lưới giao nhận nội địa toàn quốc</span>
-                    </div>
-                </div>
-
-                <div class="sd-about-content sd-reveal sd-delay-1">
-                    <span class="sd-m-tag">Giới thiệu chung · Về chúng tôi</span>
-                    <h2 id="sd-about-title" class="sd-m-h2" style="text-align: left;">Nền tảng giao nhận hàng thông minh phủ sóng toàn quốc</h2>
-                    <div class="sd-gold-bar sd-gold-bar--left" aria-hidden="true"></div>
-
-                    <p class="sd-m-about-p">
-                        <strong>SmartDelivery</strong> là hệ thống quản lý và vận hành giao nhận hàng hóa nội địa toàn quốc, kết nối đồng bộ giữa khách hàng, mạng lưới kho trung chuyển và đội ngũ shipper trên khắp 63 tỉnh thành Việt Nam.
-                    </p>
-                    <p class="sd-m-about-p">
-                        Mọi đơn hàng từ bưu kiện thương mại điện tử đến kiện hàng sỉ liên miền đều được số hóa toàn trình: tự động phân tuyến 3 miền, kiểm soát nhập xuất kho bằng mã vận đơn và cập nhật trạng thái trực tuyến.
+            <div class="sd-bm-hero-grid">
+                <div class="sd-bm-hero-copy">
+                    <h1>Giao nhận hàng hóa toàn quốc nhanh chóng &amp; minh bạch</h1>
+                    <p class="sd-bm-hero-lead">
+                        Giải pháp vận chuyển thông minh cho cá nhân và doanh nghiệp, theo dõi hành trình 24/7.
                     </p>
 
-                    <div class="sd-about-pillars">
-                        <div class="sd-pillar-item">
-                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-route"></i></div>
-                            <div>
-                                <strong style="font-size: 1rem;">Phân tuyến 3 miền tự động &amp; chính xác</strong>
-                                <span style="font-size: 0.92rem;">Tối ưu luồng vận chuyển Nội miền, Cận miền và Liên miền giúp rút ngắn thời gian giao hàng.</span>
-                            </div>
-                        </div>
-                        <div class="sd-pillar-item">
-                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-barcode"></i></div>
-                            <div>
-                                <strong style="font-size: 1rem;">Kiểm soát kho bãi minh bạch theo thời gian thực</strong>
-                                <span style="font-size: 0.92rem;">Ghi nhận rõ từng mốc nhập kho, luân chuyển liên tỉnh và bàn giao shipper.</span>
-                            </div>
-                        </div>
-                        <div class="sd-pillar-item">
-                            <div class="sd-pillar-icon" aria-hidden="true"><i class="fas fa-hand-holding-dollar"></i></div>
-                            <div>
-                                <strong style="font-size: 1rem;">Cước phí công khai &amp; Đối soát COD nhanh gọn</strong>
-                                <span style="font-size: 0.92rem;">Biểu phí niêm yết rõ ràng theo trọng lượng thực tế, không phát sinh phụ phí ẩn.</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div style="display: flex; flex-wrap: wrap; gap: 1rem;">
-                        <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-primary sd-m-btn-lg">
-                            Khám phá biểu phí <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                    <div class="sd-bm-hero-actions">
+                        <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-primary sd-m-btn-lg">
+                            Tạo đơn gửi hàng <i class="fas fa-arrow-right" aria-hidden="true"></i>
                         </a>
                         <a href="#home-estimator" class="sd-btn sd-btn-outline sd-m-btn-lg">
-                            <i class="fas fa-calculator" aria-hidden="true"></i> Ước tính cước ngay
+                            Ước tính cước
                         </a>
+                    </div>
+
+                    <!-- Elevated White Dual-Tab Tracking Card -->
+                    <div class="sd-bm-console">
+                        <div class="sd-bm-console-tabs" role="tablist" aria-label="Tiện ích tra cứu và ước tính cước">
+                            <button id="bm-tab-track" type="button" role="tab" aria-selected="true" aria-controls="bm-pane-track" class="sd-bm-console-tab active" data-console-tab="track">
+                                Tra cứu vận đơn
+                            </button>
+                            <button id="bm-tab-quote" type="button" role="tab" aria-selected="false" aria-controls="bm-pane-quote" class="sd-bm-console-tab" data-console-tab="quote">
+                                Ước tính cước nhanh
+                            </button>
+                        </div>
+
+                        <div class="sd-bm-console-body">
+                            <!-- Tab 1: Instant Waybill Tracking -->
+                            <div id="bm-pane-track" role="tabpanel" aria-labelledby="bm-tab-track" class="sd-bm-console-pane active">
+                                <div class="sd-bm-track-row">
+                                    <input id="input-track" type="text" class="sd-bm-track-input" placeholder="Nhập mã vận đơn (VD: DH123456)..." aria-label="Nhập mã vận đơn" autocomplete="off" />
+                                    <button id="btn-track" type="button" class="sd-btn sd-btn-accent sd-bm-track-btn">
+                                        Tra cứu
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Tab 2: Quick Route Presets -> Canonical #home-estimator -->
+                            <div id="bm-pane-quote" role="tabpanel" aria-labelledby="bm-tab-quote" class="sd-bm-console-pane">
+                                <div class="sd-bm-quick-routes">
+                                    <button type="button" class="sd-bm-route-preset active" data-quick-from="Hà Nội" data-quick-to="TP. Hồ Chí Minh">
+                                        <strong>Hà Nội &rarr; TP. HCM</strong>
+                                        <span>Liên miền · Từ 8.000đ</span>
+                                    </button>
+                                    <button type="button" class="sd-bm-route-preset" data-quick-from="Hà Nội" data-quick-to="Hải Phòng">
+                                        <strong>Hà Nội &rarr; Hải Phòng</strong>
+                                        <span>Nội miền · Từ 8.000đ</span>
+                                    </button>
+                                    <button type="button" class="sd-bm-route-preset" data-quick-from="TP. Hồ Chí Minh" data-quick-to="Đà Nẵng">
+                                        <strong>TP. HCM &rarr; Đà Nẵng</strong>
+                                        <span>Cận miền · Từ 8.000đ</span>
+                                    </button>
+                                    <button type="button" class="sd-bm-route-preset" data-quick-from="TP. Hồ Chí Minh" data-quick-to="Cần Thơ">
+                                        <strong>TP. HCM &rarr; Cần Thơ</strong>
+                                        <span>Nội miền · Từ 8.000đ</span>
+                                    </button>
+                                </div>
+                                <div class="sd-bm-quick-foot">
+                                    <a href="#home-estimator" id="btn-bm-jump-estimator" class="sd-btn sd-btn-accent">
+                                        Mở bảng ước tính cước <i class="fas fa-arrow-down" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Seamless Studio Fleet + 2 Floating White Stat Pills -->
+                <div class="sd-bm-hero-visual">
+                    <div class="sd-bm-stat-pill sd-bm-stat-pill--top">
+                        <span class="sd-bm-stat-ico" aria-hidden="true">
+                            <i class="fas fa-location-dot"></i>
+                        </span>
+                        <div>
+                            <span class="sd-bm-stat-val">63</span>
+                            <span class="sd-bm-stat-label">Tỉnh / Thành phố</span>
+                        </div>
+                    </div>
+
+                    <img src="~/images/hero-fleet.jpg" asp-append-version="true" alt="Đội xe vận chuyển SmartDelivery giao nhận hàng hóa toàn quốc" class="sd-bm-fleet-img" />
+
+                    <div class="sd-bm-stat-pill sd-bm-stat-pill--bottom">
+                        <span class="sd-bm-stat-ico" aria-hidden="true">
+                            <i class="fas fa-tag"></i>
+                        </span>
+                        <div>
+                            <span class="sd-bm-stat-label">Cước chỉ từ</span>
+                            <span class="sd-bm-stat-val">8.000đ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KẾT QUẢ TRA CỨU VẬN ĐƠN (Ẩn mặc định, hiện khi bấm Tra cứu) -->
+            <div id="tracking-result-container" class="tracking-timeline-card" style="display: none; text-align: left;">
+                <div class="stepper-header">
+                    <div>
+                        <span class="sd-field-label" style="margin-bottom: 0.15rem;">Đơn hàng của bạn</span>
+                        <h4 id="track-code-disp" class="sd-mono" style="margin: 0; font-size: 1.25rem; font-weight: 700; color: var(--sd-primary);">DH123456</h4>
+                    </div>
+                    <span id="track-status-badge" class="badge badge-info">Đang vận chuyển</span>
+                </div>
+
+                <div class="truck-line-anim-wrapper" aria-hidden="true">
+                    <div class="truck-line-progress"></div>
+                    <div class="truck-icon-anim">
+                        <i class="fas fa-truck-fast"></i>
+                    </div>
+                </div>
+
+                <div class="stepper-timeline">
+                    <div class="stepper-progress-line"></div>
+                    <div class="step-item">
+                        <div class="step-marker"></div>
+                        <span class="step-title">Đã tiếp nhận yêu cầu</span>
+                        <span class="step-desc">Hệ thống ghi nhận bưu gửi mới thành công.</span>
+                        <span class="step-time">Đang cập nhật...</span>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-marker"></div>
+                        <span class="step-title">Đang xử lý tại kho bãi</span>
+                        <span class="step-desc">Kiểm đếm trọng lượng và phân loại tuyến.</span>
+                        <span class="step-time">Đang cập nhật...</span>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-marker"></div>
+                        <span class="step-title">Đang vận chuyển</span>
+                        <span class="step-desc">Bưu gửi đang được luân chuyển tới người nhận.</span>
+                        <span class="step-time">Đang cập nhật...</span>
+                    </div>
+                    <div class="step-item">
+                        <div class="step-marker"></div>
+                        <span class="step-title">Giao hàng thành công</span>
+                        <span class="step-desc">Người nhận đã xác nhận ký nhận đơn hàng.</span>
+                        <span class="step-time">Đang đợi cập nhật...</span>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 4. DẢI THỐNG KÊ QUY MÔ (ANIMATED COUNT-UP STATS) -->
-    <section class="sd-fullbleed sd-m-stats-band" aria-label="Thống kê năng lực vận hành">
+    <!-- 2. DỊCH VỤ NỔI BẬT ON #FFFFFF (EXACT MOCKUP 1) -->
+    <section id="services-section" class="sd-fullbleed sd-bm-section sd-bm-section--white" aria-labelledby="sd-services-title">
         <div class="sd-container">
-            <div class="sd-m-stats-grid">
-                <div class="sd-m-stat-box sd-reveal">
-                    <span class="sd-m-stat-num" data-count-target="63" data-count-suffix="">63</span>
-                    <span class="sd-m-stat-title">Tỉnh / Thành phố</span>
-                    <span class="sd-m-stat-sub">Phủ sóng toàn quốc Việt Nam</span>
+            <div class="sd-bm-section-head">
+                <h2 id="sd-services-title">Dịch vụ nổi bật</h2>
+            </div>
+
+            <div class="sd-bm-services-grid">
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-bm-service-card">
+                    <div>
+                        <span class="sd-bm-service-ico" aria-hidden="true">
+                            <i class="fas fa-box-open"></i>
+                        </span>
+                        <h3>Chuyển phát nhanh &le; 2kg</h3>
+                        <p>Giao hàng nhanh toàn quốc, tối ưu chi phí cho các đơn hàng nhỏ và tài liệu theo 6 nấc đồng giá minh bạch.</p>
+                    </div>
+                    <span class="sd-bm-service-link">Xem biểu phí cơ bản <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                </a>
+
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-bm-service-card">
+                    <div>
+                        <span class="sd-bm-service-ico" aria-hidden="true">
+                            <i class="fas fa-truck"></i>
+                        </span>
+                        <h3>Vận tải hàng nặng</h3>
+                        <p>Vận chuyển lô hàng cồng kềnh, hàng gom liên tỉnh với tải trọng lớn và đơn giá lũy tiến rõ ràng theo kg.</p>
+                    </div>
+                    <span class="sd-bm-service-link">Xem phụ phí vượt cân <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                </a>
+
+                <a asp-controller="Customer" asp-action="CreateOrder" class="sd-bm-service-card">
+                    <div>
+                        <span class="sd-bm-service-ico" aria-hidden="true">
+                            <i class="fas fa-warehouse"></i>
+                        </span>
+                        <h3>Kho vận &amp; Thu hộ COD</h3>
+                        <p>Lưu kho mã vạch, đóng gói, điều chuyển liên kho và thu hộ COD an toàn, minh bạch, chính xác theo từng đơn.</p>
+                    </div>
+                    <span class="sd-bm-service-link">Tạo đơn gửi hàng <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. QUY TRÌNH VẬN HÀNH & KHO BÃI ON #F5F8FC -->
+    <section id="about-section" class="sd-fullbleed sd-bm-section sd-bm-section--ice" aria-labelledby="sd-ops-title">
+        <div class="sd-container">
+            <div class="sd-bm-section-head">
+                <h2 id="sd-ops-title">Quy trình vận hành &amp; kho bãi khép kín</h2>
+                <p>Mọi kiện hàng đều được chuẩn hóa từ bước tạo vận đơn, quét mã vạch nhập kho 3 miền, điều chuyển liên kho đến giao hàng và đối soát COD.</p>
+            </div>
+
+            <div class="sd-bm-ops-grid">
+                <div class="sd-bm-ops-photo">
+                    <img src="~/images/about-warehouse.jpg" asp-append-version="true" alt="Nhân viên kho SmartDelivery quét mã vạch phân loại bưu kiện" />
                 </div>
-                <div class="sd-m-stat-box sd-reveal sd-delay-1">
-                    <span class="sd-m-stat-num" data-count-target="98.2" data-count-decimals="1" data-count-suffix="%">98.2%</span>
-                    <span class="sd-m-stat-title">Giao hàng đúng hẹn</span>
-                    <span class="sd-m-stat-sub">Tỷ lệ hoàn thành đơn ổn định</span>
-                </div>
-                <div class="sd-m-stat-box sd-reveal sd-delay-2">
-                    <span class="sd-m-stat-num" data-count-target="3" data-count-suffix=" Tuyến">3 Tuyến</span>
-                    <span class="sd-m-stat-title">Nội · Cận · Liên miền</span>
-                    <span class="sd-m-stat-sub">Phân loại tự động chuẩn xác</span>
-                </div>
-                <div class="sd-m-stat-box sd-reveal sd-delay-3">
-                    <span class="sd-m-stat-num">24/7</span>
-                    <span class="sd-m-stat-title">Theo dõi trực tuyến</span>
-                    <span class="sd-m-stat-sub">Cập nhật hành trình theo từng chặng</span>
+
+                <div class="sd-bm-ops-steps" aria-label="Quy trình xử lý vận đơn 4 chặng">
+                    <div class="sd-bm-ops-step">
+                        <span class="sd-bm-step-num">01</span>
+                        <div>
+                            <h3>Tiếp nhận &amp; in nhãn vận đơn</h3>
+                            <p>Khách hàng tạo đơn trực tuyến, hệ thống tính cước tự động theo tuyến và xuất phiếu mã vạch chuẩn in nhiệt.</p>
+                        </div>
+                    </div>
+
+                    <div class="sd-bm-ops-step">
+                        <span class="sd-bm-step-num">02</span>
+                        <div>
+                            <h3>Nhập kho 3 miền</h3>
+                            <p>Kho bãi tiếp nhận, đối chiếu khối lượng thực tế và phân luồng tuyến Nội miền, Cận miền hoặc Liên miền.</p>
+                        </div>
+                    </div>
+
+                    <div class="sd-bm-ops-step">
+                        <span class="sd-bm-step-num">03</span>
+                        <div>
+                            <h3>Trung chuyển liên kho</h3>
+                            <p>Điều phối lệnh chuyển kho có kiểm đếm mã vạch hai đầu, ghi nhận đầy đủ trạng thái bàn giao trên hệ thống.</p>
+                        </div>
+                    </div>
+
+                    <div class="sd-bm-ops-step">
+                        <span class="sd-bm-step-num">04</span>
+                        <div>
+                            <h3>Giao hàng &amp; đối soát COD</h3>
+                            <p>Shipper nhận phân công theo ca, cập nhật trạng thái giao hàng thời gian thực và hoàn tất đối soát tiền thu hộ.</p>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
 
-    <!-- 5. LĨNH VỰC & NGÀNH HÀNG PHỤC VỤ (MURPHY INDUSTRIES SECTION — 100% NỘI ĐỊA) -->
-    <section class="sd-fullbleed sd-m-section sd-m-section--white" aria-labelledby="sd-ind-title">
+    <!-- 4. ƯỚC TÍNH CƯỚC TỨC THÌ ON #FFFFFF -->
+    <section id="home-estimator" class="sd-fullbleed sd-bm-section sd-bm-section--white" aria-labelledby="sd-estimator-title">
         <div class="sd-container">
-            <div class="sd-m-head sd-reveal">
-                <span class="sd-m-tag">Lĩnh vực phục vụ</span>
-                <h2 id="sd-ind-title" class="sd-m-h2">Tối ưu cho từng nhóm ngành hàng nội địa</h2>
-                <p class="sd-m-lead">Quy trình đóng gói, phân loại và giao nhận linh hoạt đáp ứng đặc thù hàng hóa của shop online lẫn doanh nghiệp phân phối.</p>
+            <div class="sd-bm-section-head">
+                <h2 id="sd-estimator-title">Ước tính cước tức thì</h2>
+                <p>Chọn tỉnh gửi, tỉnh nhận và khối lượng thực tế để kiểm tra tuyến phân loại cùng báo giá chi tiết theo biểu phí niêm yết.</p>
             </div>
 
-            <div class="sd-m-ind-grid">
-                <article class="sd-m-ind-card sd-reveal">
-                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-cart-shopping"></i></div>
-                    <h3>Thương mại điện tử</h3>
-                    <p>Xử lý đơn số lượng lớn, in nhãn mã vạch nhanh, thu hộ COD và cập nhật trạng thái tự động cho shop online.</p>
-                </article>
-                <article class="sd-m-ind-card sd-reveal sd-delay-1">
-                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-shirt"></i></div>
-                    <h3>Thời trang &amp; Mỹ phẩm</h3>
-                    <p>Cước siêu tiết kiệm cho bưu gửi nhẹ dưới 2kg, bảo quản sạch sẽ và giao nhanh tận tay người mua toàn quốc.</p>
-                </article>
-                <article class="sd-m-ind-card sd-reveal sd-delay-2">
-                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-microchip"></i></div>
-                    <h3>Điện tử &amp; Gia dụng</h3>
-                    <p>Kiểm đếm chặt chẽ tại kho trung chuyển, phân luồng hàng dễ vỡ và theo dõi hành trình rõ ràng từng chặng.</p>
-                </article>
-                <article class="sd-m-ind-card sd-reveal sd-delay-3">
-                    <div class="sd-m-ind-icon" aria-hidden="true"><i class="fas fa-boxes-packing"></i></div>
-                    <h3>Hàng sỉ &amp; Phân phối</h3>
-                    <p>Vận chuyển kiện nặng liên tỉnh với đơn giá vượt cân ưu đãi, giảm sâu từ mốc 101kg trở lên cho đại lý.</p>
-                </article>
-            </div>
-        </div>
-    </section>
-
-    <!-- 6. CÔNG CỤ ƯỚC TÍNH CƯỚC NHANH -->
-    <section id="home-estimator" class="sd-fullbleed sd-m-section sd-m-section--tint" style="border-top: 1px solid #e2e8f0;" aria-labelledby="sd-estimator-title">
-        <div class="sd-container">
-            <div class="sd-m-head sd-reveal">
-                <span class="sd-m-tag">Ước tính cước nhanh</span>
-                <h2 id="sd-estimator-title" class="sd-m-h2">Tính Cước Giao Hàng Toàn Quốc Tức Thì</h2>
-                <p class="sd-m-lead">Chọn tỉnh gửi, tỉnh nhận và trọng lượng thực tế để xem báo giá chuẩn theo hệ thống 3 tuyến.</p>
-            </div>
-
-            <div class="sd-calc-split sd-reveal" style="margin-bottom: 0;">
+            <div class="sd-calc-split" style="margin-bottom: 0;">
                 <div>
                     <div class="sd-route-inputs">
                         <div>
-                            <label for="home-sender-prov" class="sd-field-label">Tỉnh/thành gửi</label>
+                            <label for="home-sender-prov" class="sd-field-label">Tỉnh / Thành gửi</label>
                             <div class="sd-select-wrap">
-                                <select id="home-sender-prov" style="font-size: 1rem; padding: 0.8rem 0.95rem;">
+                                <select id="home-sender-prov">
                                     @foreach (var prov in provinces)
                                     {
                                         if (prov == "Hà Nội")
@@ -412,9 +532,9 @@ else
                         </button>
 
                         <div>
-                            <label for="home-receiver-prov" class="sd-field-label">Tỉnh/thành nhận</label>
+                            <label for="home-receiver-prov" class="sd-field-label">Tỉnh / Thành nhận</label>
                             <div class="sd-select-wrap">
-                                <select id="home-receiver-prov" style="font-size: 1rem; padding: 0.8rem 0.95rem;">
+                                <select id="home-receiver-prov">
                                     @foreach (var prov in provinces)
                                     {
                                         if (prov == "TP. Hồ Chí Minh")
@@ -434,11 +554,11 @@ else
                     <div class="sd-weight-block">
                         <div class="sd-weight-header">
                             <label for="home-weight-num" class="sd-field-label" style="margin: 0;">Khối lượng bưu gửi</label>
-                            <span class="sd-weight-badge" style="font-size: 1.08rem;"><span id="home-weight-val">1.50</span> kg</span>
+                            <span class="sd-weight-badge"><span id="home-weight-val">1.50</span> kg</span>
                         </div>
                         <div class="sd-weight-controls">
-                            <input id="home-weight-slider" type="range" min="0.01" max="150" step="0.05" value="1.5" class="slider-premium" style="flex: 1;" aria-label="Thanh trượt khối lượng" />
-                            <input id="home-weight-num" type="number" step="0.01" min="0.01" max="5000" value="1.5" class="sd-number-input" style="font-size: 1rem; padding: 0.65rem 0.85rem;" aria-label="Nhập khối lượng (kg)" />
+                            <input id="home-weight-slider" type="range" min="0.01" max="150" step="0.05" value="1.5" class="slider-premium" aria-label="Thanh trượt khối lượng" />
+                            <input id="home-weight-num" type="number" step="0.01" min="0.01" max="5000" value="1.5" class="sd-number-input" aria-label="Nhập khối lượng (kg)" />
                         </div>
                         <div class="sd-presets" aria-label="Chọn nhanh khối lượng">
                             <button type="button" class="sd-preset-chip" data-home-weight="0.5">0.5 kg</button>
@@ -453,37 +573,42 @@ else
                     <button id="btn-home-calculate" type="button" class="sd-btn sd-btn-primary sd-m-btn-lg" style="width: 100%;">
                         <i class="fas fa-calculator" aria-hidden="true"></i> Tính cước dự kiến
                     </button>
+
+                    <p class="sd-bm-estimator-note">
+                        <i class="fas fa-circle-info" aria-hidden="true"></i>
+                        <span>Bưu gửi trên 2 kg được làm tròn lên theo từng 1 kg (<code>Math.ceil</code>) cho phần vượt cân.</span>
+                    </p>
                 </div>
 
                 <div class="sd-calc-panel-right" aria-live="polite">
                     <div>
-                        <span class="sd-receipt-total-label">Tổng cước dự kiến</span>
-                        <div class="sd-calc-big-price sd-m-big-price">
+                        <span class="sd-receipt-total-label">Tổng cước dự kiến (VNĐ)</span>
+                        <div class="sd-calc-big-price" style="margin-top: 0.35rem;">
                             <span id="home-result-price" class="sd-num">0</span>
                             <span class="sd-unit">đ</span>
                         </div>
                     </div>
 
-                    <div style="display: flex; flex-direction: column; gap: 0.65rem;">
-                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                    <div style="display: flex; flex-direction: column; gap: 0.55rem;">
+                        <div class="sd-receipt-row">
                             <span>Tuyến vận chuyển</span>
                             <span id="home-route-type" class="sd-receipt-route">--</span>
                         </div>
-                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                        <div class="sd-receipt-row">
                             <span>Khối lượng tính cước</span>
-                            <span id="home-result-weight" class="sd-receipt-val">-- kg</span>
+                            <strong id="home-result-weight">-- kg</strong>
                         </div>
-                        <div class="sd-receipt-row" style="font-size: 0.95rem;">
+                        <div class="sd-receipt-row">
                             <span>Phí cơ bản</span>
-                            <span id="home-base-price" class="sd-receipt-val">--</span>
+                            <strong id="home-base-price">--</strong>
                         </div>
-                        <div class="sd-receipt-row" style="border-bottom: none; padding-bottom: 0; font-size: 0.95rem;">
+                        <div class="sd-receipt-row" style="border-bottom: none; padding-bottom: 0;">
                             <span>Phụ phí vượt cân</span>
-                            <span id="home-overweight-price" class="sd-receipt-val">--</span>
+                            <strong id="home-overweight-price">--</strong>
                         </div>
                     </div>
 
-                    <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg" style="width: 100%;">
+                    <a asp-controller="Home" asp-action="Pricing" class="sd-btn sd-btn-accent" style="width: 100%;">
                         Xem biểu phí chi tiết <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </a>
                 </div>
@@ -491,104 +616,113 @@ else
         </div>
     </section>
 
-    <!-- 7. BẢNG GIÁ TỔNG QUAN & CTA CUỐI TRANG -->
-    <section id="pricing-section" class="sd-section" style="border-top: 1px solid #e2e8f0;" aria-labelledby="sd-pricing-teaser-title">
-        <div class="sd-m-head sd-reveal">
-            <span class="sd-m-tag">Biểu phí niêm yết</span>
-            <h2 id="sd-pricing-teaser-title" class="sd-m-h2">Bảng Giá Giao Nhận Toàn Quốc</h2>
-            <p class="sd-m-lead">Minh bạch theo từng nấc trọng lượng, tối ưu cho cả đơn lẻ lẫn hàng nặng liên tỉnh.</p>
-        </div>
-
-        <div class="sd-pricing-teaser-grid">
-            <div class="sd-tier-card featured sd-reveal">
-                <div>
-                    <div class="sd-tier-top">
-                        <div>
-                            <h3 class="sd-tier-title" style="font-size: 1.5rem;">Biểu phí cơ bản</h3>
-                            <p class="sd-tier-desc" style="font-size: 0.95rem;">Bưu gửi nhẹ, tài liệu &amp; đơn thương mại điện tử</p>
-                        </div>
-                        <span class="sd-tier-badge orange">≤ 2 kg</span>
-                    </div>
-
-                    <div class="sd-tier-price">
-                        <span class="sd-tier-price-prefix">Chỉ từ</span>
-                        <span class="sd-tier-price-value accent" style="font-size: 2.75rem;">8.000đ</span>
-                        <span class="sd-tier-price-unit">/ 0 – 100g</span>
-                    </div>
-
-                    <ul class="sd-tier-list" style="font-size: 0.98rem;">
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
-                            <span>6 nấc khối lượng rõ ràng từ <strong>100g đến 2kg</strong> (tối đa 30.000đ).</span>
-                        </li>
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
-                            <span>Đồng giá minh bạch cho cả 3 tuyến Nội miền, Cận miền và Liên miền.</span>
-                        </li>
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #ea580c;" aria-hidden="true"></i>
-                            <span>Giao nhận tận nơi trên toàn bộ 63 tỉnh thành Việt Nam.</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-btn sd-btn-accent sd-m-btn-lg" style="width: 100%;">
-                    Xem bảng cước dưới 2kg <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </a>
+    <!-- 5. BIỂU PHÍ MINH BẠCH & 4 NGÀNH HÀNG PHỤC VỤ ON #F5F8FC -->
+    <section id="pricing-section" class="sd-fullbleed sd-bm-section sd-bm-section--ice" aria-labelledby="sd-pricing-title">
+        <div class="sd-container">
+            <div class="sd-bm-section-head">
+                <h2 id="sd-pricing-title">Biểu phí minh bạch</h2>
+                <p>Cấu trúc giá rõ ràng theo trọng lượng thực tế, không phát sinh phụ phí ẩn giữa bưu gửi tiêu chuẩn và kiện hàng nặng liên tỉnh.</p>
             </div>
 
-            <div class="sd-tier-card sd-reveal sd-delay-1">
-                <div>
-                    <div class="sd-tier-top">
-                        <div>
-                            <h3 class="sd-tier-title" style="font-size: 1.5rem;">Hàng vượt cân</h3>
-                            <p class="sd-tier-desc" style="font-size: 0.95rem;">Kiện hàng nặng &amp; vận chuyển sỉ liên tỉnh</p>
+            <div class="sd-bm-tiers-grid">
+                <div class="sd-bm-tier-card sd-bm-tier-card--featured">
+                    <div>
+                        <div class="sd-bm-tier-head">
+                            <div>
+                                <h3>Biểu phí cơ bản</h3>
+                                <p>Bưu gửi nhẹ, tài liệu &amp; đơn thương mại điện tử</p>
+                            </div>
+                            <span class="badge badge-info sd-mono">&le; 2 kg</span>
                         </div>
-                        <span class="sd-tier-badge blue">&gt; 2 kg</span>
+
+                        <div class="sd-bm-tier-price">
+                            <span class="sd-bm-tier-price-num">8.000đ</span>
+                            <span class="sd-bm-tier-price-unit">/ 0 – 100g (tối đa 30.000đ đến 2 kg)</span>
+                        </div>
+
+                        <ul class="sd-bm-tier-list">
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span>6 nấc khối lượng rõ ràng từ <strong>100g đến 2 kg</strong>.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span>Đồng giá minh bạch cho cả 3 tuyến Nội miền, Cận miền và Liên miền.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span>Hỗ trợ in nhãn vận đơn và tra cứu trạng thái trực tuyến.</span></li>
+                        </ul>
                     </div>
 
-                    <div class="sd-tier-price">
-                        <span class="sd-tier-price-prefix">Phụ phí từ</span>
-                        <span class="sd-tier-price-value primary" style="font-size: 2.75rem;">+2.800đ</span>
-                        <span class="sd-tier-price-unit">/ kg tiếp theo</span>
-                    </div>
-
-                    <ul class="sd-tier-list" style="font-size: 0.98rem;">
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
-                            <span><strong>3kg – 100kg:</strong> +2.800đ (Nội miền), +3.900đ (Cận miền), +5.000đ (Liên miền).</span>
-                        </li>
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
-                            <span><strong>Trên 100kg:</strong> Đơn giá giảm sâu chỉ còn từ +1.300đ đến +3.200đ / kg.</span>
-                        </li>
-                        <li>
-                            <i class="fas fa-check-circle" style="color: #2563eb;" aria-hidden="true"></i>
-                            <span>Chiết khấu lên đến 30% cho doanh nghiệp gửi từ 100 đơn/tháng.</span>
-                        </li>
-                    </ul>
+                    <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-btn sd-btn-primary" style="width: 100%;">
+                        Xem bảng cước dưới 2 kg
+                    </a>
                 </div>
 
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-btn sd-btn-primary sd-m-btn-lg" style="width: 100%;">
-                    Xem bảng phụ phí vượt cân <i class="fas fa-arrow-right" aria-hidden="true"></i>
-                </a>
+                <div class="sd-bm-tier-card">
+                    <div>
+                        <div class="sd-bm-tier-head">
+                            <div>
+                                <h3>Hàng vượt cân</h3>
+                                <p>Kiện hàng nặng &amp; vận chuyển sỉ liên tỉnh</p>
+                            </div>
+                            <span class="badge badge-neutral sd-mono">&gt; 2 kg</span>
+                        </div>
+
+                        <div class="sd-bm-tier-price">
+                            <span class="sd-bm-tier-price-num">+2.800đ</span>
+                            <span class="sd-bm-tier-price-unit">/ kg tiếp theo (Nội miền)</span>
+                        </div>
+
+                        <ul class="sd-bm-tier-list">
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span><strong>3 kg – 100 kg:</strong> +2.800đ (Nội miền), +3.900đ (Cận miền), +5.000đ (Liên miền).</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span><strong>Trên 100 kg:</strong> Đơn giá giảm sâu chỉ còn từ +1.300đ đến +3.200đ / kg.</span></li>
+                            <li><i class="fas fa-check" aria-hidden="true"></i><span>Điều phối qua mạng lưới kho trung chuyển liên tỉnh có kiểm đếm mã vạch.</span></li>
+                        </ul>
+                    </div>
+
+                    <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-btn sd-btn-outline" style="width: 100%;">
+                        Xem bảng phụ phí vượt cân
+                    </a>
+                </div>
+            </div>
+
+            <div class="sd-bm-industries-head">
+                <h3>Ngành hàng phục vụ</h3>
+                <p>Chuẩn hóa quy trình tiếp nhận, phân loại và giao nhận cho cả cửa hàng bán lẻ lẫn đơn vị phân phối sỉ.</p>
+            </div>
+
+            <div class="sd-bm-industries-grid">
+                <article class="sd-bm-industry-card">
+                    <h4>Thương mại điện tử</h4>
+                    <p>Lên đơn số lượng lớn, in nhãn mã vạch nhanh, thu hộ COD và cập nhật tiến độ giao hàng tự động.</p>
+                </article>
+                <article class="sd-bm-industry-card">
+                    <h4>Thời trang &amp; Mỹ phẩm</h4>
+                    <p>Cước tiết kiệm cho bưu gửi nhẹ dưới 2 kg, phân loại sạch sẽ và giao nhận toàn quốc.</p>
+                </article>
+                <article class="sd-bm-industry-card">
+                    <h4>Điện tử &amp; Gia dụng</h4>
+                    <p>Kiểm đếm chặt chẽ tại kho trung chuyển, phân luồng hàng dễ vỡ và theo dõi rõ từng chặng.</p>
+                </article>
+                <article class="sd-bm-industry-card">
+                    <h4>Hàng sỉ &amp; Phân phối</h4>
+                    <p>Vận chuyển kiện nặng liên tỉnh với bậc giá vượt cân ưu đãi từ mốc trên 100 kg.</p>
+                </article>
             </div>
         </div>
     </section>
 
-    <section class="sd-cta-banner sd-reveal" aria-label="Bắt đầu gửi hàng cùng SmartDelivery">
-        <div class="sd-cta-banner-copy">
-            <span class="sd-cta-banner-tag" style="font-size: 0.82rem;">Đồng hành cùng doanh nghiệp Việt</span>
-            <h3 style="font-size: clamp(1.6rem, 2.8vw, 2.1rem);">Sẵn sàng tối ưu quy trình giao nhận của bạn?</h3>
-            <p style="font-size: 1.02rem;">Tạo tài khoản miễn phí để lên đơn nhanh chóng, in vận đơn tự động và quản lý toàn bộ hành trình hàng hóa trên một nền tảng duy nhất.</p>
-        </div>
-        <div class="sd-cta-banner-actions">
-            <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent sd-m-btn-lg">
-                <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn mới ngay
-            </a>
-            <a asp-area="Identity" asp-page="/Account/Register" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg">
-                <i class="fas fa-user-plus" aria-hidden="true"></i> Đăng ký tài khoản
-            </a>
+    <!-- 6. ROUNDED #0B1F3A CLOSING CTA BANNER INSIDE CONTAINER -->
+    <section class="sd-fullbleed sd-bm-cta-section" aria-label="Bắt đầu gửi hàng cùng SmartDelivery">
+        <div class="sd-container">
+            <div class="sd-bm-cta-card">
+                <div class="sd-bm-cta-copy">
+                    <h2>Sẵn sàng gửi hàng cùng SmartDelivery?</h2>
+                    <p>Tạo tài khoản để lên đơn nhanh chóng, in nhãn vận đơn và theo dõi toàn bộ hành trình hàng hóa 63 tỉnh thành.</p>
+                </div>
+                <div class="sd-bm-cta-actions">
+                    <a asp-controller="Customer" asp-action="CreateOrder" class="sd-btn sd-btn-accent sd-m-btn-lg">
+                        Tạo đơn gửi hàng
+                    </a>
+                    <a asp-area="Identity" asp-page="/Account/Register" class="sd-btn sd-btn-ghost-dark sd-m-btn-lg">
+                        Đăng ký tài khoản
+                    </a>
+                </div>
+            </div>
         </div>
     </section>
 }
@@ -597,11 +731,49 @@ else
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Đảo ngược tỉnh gửi / nhận
-            const swapBtn = document.getElementById('btn-home-swap');
+            // Chuyển tab trên Dual-Tab Tracking Card
+            const consoleTabs = document.querySelectorAll('[data-console-tab]');
+            const paneTrack = document.getElementById('bm-pane-track');
+            const paneQuote = document.getElementById('bm-pane-quote');
+
+            consoleTabs.forEach(tab => {
+                tab.addEventListener('click', function () {
+                    const target = this.getAttribute('data-console-tab');
+                    consoleTabs.forEach(t => {
+                        const isActive = t === this;
+                        t.classList.toggle('active', isActive);
+                        t.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    });
+                    if (paneTrack) paneTrack.classList.toggle('active', target === 'track');
+                    if (paneQuote) paneQuote.classList.toggle('active', target === 'quote');
+                });
+            });
+
+            // Tuyến nhanh trên Tab 2 -> đồng bộ về #home-estimator chính và cuộn mượt
             const senderSelect = document.getElementById('home-sender-prov');
             const receiverSelect = document.getElementById('home-receiver-prov');
+            const quickRouteBtns = document.querySelectorAll('.sd-bm-route-preset');
 
+            quickRouteBtns.forEach(btn => {
+                btn.addEventListener('click', function () {
+                    quickRouteBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const fromProv = this.getAttribute('data-quick-from');
+                    const toProv = this.getAttribute('data-quick-to');
+                    if (senderSelect && receiverSelect && fromProv && toProv) {
+                        senderSelect.value = fromProv;
+                        receiverSelect.value = toProv;
+                        senderSelect.dispatchEvent(new Event('change'));
+                    }
+                    const estimator = document.getElementById('home-estimator');
+                    if (estimator) {
+                        estimator.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+                    }
+                });
+            });
+
+            // Đảo ngược tỉnh gửi / nhận
+            const swapBtn = document.getElementById('btn-home-swap');
             if (swapBtn && senderSelect && receiverSelect) {
                 swapBtn.addEventListener('click', function () {
                     const temp = senderSelect.value;
@@ -611,16 +783,24 @@ else
                 });
             }
 
-            // Preset khối lượng
+            // Preset khối lượng + đồng bộ trạng thái active khi kéo slider / nhập số
             const presetBtns = document.querySelectorAll('[data-home-weight]');
             const weightNum = document.getElementById('home-weight-num');
             const weightSlider = document.getElementById('home-weight-slider');
 
+            function syncPresetActive(rawValue) {
+                const parsed = parseFloat(rawValue);
+                presetBtns.forEach(btn => {
+                    const presetVal = parseFloat(btn.getAttribute('data-home-weight'));
+                    const isMatch = !isNaN(parsed) && Math.abs(parsed - presetVal) < 0.001;
+                    btn.classList.toggle('active', isMatch);
+                });
+            }
+
             presetBtns.forEach(btn => {
                 btn.addEventListener('click', function () {
                     const val = this.getAttribute('data-home-weight');
-                    presetBtns.forEach(b => b.classList.remove('active'));
-                    this.classList.add('active');
+                    syncPresetActive(val);
                     if (weightNum && weightSlider) {
                         weightNum.value = val;
                         weightSlider.value = val;
@@ -630,50 +810,22 @@ else
                 });
             });
 
-            // Scroll Reveal & Animated Count-Up (tôn trọng prefers-reduced-motion)
-            const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const revealEls = document.querySelectorAll('.sd-reveal');
+            if (weightSlider) {
+                weightSlider.addEventListener('input', function () {
+                    syncPresetActive(this.value);
+                });
+                weightSlider.addEventListener('change', function () {
+                    syncPresetActive(this.value);
+                });
+            }
 
-            if (prefersReduced || !('IntersectionObserver' in window)) {
-                revealEls.forEach(el => el.classList.add('is-visible'));
-            } else {
-                const revealObs = new IntersectionObserver((entries, obs) => {
-                    entries.forEach(entry => {
-                        if (entry.isIntersecting) {
-                            entry.target.classList.add('is-visible');
-                            obs.unobserve(entry.target);
-                        }
-                    });
-                }, { threshold: 0.12 });
-                revealEls.forEach(el => revealObs.observe(el));
-
-                // Count-up cho chỉ số thống kê
-                const statEls = document.querySelectorAll('[data-count-target]');
-                const statObs = new IntersectionObserver((entries, obs) => {
-                    entries.forEach(entry => {
-                        if (!entry.isIntersecting) return;
-                        const el = entry.target;
-                        const target = parseFloat(el.getAttribute('data-count-target'));
-                        const decimals = parseInt(el.getAttribute('data-count-decimals') || '0', 10);
-                        const suffix = el.getAttribute('data-count-suffix') || '';
-                        const duration = 900;
-                        let startTime = null;
-
-                        function tick(ts) {
-                            if (!startTime) startTime = ts;
-                            const progress = Math.min((ts - startTime) / duration, 1);
-                            const eased = 1 - Math.pow(1 - progress, 3);
-                            const val = target * eased;
-                            el.textContent = (decimals > 0 ? val.toFixed(decimals) : Math.round(val)) + suffix;
-                            if (progress < 1) requestAnimationFrame(tick);
-                            else el.textContent = (decimals > 0 ? target.toFixed(decimals) : target) + suffix;
-                        }
-
-                        requestAnimationFrame(tick);
-                        obs.unobserve(el);
-                    });
-                }, { threshold: 0.35 });
-                statEls.forEach(el => statObs.observe(el));
+            if (weightNum) {
+                weightNum.addEventListener('input', function () {
+                    syncPresetActive(this.value);
+                });
+                weightNum.addEventListener('change', function () {
+                    syncPresetActive(this.value);
+                });
             }
         });
     </script>

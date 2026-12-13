@@ -1,389 +1,423 @@
 @{
     ViewData["Title"] = "Báo cáo Thống kê Đơn hàng";
     var byStatus = ViewBag.ByStatus as List<dynamic> ?? new List<dynamic>();
-    var byMonth  = ViewBag.ByMonth  as List<dynamic> ?? new List<dynamic>();
+    var byMonth = ViewBag.ByMonth as List<dynamic> ?? new List<dynamic>();
     var byShipper = ViewBag.ByShipper as List<dynamic> ?? new List<dynamic>();
     var codPayments = ViewBag.CodPayments as IEnumerable<SDMS.Models.ThanhToan> ?? Enumerable.Empty<SDMS.Models.ThanhToan>();
 
-    // Màu sắc theo trạng thái
+    // Bảng màu trạng thái đồng bộ Option C (Precision Dispatch Teal)
     var statusColors = new Dictionary<string, string>
     {
-        {"Mới tạo",                  "#2563eb"}, // Vibrant Blue
-        {"Đã phân công",             "#a855f7"}, // Vibrant Purple
-        {"Đã nhập kho",              "#eab308"}, // Vibrant Amber/Yellow
-        {"Đang giao",                "#f97316"}, // Vibrant Orange
-        {"Đang giao hàng",           "#f97316"}, // Fallback
-        {"Đã hoàn thành",            "#10b981"}, // Vibrant Emerald Green
-        {"Giao hàng thành công",     "#10b981"}, // Fallback
-        {"Giao hàng thất bại",       "#ef4444"}, // Vibrant Red
-        {"Đã hoàn kho",              "#4b5563"}, // Dark Charcoal Grey
+        {"Mới tạo",              "#0F4C5C"},
+        {"Đã phân công",         "#6D28D9"},
+        {"Đã nhập kho",          "#0369A1"},
+        {"Đang giao",            "#B45309"},
+        {"Đang giao hàng",       "#B45309"},
+        {"Đã hoàn thành",        "#047857"},
+        {"Giao hàng thành công", "#047857"},
+        {"Giao hàng thất bại",   "#DC2626"},
+        {"Đã hoàn kho",          "#64748B"},
     };
-    string GetColor(string s) => statusColors.TryGetValue(s, out var c) ? c : "#94a3b8";
-
-
+    string GetColor(string s) => statusColors.TryGetValue(s, out var c) ? c : "#64748B";
 }
 
 <style>
-    :root {
-        --rpt-red: #2563eb;
-        --rpt-bg: #F4F6F9;
-        --rpt-border: #E2E8F0;
-        --rpt-shadow: 0 4px 16px rgba(0,0,0,0.07);
-        --rpt-text: #1E293B;
-        --rpt-muted: #64748B;
-        --rpt-card-bg: white;
-        --rpt-table-header-bg: #F8FAFC;
-        --rpt-table-row-hover: #FAFAFA;
-        --rpt-table-border: #F1F5F9;
-    }
-
-    body.dark-mode {
-        --rpt-bg: #0b0f19;
-        --rpt-border: #334155;
-        --rpt-shadow: 0 10px 25px rgba(0,0,0,0.4);
-        --rpt-text: #ffffff;
-        --rpt-muted: #cbd5e1;
-        --rpt-card-bg: #1e293b;
-        --rpt-table-header-bg: #111827;
-        --rpt-table-row-hover: rgba(255, 255, 255, 0.02);
-        --rpt-table-border: #334155;
-    }
-
-    body.dark-mode .section-card,
-    body.dark-mode .kpi-card {
-        background: #1e293b !important;
-        border-color: #334155 !important;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.4) !important;
-    }
-
-    body.dark-mode .rpt-table th {
-        background: #111827 !important;
-        color: #ffffff !important;
-        border-bottom: 2px solid #334155 !important;
-    }
-
-    body.dark-mode .rpt-table td {
-        background: #1e293b !important;
-        color: #ffffff !important;
-        border-bottom: 1px solid #334155 !important;
-    }
-
-    body.dark-mode .rpt-table tr:hover td {
-        background: #253147 !important;
-    }
-
-    body.dark-mode .kpi-card .kpi-value {
-        color: #ffffff !important;
-    }
-
-    body.dark-mode .kpi-card .kpi-label {
-        color: #cbd5e1 !important;
-    }
-
-    body.dark-mode .kpi-card .kpi-sub {
-        color: #cbd5e1 !important;
-    }
-
-    body.dark-mode .section-title {
-        color: #ffffff !important;
-    }
-
-    body.dark-mode .badge-success {
-        background: rgba(16, 185, 129, 0.2) !important;
-        color: #34d399 !important;
-    }
-
-    body.dark-mode .badge-fail {
-        background: rgba(239, 68, 68, 0.2) !important;
-        color: #f87171 !important;
-    }
-
-    body.dark-mode .badge-total {
-        background: rgba(99, 102, 241, 0.2) !important;
-        color: #818cf8 !important;
-    }
-
-    .rpt-wrapper { font-family: 'Inter', sans-serif; color: var(--rpt-text); }
-
-    /* Page header */
     .rpt-page-header {
-        display: flex; align-items: center; justify-content: space-between;
-        margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;
-    }
-    .rpt-page-header h1 {
-        font-size: 1.75rem; font-weight: 800; color: var(--rpt-text);
-        margin: 0; display: flex; align-items: center; gap: 0.6rem;
-    }
-    .rpt-page-header h1 i { color: var(--rpt-red); }
-    .rpt-meta { font-size: 0.85rem; color: var(--rpt-muted); margin-top: 0.25rem; }
-
-    /* Buttons */
-    .btn-export-pdf {
-        display: inline-flex; align-items: center; gap: 0.5rem;
-        background: var(--rpt-red); color: white;
-        border: none; border-radius: 8px;
-        padding: 0.7rem 1.5rem; font-weight: 700; font-size: 0.9rem;
-        cursor: pointer; transition: all 0.2s;
-        box-shadow: 0 4px 14px rgba(37,99,235,0.28);
-        text-decoration: none;
-    }
-    .btn-export-pdf:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37,99,235,0.38); }
-    .btn-export-pdf:active { transform: translateY(0); }
-    .btn-export-pdf.loading { opacity: 0.75; cursor: not-allowed; }
-
-    /* KPI cards */
-    .kpi-grid {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 1.25rem; margin-bottom: 2rem;
-    }
-    .kpi-card {
-        background: var(--rpt-card-bg); border-radius: 14px; padding: 1.5rem;
-        border: 1px solid var(--rpt-border); box-shadow: var(--rpt-shadow);
-        display: flex; flex-direction: column; gap: 0.4rem;
-        position: relative; overflow: hidden;
-        transition: background 0.3s ease, border-color 0.3s ease;
-    }
-    .kpi-card::before {
-        content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
-        background: var(--kpi-color, var(--rpt-red));
-    }
-    .kpi-label { font-size: 0.8rem; font-weight: 600; color: var(--rpt-muted); text-transform: uppercase; letter-spacing: 0.5px; }
-    .kpi-value { font-size: 1.9rem; font-weight: 800; color: var(--rpt-text); line-height: 1; }
-    .kpi-sub { font-size: 0.8rem; color: var(--rpt-muted); }
-    .kpi-icon { position: absolute; right: 1.25rem; top: 50%; transform: translateY(-50%); font-size: 2.5rem; opacity: 0.08; }
-
-    /* Section cards */
-    .section-card {
-        background: var(--rpt-card-bg); border-radius: 14px; padding: 1.75rem;
-        border: 1px solid var(--rpt-border); box-shadow: var(--rpt-shadow);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
         margin-bottom: 1.5rem;
-        transition: background 0.3s ease, border-color 0.3s ease;
-    }
-    .section-title {
-        font-size: 1.05rem; font-weight: 800; color: var(--rpt-text);
-        margin: 0 0 1.25rem 0; display: flex; align-items: center; gap: 0.5rem;
-    }
-    .section-title i { color: var(--rpt-red); }
-
-    /* Two-column layout for charts */
-    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
-    @@media(max-width: 860px) { .chart-row { grid-template-columns: 1fr; } }
-
-    /* Canvas charts */
-    .chart-container { position: relative; height: 260px; }
-
-    /* Status table */
-    .rpt-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    .rpt-table th {
-        text-align: left; padding: 0.6rem 0.9rem;
-        background: var(--rpt-table-header-bg); color: var(--rpt-muted);
-        font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.5px;
-        border-bottom: 2px solid var(--rpt-border);
-    }
-    .rpt-table td { padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--rpt-table-border); vertical-align: middle; color: var(--rpt-text); }
-    .rpt-table tr:last-child td { border-bottom: none; }
-    .rpt-table tr:hover td { background: var(--rpt-table-row-hover); }
-    .status-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.5rem; }
-
-    /* Progress bar */
-    .progress-bar-wrap { background: var(--rpt-table-border); border-radius: 4px; height: 7px; min-width: 80px; overflow: hidden; }
-    .progress-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
-
-    /* Shipper table badges */
-    .badge-num { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.8rem; font-weight: 700; }
-    .badge-success { background: rgba(16,185,129,0.1); color: #065f46; }
-    .badge-fail    { background: rgba(239,68,68,0.1);  color: #991b1b; }
-    .badge-total   { background: rgba(99,102,241,0.1); color: #3730a3; }
-
-    /* Print / PDF styles */
-    @@media print {
-        .btn-export-pdf, .no-print { display: none !important; }
-        .kpi-card, .section-card { box-shadow: none !important; break-inside: avoid; }
-        body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        flex-wrap: wrap;
+        gap: 1rem;
     }
 
-    /* Spinner */
+    .rpt-page-header h1 {
+        font-size: 1.6rem;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+
+    .rpt-page-header h1 i {
+        color: var(--sd-primary);
+    }
+
+    .rpt-meta {
+        font-size: 0.875rem;
+        color: var(--sd-ink-muted);
+        margin-top: 0.25rem;
+    }
+
+    .btn-export-pdf.loading {
+        opacity: 0.75;
+        cursor: not-allowed;
+    }
+
+    .rpt-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.15rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .rpt-section-card {
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-md);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .rpt-section-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--sd-ink);
+        margin: 0 0 1.15rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .rpt-section-title i {
+        color: var(--sd-primary);
+    }
+
+    .rpt-chart-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .rpt-chart-container {
+        position: relative;
+        height: 260px;
+    }
+
+    .rpt-status-dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        margin-right: 0.5rem;
+    }
+
+    .rpt-progress-wrap {
+        background: var(--sd-surface-muted);
+        border-radius: var(--sd-radius-pill);
+        height: 7px;
+        min-width: 80px;
+        overflow: hidden;
+    }
+
+    .rpt-progress-fill {
+        height: 100%;
+        border-radius: var(--sd-radius-pill);
+    }
+
+    .rpt-cod-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .rpt-cod-box {
+        background: var(--sd-bg);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.9rem 1.1rem;
+    }
+
+    .rpt-cod-box-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--sd-ink-muted);
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+
+    .rpt-cod-box-val {
+        font-family: var(--sd-font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--sd-ink);
+    }
+
     .spinner {
-        display: inline-block; width: 14px; height: 14px;
-        border: 2px solid rgba(255,255,255,0.4); border-top-color: white;
-        border-radius: 50%; animation: spin 0.7s linear infinite;
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid rgba(255, 255, 255, 0.4);
+        border-top-color: #FFFFFF;
+        border-radius: 50%;
+        animation: rptSpin 0.7s linear infinite;
     }
-    @@keyframes spin { to { transform: rotate(360deg); } }
+
+    @@keyframes rptSpin {
+        to { transform: rotate(360deg); }
+    }
+
+    @@media (max-width: 860px) {
+        .rpt-chart-row {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media print {
+        .btn-export-pdf,
+        .no-print {
+            display: none !important;
+        }
+
+        .sd-adm-kpi,
+        .rpt-section-card {
+            break-inside: avoid;
+        }
+
+        body {
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+    }
 </style>
 
-<div class="rpt-wrapper" id="reportContent">
-    @if (TempData["Success"] != null) { <div class="alert alert-success no-print">@TempData["Success"]</div> }
-    @if (TempData["Error"] != null) { <div class="alert alert-danger no-print">@TempData["Error"]</div> }
+<div id="reportContent">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success no-print" role="status">
+            <i class="fas fa-check-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger no-print" role="alert">
+            <i class="fas fa-exclamation-circle" aria-hidden="true" style="margin-top: 2px;"></i>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
+
     <!-- Page Header -->
     <div class="rpt-page-header">
         <div>
-            <h1><i class="fas fa-chart-bar"></i> Báo cáo Thống kê Đơn hàng</h1>
+            <h1><i class="fas fa-chart-bar" aria-hidden="true"></i> Báo cáo Thống kê Đơn hàng</h1>
             <div class="rpt-meta">
-                <i class="fas fa-clock"></i> Cập nhật lúc: @ViewBag.NgayXuatBaoCao.ToString("HH:mm:ss — dd/MM/yyyy")
+                <i class="fas fa-clock" aria-hidden="true"></i> Cập nhật lúc:
+                <span class="sd-mono sd-tabular">@ViewBag.NgayXuatBaoCao.ToString("HH:mm:ss — dd/MM/yyyy")</span>
                 &nbsp;|&nbsp; Dữ liệu thực từ hệ thống SmartDelivery
             </div>
         </div>
-        <button class="btn-export-pdf no-print" id="btnExportPdf" onclick="exportToPdf()">
-            <i class="fas fa-file-pdf"></i> Xuất PDF
+        <button type="button" class="sd-btn sd-btn-accent btn-export-pdf no-print" id="btnExportPdf" onclick="exportToPdf()" style="min-height: 44px;">
+            <i class="fas fa-file-pdf" aria-hidden="true"></i> Xuất PDF
         </button>
     </div>
 
     <!-- KPI Cards -->
-    <div class="kpi-grid">
-        <div class="kpi-card" style="--kpi-color:#6366f1;">
-            <span class="kpi-label">Tổng đơn hàng</span>
-            <span class="kpi-value">@ViewBag.TongDonHang</span>
-            <span class="kpi-sub">Tất cả trạng thái</span>
-            <i class="fas fa-box kpi-icon"></i>
+    <div class="rpt-kpi-grid">
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-primary);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Tổng đơn hàng</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-primary-soft); color: var(--sd-primary); border: 1px solid var(--sd-primary-border);" aria-hidden="true">
+                    <i class="fas fa-box"></i>
+                </span>
+            </div>
+            <div class="sd-adm-kpi-val sd-mono sd-tabular">@ViewBag.TongDonHang</div>
+            <div class="sd-adm-kpi-sub">Tất cả trạng thái</div>
         </div>
-        <div class="kpi-card" style="--kpi-color:#10b981;">
-            <span class="kpi-label">Giao thành công</span>
-            <span class="kpi-value">@ViewBag.DonThanhCong</span>
-            <span class="kpi-sub">
+
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-success);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Giao thành công</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-success-soft); color: var(--sd-success); border: 1px solid var(--sd-success-border);" aria-hidden="true">
+                    <i class="fas fa-check-circle"></i>
+                </span>
+            </div>
+            <div class="sd-adm-kpi-val sd-mono sd-tabular">@ViewBag.DonThanhCong</div>
+            <div class="sd-adm-kpi-sub" style="color: var(--sd-success);">
                 @{
                     var total = (int)ViewBag.TongDonHang;
                     var ok = (int)ViewBag.DonThanhCong;
                     var rate = total > 0 ? Math.Round((double)ok / total * 100, 1) : 0;
                 }
-                Tỷ lệ: <strong>@rate%</strong>
-            </span>
-            <i class="fas fa-check-circle kpi-icon"></i>
+                Tỷ lệ: <strong class="sd-mono sd-tabular">@rate%</strong>
+            </div>
         </div>
-        <div class="kpi-card" style="--kpi-color:#ef4444;">
-            <span class="kpi-label">Giao thất bại</span>
-            <span class="kpi-value">@ViewBag.DonThatBai</span>
-            <span class="kpi-sub">Cần xử lý hoàn kho</span>
-            <i class="fas fa-times-circle kpi-icon"></i>
+
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-danger);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Giao thất bại</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-danger-soft); color: var(--sd-danger); border: 1px solid var(--sd-danger-border);" aria-hidden="true">
+                    <i class="fas fa-times-circle"></i>
+                </span>
+            </div>
+            <div class="sd-adm-kpi-val sd-mono sd-tabular">@ViewBag.DonThatBai</div>
+            <div class="sd-adm-kpi-sub" style="color: var(--sd-danger);">Cần xử lý hoàn kho</div>
         </div>
-        <div class="kpi-card" style="--kpi-color:#f59e0b;">
-            <span class="kpi-label">Phí giao hàng</span>
-            <span class="kpi-value" style="font-size:1.4rem;">@string.Format("{0:N0}", ViewBag.TongPhiGiao)</span>
-            <span class="kpi-sub">VNĐ tổng phí vận chuyển</span>
-            <i class="fas fa-tags kpi-icon"></i>
+
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-accent);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">Phí giao hàng</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-accent-soft); color: var(--sd-accent); border: 1px solid var(--sd-accent-border);" aria-hidden="true">
+                    <i class="fas fa-tags"></i>
+                </span>
+            </div>
+            <div class="sd-adm-kpi-val sd-mono sd-tabular" style="font-size: 1.35rem;">@string.Format("{0:N0}", ViewBag.TongPhiGiao)</div>
+            <div class="sd-adm-kpi-sub">VNĐ tổng phí vận chuyển</div>
         </div>
-        <div class="kpi-card" style="--kpi-color:#2563eb;">
-            <span class="kpi-label">COD đã thu hộ</span>
-            <span class="kpi-value" style="font-size:1.4rem;">@string.Format("{0:N0}", ViewBag.TongCodDaThu)</span>
-            <span class="kpi-sub">VNĐ, tách biệt phí vận chuyển</span>
-            <i class="fas fa-wallet kpi-icon"></i>
+
+        <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-info);">
+            <div class="sd-adm-kpi-top">
+                <span class="sd-adm-kpi-label">COD đã thu hộ</span>
+                <span class="sd-adm-kpi-icon" style="background: var(--sd-info-soft); color: var(--sd-info); border: 1px solid var(--sd-info-border);" aria-hidden="true">
+                    <i class="fas fa-wallet"></i>
+                </span>
+            </div>
+            <div class="sd-adm-kpi-val sd-mono sd-tabular" style="font-size: 1.35rem;">@string.Format("{0:N0}", ViewBag.TongCodDaThu)</div>
+            <div class="sd-adm-kpi-sub">VNĐ, tách biệt phí vận chuyển</div>
         </div>
     </div>
 
     <!-- Charts Row -->
-    <div class="chart-row">
-        <!-- Biểu đồ cột: xu hướng theo tháng -->
-        <div class="section-card">
-            <h3 class="section-title"><i class="fas fa-chart-line"></i> Xu hướng đơn hàng theo tháng</h3>
-            <div class="chart-container">
+    <div class="rpt-chart-row">
+        <div class="rpt-section-card" style="margin-bottom: 0;">
+            <h2 class="rpt-section-title"><i class="fas fa-chart-line" aria-hidden="true"></i> Xu hướng đơn hàng theo tháng</h2>
+            <div class="rpt-chart-container">
                 <canvas id="monthlyChart"></canvas>
             </div>
         </div>
-        <!-- Biểu đồ tròn: phân bổ trạng thái -->
-        <div class="section-card">
-            <h3 class="section-title"><i class="fas fa-chart-pie"></i> Phân bổ theo trạng thái</h3>
-            <div class="chart-container">
+        <div class="rpt-section-card" style="margin-bottom: 0;">
+            <h2 class="rpt-section-title"><i class="fas fa-chart-pie" aria-hidden="true"></i> Phân bổ theo trạng thái</h2>
+            <div class="rpt-chart-container">
                 <canvas id="statusChart"></canvas>
             </div>
         </div>
     </div>
 
     <!-- Bảng chi tiết theo trạng thái -->
-    <div class="section-card">
-        <h3 class="section-title"><i class="fas fa-list-alt"></i> Chi tiết theo Trạng thái đơn hàng</h3>
+    <div class="rpt-section-card">
+        <h2 class="rpt-section-title"><i class="fas fa-list-alt" aria-hidden="true"></i> Chi tiết theo Trạng thái đơn hàng</h2>
         @{
             var maxCount = byStatus.Count > 0 ? (int)byStatus[0].SoLuong : 1;
         }
-        <table class="rpt-table">
-            <thead>
-                <tr>
-                    <th>Trạng thái</th>
-                    <th>Số lượng</th>
-                    <th style="width:200px;">Tỷ lệ</th>
-                    <th style="text-align:right;">Tổng phí giao (VNĐ)</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in byStatus)
-                {
-                    string color = GetColor((string)row.TrangThai);
-                    double pct = maxCount > 0 ? (double)row.SoLuong / maxCount * 100 : 0;
+        <div style="overflow-x: auto;">
+            <table class="premium-table">
+                <thead>
                     <tr>
-                        <td>
-                            <span class="status-dot" style="background:@color;"></span>
-                            @row.TrangThai
-                        </td>
-                        <td style="font-weight:700;">@row.SoLuong</td>
-                        <td>
-                            <div class="progress-bar-wrap">
-                                <div class="progress-bar-fill" style="width:@pct.ToString("F0")%;background:@color;"></div>
-                            </div>
-                        </td>
-                        <td style="text-align:right;font-weight:600;">@string.Format("{0:N0}", row.TongPhi)</td>
+                        <th>Trạng thái</th>
+                        <th>Số lượng</th>
+                        <th style="width: 200px;">Tỷ lệ</th>
+                        <th style="text-align: right;">Tổng phí giao (VNĐ)</th>
                     </tr>
-                }
-                @if (!byStatus.Any())
-                {
-                    <tr><td colspan="4" style="text-align:center;color:var(--rpt-muted);padding:2rem;">Chưa có dữ liệu</td></tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @foreach (var row in byStatus)
+                    {
+                        string color = GetColor((string)row.TrangThai);
+                        double pct = maxCount > 0 ? (double)row.SoLuong / maxCount * 100 : 0;
+                        <tr>
+                            <td style="font-weight: 600;">
+                                <span class="rpt-status-dot" style="background: @color;"></span>@row.TrangThai
+                            </td>
+                            <td class="sd-mono sd-tabular" style="font-weight: 700;">@row.SoLuong</td>
+                            <td>
+                                <div class="rpt-progress-wrap">
+                                    <div class="rpt-progress-fill" style="width: @pct.ToString("F0")%; background: @color;"></div>
+                                </div>
+                            </td>
+                            <td class="sd-mono sd-tabular" style="text-align: right; font-weight: 600;">@string.Format("{0:N0}", row.TongPhi)</td>
+                        </tr>
+                    }
+                    @if (!byStatus.Any())
+                    {
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--sd-ink-muted); padding: 2rem;">Chưa có dữ liệu</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
     <!-- Bảng hiệu suất Shipper -->
-    <div class="section-card">
-        <h3 class="section-title"><i class="fas fa-truck"></i> Hiệu suất Shipper (Top 10)</h3>
-        <table class="rpt-table">
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Tên Shipper</th>
-                    <th style="text-align:center;">Tổng đơn</th>
-                    <th style="text-align:center;">Thành công</th>
-                    <th style="text-align:center;">Thất bại</th>
-                    <th style="text-align:center;">Tỷ lệ TS</th>
-                </tr>
-            </thead>
-            <tbody>
-                @{int idx = 1;}
-                @foreach (var s in byShipper)
-                {
-                    double ts = s.TongDon > 0 ? Math.Round((double)s.ThanhCong / s.TongDon * 100, 1) : 0;
+    <div class="rpt-section-card">
+        <h2 class="rpt-section-title"><i class="fas fa-truck" aria-hidden="true"></i> Hiệu suất Shipper (Top 10)</h2>
+        <div style="overflow-x: auto;">
+            <table class="premium-table">
+                <thead>
                     <tr>
-                        <td style="color:var(--rpt-muted);font-weight:600;">@idx</td>
-                        <td style="font-weight:700;">@s.TenNhanVien</td>
-                        <td style="text-align:center;"><span class="badge-num badge-total">@s.TongDon</span></td>
-                        <td style="text-align:center;"><span class="badge-num badge-success">@s.ThanhCong</span></td>
-                        <td style="text-align:center;"><span class="badge-num badge-fail">@s.ThatBai</span></td>
-                        <td style="text-align:center;font-weight:700;color:@(ts >= 80 ? "#10b981" : ts >= 50 ? "#f59e0b" : "#ef4444");">@ts%</td>
+                        <th>#</th>
+                        <th>Tên Shipper</th>
+                        <th style="text-align: center;">Tổng đơn</th>
+                        <th style="text-align: center;">Thành công</th>
+                        <th style="text-align: center;">Thất bại</th>
+                        <th style="text-align: center;">Tỷ lệ thành công</th>
                     </tr>
-                    idx++;
-                }
-                @if (!byShipper.Any())
-                {
-                    <tr><td colspan="6" style="text-align:center;color:var(--rpt-muted);padding:2rem;">Chưa có dữ liệu shipper</td></tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @{ int idx = 1; }
+                    @foreach (var s in byShipper)
+                    {
+                        double ts = s.TongDon > 0 ? Math.Round((double)s.ThanhCong / s.TongDon * 100, 1) : 0;
+                        var rateColor = ts >= 80 ? "var(--sd-success)" : (ts >= 50 ? "var(--sd-warning)" : "var(--sd-danger)");
+                        <tr>
+                            <td class="sd-mono sd-tabular" style="color: var(--sd-ink-muted); font-weight: 600;">@idx</td>
+                            <td style="font-weight: 700;">@s.TenNhanVien</td>
+                            <td style="text-align: center;"><span class="badge badge-info sd-mono sd-tabular">@s.TongDon</span></td>
+                            <td style="text-align: center;"><span class="badge badge-success sd-mono sd-tabular">@s.ThanhCong</span></td>
+                            <td style="text-align: center;"><span class="badge badge-error sd-mono sd-tabular">@s.ThatBai</span></td>
+                            <td class="sd-mono sd-tabular" style="text-align: center; font-weight: 700; color: @rateColor;">@ts%</td>
+                        </tr>
+                        idx++;
+                    }
+                    @if (!byShipper.Any())
+                    {
+                        <tr>
+                            <td colspan="6" style="text-align: center; color: var(--sd-ink-muted); padding: 2rem;">Chưa có dữ liệu shipper</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 
-    <div class="section-card">
-        <h3 class="section-title"><i class="fas fa-money-bill-wave"></i> Bàn giao và đối soát COD</h3>
+    <!-- Bàn giao và đối soát COD -->
+    <div class="rpt-section-card">
+        <h2 class="rpt-section-title"><i class="fas fa-money-bill-wave" aria-hidden="true"></i> Bàn giao và đối soát COD</h2>
         @if (ViewBag.SoKhoanCodCanKiemTra > 0)
         {
-            <p role="status">Có @ViewBag.SoKhoanCodCanKiemTra khoản COD có trạng thái chưa xác minh, chưa tính vào tổng COD đã thu. Cần kiểm tra chứng từ trước khi xử lý.</p>
+            <div class="alert alert-warning" role="status">
+                <i class="fas fa-exclamation-triangle" aria-hidden="true" style="margin-top: 2px;"></i>
+                <span>Có <strong class="sd-mono sd-tabular">@ViewBag.SoKhoanCodCanKiemTra</strong> khoản COD có trạng thái chưa xác minh, chưa tính vào tổng COD đã thu. Cần kiểm tra chứng từ trước khi xử lý.</span>
+            </div>
         }
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:1.25rem;">
-            <div><strong>Shipper đang giữ:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodChoNop)</div>
-            <div><strong>Đã nộp, chờ đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaNop)</div>
-            <div><strong>Đã đối soát:</strong><br />@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaDoiSoat)</div>
+        <div class="rpt-cod-summary">
+            <div class="rpt-cod-box">
+                <span class="rpt-cod-box-label">Shipper đang giữ</span>
+                <span class="rpt-cod-box-val" style="color: var(--sd-warning);">@string.Format("{0:N0} VNĐ", ViewBag.TongCodChoNop)</span>
+            </div>
+            <div class="rpt-cod-box">
+                <span class="rpt-cod-box-label">Đã nộp, chờ đối soát</span>
+                <span class="rpt-cod-box-val" style="color: var(--sd-info);">@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaNop)</span>
+            </div>
+            <div class="rpt-cod-box">
+                <span class="rpt-cod-box-label">Đã đối soát</span>
+                <span class="rpt-cod-box-val" style="color: var(--sd-success);">@string.Format("{0:N0} VNĐ", ViewBag.TongCodDaDoiSoat)</span>
+            </div>
         </div>
-        <p>Phí hoàn đơn đã hoàn: @ViewBag.ReturnFees đ (tách riêng phí vận chuyển và COD).</p>
-        <a asp-controller="Cod" asp-action="Index">Mở sổ COD, chứng từ phân bổ, đối soát và thanh toán Customer</a>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem;">
+            <p style="margin: 0; font-size: 0.9rem; color: var(--sd-ink-muted);">Phí hoàn đơn đã hoàn: <strong class="sd-mono sd-tabular" style="color: var(--sd-ink);">@ViewBag.ReturnFees đ</strong> (tách riêng phí vận chuyển và COD).</p>
+            <a asp-controller="Cod" asp-action="Index" class="btn-premium no-print" style="min-height: 40px;">Mở sổ COD, chứng từ phân bổ, đối soát và thanh toán Customer</a>
+        </div>
     </div>
 
     <!-- Footer báo cáo -->
-    <div style="text-align:center;color:var(--rpt-muted);font-size:0.8rem;margin-top:1rem;padding:1rem 0;border-top:1px solid var(--rpt-border);">
-        <i class="fas fa-shield-alt"></i> Báo cáo được tạo tự động bởi hệ thống SmartDelivery — Bảo mật nội bộ
+    <div style="text-align: center; color: var(--sd-ink-muted); font-size: 0.825rem; margin-top: 1rem; padding: 1rem 0; border-top: 1px solid var(--sd-border);">
+        <i class="fas fa-shield-alt" aria-hidden="true"></i> Báo cáo được tạo tự động bởi hệ thống SmartDelivery — Bảo mật nội bộ
     </div>
 </div>
 
@@ -419,26 +453,27 @@
             datasets: [{
                 label: 'Số đơn hàng',
                 data: byMonthData.map(d => d.soLuong),
-                backgroundColor: 'rgba(99,102,241,0.75)',
-                borderColor: '#6366f1',
-                borderWidth: 1.5,
+                backgroundColor: 'rgba(15, 76, 92, 0.85)',
+                borderColor: '#0F4C5C',
+                borderWidth: 1,
                 borderRadius: 6,
                 borderSkipped: false,
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             plugins: { legend: { display: false } },
             scales: {
-                x: { grid: { display: false }, ticks: { font: { size: 11 } } },
-                y: { beginAtZero: true, grid: { color: '#F1F5F9' }, ticks: { precision: 0 } }
+                x: { grid: { display: false }, ticks: { font: { family: "'Fira Sans', sans-serif", size: 11 } } },
+                y: { beginAtZero: true, grid: { color: '#EAF0F2' }, ticks: { precision: 0, font: { family: "'JetBrains Mono', monospace", size: 11 } } }
             }
         }
     });
 
     // ── Biểu đồ tròn trạng thái (Doughnut) ────────────────────
     const statusCtx = document.getElementById('statusChart').getContext('2d');
-    const statusColors = byStatusData.map(d => STATUS_COLORS[d.label] || '#94a3b8');
+    const statusColors = byStatusData.map(d => STATUS_COLORS[d.label] || '#64748B');
     new Chart(statusCtx, {
         type: 'doughnut',
         data: {
@@ -446,16 +481,18 @@
             datasets: [{
                 data: byStatusData.map(d => d.value),
                 backgroundColor: statusColors,
-                borderWidth: 2, borderColor: '#fff'
+                borderWidth: 2,
+                borderColor: '#FFFFFF'
             }]
         },
         options: {
-            responsive: true, maintainAspectRatio: false,
+            responsive: true,
+            maintainAspectRatio: false,
             cutout: '62%',
             plugins: {
                 legend: {
                     position: 'bottom',
-                    labels: { font: { size: 11 }, padding: 12, boxWidth: 12, boxHeight: 12 }
+                    labels: { font: { family: "'Fira Sans', sans-serif", size: 11 }, padding: 12, boxWidth: 12, boxHeight: 12 }
                 }
             }
         }
@@ -472,13 +509,12 @@
             const { jsPDF } = window.jspdf;
             const el = document.getElementById('reportContent');
 
-            // Ẩn nút trước khi chụp
             btn.style.visibility = 'hidden';
 
             const canvas = await html2canvas(el, {
                 scale: 2,
                 useCORS: true,
-                backgroundColor: '#F4F6F9',
+                backgroundColor: '#F4F7F8',
                 logging: false
             });
 
@@ -495,7 +531,6 @@
             let y = 10;
             let heightLeft = imgH;
 
-            // Vẽ từng trang
             pdf.addImage(imgData, 'PNG', 10, y, imgW, imgH);
             heightLeft -= (pageH - 20);
 

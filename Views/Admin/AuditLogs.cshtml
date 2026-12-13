@@ -1,42 +1,72 @@
-﻿@model IEnumerable<SDMS.Models.NhatKyHeThong>
+@model IEnumerable<SDMS.Models.NhatKyHeThong>
 @{
     ViewData["Title"] = "Lịch sử tác động Hệ thống";
 }
 
-<div class="glass" style="padding: 2rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem;">
-        <h2 style="font-size: 1.75rem; font-weight: 800; margin: 0; color: var(--text-main);">Nhật ký Vận hành</h2>
-        <div style="display: flex; gap: 1rem;">
-            <input type="date" class="glass" style="padding: 0.75rem; border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-main); background: var(--card-bg);" />
-            <button class="btn-premium">Lọc dữ liệu</button>
+@functions {
+    public string GetAuditBadgeClass(string action)
+    {
+        if (string.IsNullOrEmpty(action)) return "badge-neutral";
+        if (action.Contains("Thêm") || action.Contains("Tạo") || action.Contains("Nhập"))
+            return "badge-success";
+        if (action.Contains("Sửa") || action.Contains("Cập nhật") || action.Contains("Thay đổi"))
+            return "badge-info";
+        if (action.Contains("Xóa") || action.Contains("Hủy") || action.Contains("Bảo trì"))
+            return "badge-error";
+        return "badge-neutral";
+    }
+}
+
+<div class="glass" style="padding: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+        <div>
+            <h1 style="font-size: 1.6rem; margin: 0;">Nhật ký Vận hành</h1>
+            <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Theo dõi chi tiết lịch sử tác động và thay đổi dữ liệu trong hệ thống</p>
+        </div>
+        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+            <input type="date" class="form-control sd-mono" style="width: auto; min-width: 170px;" aria-label="Chọn ngày lọc" />
+            <button type="button" class="btn-premium" style="min-height: 44px;">
+                <i class="fas fa-filter" aria-hidden="true"></i> Lọc dữ liệu
+            </button>
         </div>
     </div>
 
-    <table class="premium-table">
-        <thead>
-            <tr>
-                <th>Mã Nhật ký</th>
-                <th>Nhân viên</th>
-                <th>Thao tác</th>
-                <th>Đối tượng / Dữ liệu</th>
-                <th>Thời điểm</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var log in Model)
-            {
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
                 <tr>
-                    <td style="font-family: monospace; font-size: 0.8125rem; color: var(--text-muted);">@log.MaNhatKy</td>
-                    <td style="font-weight: 700;">@(log.NhanVien?.HoTen ?? log.NguoiThucHien?.FullName ?? log.UserId)</td>
-                    <td>
-                        <span class="badge" style="background: rgba(79, 70, 229, 0.1); color: #4f46e5; padding: 0.4rem 1rem; border: 1px solid rgba(79, 70, 229, 0.2);">
-                            @log.HanhDong
-                        </span>
-                    </td>
-                    <td style="color: var(--text-muted);">@log.DuLieuTacDong</td>
-                    <td style="font-size: 0.875rem;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                    <th>Mã Nhật ký</th>
+                    <th>Nhân viên</th>
+                    <th>Thao tác</th>
+                    <th>Đối tượng / Dữ liệu</th>
+                    <th>Thời điểm</th>
                 </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">Chưa có nhật ký hoạt động nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td class="sd-mono sd-tabular" style="font-size: 0.825rem; color: var(--sd-ink-muted); font-weight: 600;">@log.MaNhatKy</td>
+                            <td style="font-weight: 700;">@(log.NhanVien?.HoTen ?? log.NguoiThucHien?.FullName ?? log.UserId)</td>
+                            <td>
+                                <span class="badge @GetAuditBadgeClass(log.HanhDong)">
+                                    @log.HanhDong
+                                </span>
+                            </td>
+                            <td style="color: var(--sd-ink-muted); font-size: 0.9rem;">@log.DuLieuTacDong</td>
+                            <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted); white-space: nowrap;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

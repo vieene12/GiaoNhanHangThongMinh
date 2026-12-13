@@ -2,25 +2,85 @@
 @{
     ViewData["Title"] = "Tồn kho hiện tại";
 }
-<div class="glass" style="padding:1.5rem;">
-    <h2>Quản lý tồn kho bưu cục</h2>
-    <p>Danh sách chỉ hiển thị hàng còn thực tế trong các kho bạn được phân công.</p>
-    <table class="premium-table">
-        <thead><tr><th>Mã đơn</th><th>Kho</th><th>Vị trí</th><th>Số kiện</th><th>Khối lượng</th><th>Cập nhật cuối</th><th>Trạng thái</th></tr></thead>
-        <tbody>
-        @foreach (var item in Model)
-        {
-            <tr>
-                <td><strong>@item.MaDonHang</strong></td>
-                <td>@item.KhoHang?.TenKho</td>
-                <td>@item.ViTriLuuTru</td>
-                <td>@item.SoLuongKienHang</td>
-                <td>@item.KhoiLuongThucTe kg</td>
-                <td>@item.ThoiGianCapNhat.ToString("dd/MM/yyyy HH:mm")</td>
-                <td><span class="badge badge-success">@item.TrangThai</span></td>
-            </tr>
-        }
-        @if (!Model.Any()) { <tr><td colspan="7" style="text-align:center;padding:3rem;">Kho hiện không còn hàng.</td></tr> }
-        </tbody>
-    </table>
+
+<style>
+    .sd-inv-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    .sd-inv-head h1 {
+        font-size: 1.65rem;
+        margin: 0 0 0.25rem;
+        color: var(--sd-ink);
+    }
+    .sd-inv-head p {
+        margin: 0;
+        color: var(--sd-ink-muted);
+        font-size: 0.925rem;
+    }
+    .sd-inv-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.65rem;
+    }
+</style>
+
+<div class="sd-inv-head">
+    <div>
+        <h1>Quản lý tồn kho bưu cục</h1>
+        <p>Danh sách chỉ hiển thị hàng còn thực tế trong các kho bạn được phân công.</p>
+    </div>
+    <div class="sd-inv-actions">
+        <a asp-action="Index" class="btn-secondary-premium" style="min-height: 44px;">
+            <i class="fas fa-arrow-left"></i> Điều hành kho
+        </a>
+        <a asp-action="Transfers" class="btn-premium" style="min-height: 44px;">
+            <i class="fas fa-exchange-alt"></i> Chuyển kho
+        </a>
+    </div>
+</div>
+
+<div class="glass" style="padding: 1.5rem;">
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Kho</th>
+                    <th>Vị trí</th>
+                    <th>Số kiện</th>
+                    <th>Khối lượng</th>
+                    <th>Cập nhật cuối</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</strong></td>
+                        <td>@item.KhoHang?.TenKho</td>
+                        <td><span class="badge badge-neutral sd-mono">@item.ViTriLuuTru</span></td>
+                        <td class="sd-mono sd-tabular">@item.SoLuongKienHang</td>
+                        <td class="sd-mono sd-tabular">@item.KhoiLuongThucTe kg</td>
+                        <td class="sd-mono sd-tabular" style="color: var(--sd-ink-muted);">@item.ThoiGianCapNhat.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td><span class="badge badge-success">@item.TrangThai</span></td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" style="text-align: center; padding: 3rem; color: var(--sd-ink-muted);">
+                            <i class="fas fa-box-open" style="font-size: 2.25rem; display: block; margin-bottom: 0.65rem; color: var(--sd-border-strong);"></i>
+                            Kho hiện không còn hàng.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

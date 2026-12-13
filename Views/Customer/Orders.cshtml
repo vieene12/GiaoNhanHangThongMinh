@@ -3,63 +3,74 @@
     ViewData["Title"] = "Lịch sử gửi hàng";
 }
 
-<div class="glass" style="padding: 2rem;">
-    <p><a asp-action="Fees">Xem phí tạm tính, phí chính thức và xác nhận phí tăng</a></p>
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-        <h2 style="font-size: 1.5rem; font-weight: 700; margin: 0; color: var(--text-main);">Theo dõi vận đơn</h2>
-        <a asp-action="CreateOrder" class="btn-premium">
-            <i class="fas fa-plus"></i> Gửi yêu cầu mới
+<div class="glass" style="padding: 1.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+        <div>
+            <h1 style="font-size: 1.5rem; margin: 0; color: var(--sd-ink);">Theo dõi vận đơn</h1>
+            <p style="margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--sd-ink-muted);">
+                Danh sách các đơn hàng đã tạo và trạng thái xử lý hiện tại.
+            </p>
+            <p style="margin: 0.35rem 0 0; font-size: 0.875rem;">
+                <a asp-action="Fees" style="color: var(--sd-primary); font-weight: 600;">Xem phí tạm tính, phí chính thức và xác nhận phí tăng</a>
+            </p>
+        </div>
+        <a asp-action="CreateOrder" class="sd-btn sd-btn-accent">
+            <i class="fas fa-plus" aria-hidden="true"></i> Gửi yêu cầu mới
         </a>
     </div>
 
-    <table class="premium-table">
-        <thead>
-            <tr>
-                <th>Mã đơn hàng</th>
-                <th>Người nhận</th>
-                <th>Ngày tạo</th>
-                <th>Khối lượng</th>
-                <th>Trạng thái</th>
-                <th>Thao tác</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var item in Model)
-            {
+    <div style="overflow-x: auto;">
+        <table class="premium-table">
+            <thead>
                 <tr>
-                    <td style="font-weight: 700; color: var(--accent-primary);">@item.MaDonHang</td>
-                    <td>
-                        <div style="font-weight: 600;">@item.TenNguoiNhan</div>
-                        <div style="font-size: 0.8125rem; color: var(--text-muted);">@item.SoDienThoaiNguoiNhan</div>
-                    </td>
-                    <td>@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
-                    <td>@item.TongKhoiLuong kg</td>
-                    <td>
-                        @{
-                            var badgeClass = item.TrangThaiDonHang == "Giao hàng thành công" ? "badge-success" : 
-                                            (item.TrangThaiDonHang == "Giao hàng thất bại" ? "badge-error" : "badge-warning");
-                        }
-                        <span class="badge @badgeClass">@item.TrangThaiDonHang</span>
-                    </td>
-                    <td style="display: flex; gap: 0.5rem; justify-content: flex-start; align-items: center;">
-                        <a asp-action="Track" asp-route-id="@item.MaDonHang" class="glass" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); color: var(--accent-primary); cursor: pointer; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;" title="Xem hành trình">
-                            <i class="fas fa-search-location"></i>
-                        </a>
-                        <a asp-action="Track" asp-route-id="@item.MaDonHang" asp-route-print="true" class="glass" style="padding: 0.5rem 0.75rem; border: 1px solid var(--border-color); color: #10b981; cursor: pointer; text-decoration: none; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;" title="In phiếu giao hàng">
-                            <i class="fas fa-print"></i>
-                        </a>
-                    </td>
+                    <th>Mã đơn hàng</th>
+                    <th>Người nhận</th>
+                    <th>Ngày tạo</th>
+                    <th>Khối lượng</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
                 </tr>
-            }
-            @if (!Model.Any())
-            {
-                <tr>
-                    <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
-                        <i class="fas fa-box-open" style="font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.2;"></i>
-                        Bạn chưa có đơn hàng nào. Hãy tạo đơn đầu tiên ngay!
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="sd-mono" style="font-weight: 700; color: var(--sd-primary);">@item.MaDonHang</td>
+                        <td>
+                            <div style="font-weight: 600; color: var(--sd-ink);">@item.TenNguoiNhan</div>
+                            <div class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted);">@item.SoDienThoaiNguoiNhan</div>
+                        </td>
+                        <td class="sd-mono" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="sd-mono" style="font-weight: 600;">@item.TongKhoiLuong kg</td>
+                        <td>
+                            @{
+                                var badgeClass = item.TrangThaiDonHang == "Giao hàng thành công" ? "badge-success" :
+                                                (item.TrangThaiDonHang == "Giao hàng thất bại" ? "badge-error" : "badge-warning");
+                            }
+                            <span class="badge @badgeClass">@item.TrangThaiDonHang</span>
+                        </td>
+                        <td style="white-space: nowrap;">
+                            <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                                <a asp-action="Track" asp-route-id="@item.MaDonHang" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px;" title="Xem hành trình" aria-label="Xem hành trình @item.MaDonHang">
+                                    <i class="fas fa-search-location" style="color: var(--sd-primary);" aria-hidden="true"></i>
+                                </a>
+                                <a asp-action="Track" asp-route-id="@item.MaDonHang" asp-route-print="true" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px;" title="In phiếu giao hàng" aria-label="In phiếu giao hàng @item.MaDonHang">
+                                    <i class="fas fa-print" style="color: var(--sd-success);" aria-hidden="true"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="6" style="text-align: center; padding: 3.5rem 1rem; color: var(--sd-ink-muted);">
+                            <i class="fas fa-box-open" style="font-size: 2.25rem; display: block; margin-bottom: 0.75rem; opacity: 0.25;" aria-hidden="true"></i>
+                            Bạn chưa có đơn hàng nào. Hãy tạo đơn đầu tiên ngay!
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 </div>

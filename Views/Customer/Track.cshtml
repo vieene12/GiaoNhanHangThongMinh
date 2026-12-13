@@ -3,253 +3,252 @@
     ViewData["Title"] = "Tra cứu hành trình #" + Model.MaDonHang;
 }
 
-<partial name="_WarehouseOrderInfo" model="Model" />
-<details class="warehouse-section"><summary>Lịch sử giao, giao lại, bàn giao và hoàn người gửi</summary>
-    <div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Nhiệm vụ / lần</th><th>Trạng thái / người thực hiện</th><th>Mốc thời gian</th><th>Bàn giao và kết quả</th></tr></thead><tbody>
-    @foreach (var task in Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan))
-    {
-        <tr><td>@SDMS.Services.DeliveryTaskKind.Label(task) / @task.LanGiao<br />@task.MaHanhTrinh</td><td>@task.TrangThai<br />@task.NhanVien?.HoTen</td>
-        <td>Nhận: @task.ThoiGianNhanHang<br />Kết quả: @task.ThoiGianHoanThanh</td><td>Người thực nhận: @task.NguoiNhanThucTe<br />@task.LyDoThatBai<br />Hoàn kho: @task.MaKhoHoan / @task.ThoiGianXuLyThatBai
-        @if (task.HinhAnhThucTe != null) { <a href="@task.HinhAnhThucTe" target="_blank" rel="noopener">Xem minh chứng</a> }</td></tr>
-    }</tbody></table></div>
-</details>
+<div style="max-width: 840px; margin: 0 auto 1.25rem;">
+    <partial name="_WarehouseOrderInfo" model="Model" />
+    <details class="warehouse-section" style="margin-top: 0.75rem;"><summary>Lịch sử giao, giao lại, bàn giao và hoàn người gửi</summary>
+        <div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Nhiệm vụ / lần</th><th>Trạng thái / người thực hiện</th><th>Mốc thời gian</th><th>Bàn giao và kết quả</th></tr></thead><tbody>
+        @foreach (var task in Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan))
+        {
+            <tr><td>@SDMS.Services.DeliveryTaskKind.Label(task) / @task.LanGiao<br />@task.MaHanhTrinh</td><td>@task.TrangThai<br />@task.NhanVien?.HoTen</td>
+            <td>Nhận: @task.ThoiGianNhanHang<br />Kết quả: @task.ThoiGianHoanThanh</td><td>Người thực nhận: @task.NguoiNhanThucTe<br />@task.LyDoThatBai<br />Hoàn kho: @task.MaKhoHoan / @task.ThoiGianXuLyThatBai
+            @if (task.HinhAnhThucTe != null) { <a href="@task.HinhAnhThucTe" target="_blank" rel="noopener">Xem minh chứng</a> }</td></tr>
+        }</tbody></table></div>
+    </details>
+</div>
 
-<div class="glass" style="max-width: 800px; margin: 0 auto; padding: 3rem; margin-bottom: 2rem;">
+<div class="glass" style="max-width: 840px; margin: 0 auto 2rem; padding: 2rem;">
     <div id="normal-track-content">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 1.5rem; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--sd-border); padding-bottom: 1.25rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
             <div>
-                <span style="font-size: 0.8125rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; display: block;">Mã vận đơn</span>
-                <h2 style="font-size: 1.75rem; font-weight: 800; color: var(--accent-primary); margin: 0; font-family: monospace;">@Model.MaDonHang</h2>
+                <span class="sd-field-label" style="margin-bottom: 0.2rem;">Mã vận đơn</span>
+                <h1 class="sd-mono" style="font-size: 1.65rem; color: var(--sd-primary); margin: 0;">@Model.MaDonHang</h1>
+            </div>
+            <div style="display: flex; gap: 0.65rem; flex-wrap: wrap;">
+                <button type="button" onclick="openPrintModal()" class="sd-btn sd-btn-primary">
+                    <i class="fas fa-print" aria-hidden="true"></i> In phiếu giao hàng
+                </button>
+                <a asp-action="Orders" class="sd-btn sd-btn-outline">
+                    <i class="fas fa-arrow-left" aria-hidden="true"></i> Quay lại lịch sử
+                </a>
+            </div>
         </div>
-        <div style="display: flex; gap: 0.75rem;">
-            <button onclick="openPrintModal()" class="btn-premium" style="background-color: #10b981 !important; background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; padding: 0.625rem 1.25rem; border-radius: 8px; border: none; cursor: pointer; font-weight: 700;">
-                <i class="fas fa-print"></i> In phiếu giao hàng
-            </button>
-            <a asp-action="Orders" class="btn-premium" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); text-decoration: none; padding: 0.625rem 1.25rem; font-size: 0.875rem;">
-                <i class="fas fa-arrow-left"></i> Quay lại lịch sử
-            </a>
-        </div>
-    </div>
 
-    <!-- Tóm tắt Đơn Hàng -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; background: rgba(0,0,0,0.02); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color);">
-        <div>
-            <span style="display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Người nhận</span>
-            <strong style="color: var(--text-main); font-size: 1rem;">@Model.TenNguoiNhan</strong>
-            <span style="display: block; font-size: 0.875rem; color: var(--text-muted);">@Model.SoDienThoaiNguoiNhan</span>
+        <!-- Tóm tắt Đơn Hàng -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1.25rem; margin-bottom: 2rem; background: var(--sd-bg); padding: 1.25rem; border-radius: var(--sd-radius-md); border: 1px solid var(--sd-border);">
+            <div>
+                <span class="sd-field-label" style="margin-bottom: 0.25rem;">Người nhận</span>
+                <strong style="color: var(--sd-ink); font-size: 0.975rem; display: block;">@Model.TenNguoiNhan</strong>
+                <span class="sd-mono" style="display: block; font-size: 0.85rem; color: var(--sd-ink-muted);">@Model.SoDienThoaiNguoiNhan</span>
+            </div>
+            <div>
+                <span class="sd-field-label" style="margin-bottom: 0.25rem;">Địa chỉ nhận</span>
+                <span style="font-size: 0.875rem; color: var(--sd-ink-muted); line-height: 1.45; display: block;">@Model.DiaChiNguoiNhan</span>
+            </div>
+            <div>
+                <span class="sd-field-label" style="margin-bottom: 0.25rem;">Phí giao hàng &amp; COD</span>
+                <strong class="sd-mono" style="color: var(--sd-ink); display: block;">@Model.PhiGiaoHang.ToString("N0") VNĐ</strong>
+                <span class="badge badge-info" style="margin-top: 0.3rem;">@Model.HinhThucThanhToan</span>
+            </div>
+            <div>
+                <span class="sd-field-label" style="margin-bottom: 0.25rem;">Trạng thái hiện tại</span>
+                @{
+                    var badgeClass = Model.TrangThaiDonHang == "Giao hàng thành công" ? "badge-success" :
+                                    (Model.TrangThaiDonHang == "Giao hàng thất bại" ? "badge-error" : "badge-warning");
+                }
+                <span class="badge @badgeClass" style="margin-top: 0.25rem;">@Model.TrangThaiDonHang</span>
+            </div>
         </div>
-        <div>
-            <span style="display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Địa chỉ nhận</span>
-            <span style="font-size: 0.875rem; color: var(--text-muted); line-height: 1.4; display: block;">@Model.DiaChiNguoiNhan</span>
-        </div>
-        <div>
-            <span style="display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Phí giao hàng & COD</span>
-            <strong style="color: var(--text-main); display: block;">@Model.PhiGiaoHang.ToString("N0") VNĐ</strong>
-            <span style="font-size: 0.8125rem; background: #eff6ff; color: #1e40af; padding: 0.125rem 0.5rem; border-radius: 4px; display: inline-block; margin-top: 0.25rem;">@Model.HinhThucThanhToan</span>
-        </div>
-        <div>
-            <span style="display: block; font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Trạng thái hiện tại</span>
+
+        <!-- Timeline Hành Trình -->
+        <h2 style="font-size: 1.15rem; margin: 0 0 1.75rem; color: var(--sd-ink); border-bottom: 1px solid var(--sd-border); padding-bottom: 0.7rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-route" style="color: var(--sd-primary);" aria-hidden="true"></i> Dòng thời gian Logistics
+        </h2>
+
+        <div style="position: relative; padding-left: 2.25rem; margin-left: 0.75rem; border-left: 2px dashed var(--sd-border-strong);">
+
+            <!-- Bước 4: Kết quả giao nhận -->
             @{
-                var badgeClass = Model.TrangThaiDonHang == "Giao hàng thành công" ? "badge-success" : 
-                                (Model.TrangThaiDonHang == "Giao hàng thất bại" ? "badge-error" : "badge-warning");
-            }
-            <span class="badge @badgeClass" style="margin-top: 0.25rem; display: inline-block;">@Model.TrangThaiDonHang</span>
-        </div>
-    </div>
+                var currentDelivery = Model.HanhTrinhDonHangs.Where(h => h.TrangThai != SDMS.Services.DeliveryJourneyState.Withdrawn)
+                    .OrderByDescending(h => h.ThoiGianTiepNhan).FirstOrDefault();
+                if (currentDelivery != null && (currentDelivery.TrangThai == "Giao hàng thành công" || currentDelivery.TrangThai == "Giao hàng thất bại"))
+                {
+                    var isSuccess = currentDelivery.TrangThai == "Giao hàng thành công";
+                    var iconColor = isSuccess ? "var(--sd-success)" : "var(--sd-danger)";
+                    var iconClass = isSuccess ? "fa-check-circle" : "fa-times-circle";
 
-    <!-- Timeline Hành Trình -->
-    <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 2.5rem; color: var(--text-main); border-bottom: 1px solid var(--border-color); padding-bottom: 0.75rem;">
-        <i class="fas fa-route" style="color: var(--accent-primary);"></i> Dòng thời gian Logistics
-    </h3>
-
-    <div style="position: relative; padding-left: 2.5rem; margin-left: 1rem; border-left: 2px dashed #cbd5e1;">
-        
-        <!-- Bước 4: Kết quả giao nhận -->
-        @{
-            var currentDelivery = Model.HanhTrinhDonHangs.Where(h => h.TrangThai != SDMS.Services.DeliveryJourneyState.Withdrawn)
-                .OrderByDescending(h => h.ThoiGianTiepNhan).FirstOrDefault();
-            if (currentDelivery != null && (currentDelivery.TrangThai == "Giao hàng thành công" || currentDelivery.TrangThai == "Giao hàng thất bại"))
-            {
-                var isSuccess = currentDelivery.TrangThai == "Giao hàng thành công";
-                var iconColor = isSuccess ? "#16a34a" : "#dc2626";
-                var iconClass = isSuccess ? "fa-check-circle" : "fa-times-circle";
-                
-                <div style="position: relative; margin-bottom: 2.5rem;">
-                    <div style="position: absolute; left: -3.5rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: white; border: 2px solid @iconColor; display: flex; align-items: center; justify-content: center; z-index: 2;">
-                        <i class="fas @iconClass" style="color: @iconColor; font-size: 1rem;"></i>
-                    </div>
-                    <div class="glass" style="padding: 1.25rem; border-left: 4px solid @iconColor;">
-                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@currentDelivery.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</span>
-                        <h4 style="font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0; color: var(--text-main);">@currentDelivery.TrangThai</h4>
-                        <div style="font-size: 0.875rem; color: var(--text-muted);">
-                            <div><i class="fas fa-map-marker-alt" style="color: @iconColor;"></i> Vị trí: @currentDelivery.ViTriHienTai</div>
-                            @if (!isSuccess && !string.IsNullOrEmpty(currentDelivery.LyDoThatBai))
-                            {
-                                <div style="background: #fff5f5; color: #991b1b; padding: 0.5rem; border-radius: 6px; margin-top: 0.5rem; border: 1px solid #fecaca;">
-                                    <strong>Lý do thất bại:</strong> @currentDelivery.LyDoThatBai
-                                </div>
-                            }
-                            @if (!string.IsNullOrEmpty(currentDelivery.HinhAnhThucTe))
-                            {
-                                <div style="margin-top: 0.75rem;">
-                                    <span style="display:block; font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-bottom: 0.25rem;">Ảnh chụp minh chứng thực tế:</span>
-                                    <img src="@currentDelivery.HinhAnhThucTe" alt="Minh chứng giao hàng" style="max-width: 250px; border-radius: 8px; border: 1px solid var(--border-color); box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);" />
-                                </div>
-                            }
+                    <div style="position: relative; margin-bottom: 1.75rem;">
+                        <div style="position: absolute; left: -3.25rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sd-surface); border: 2px solid @iconColor; display: flex; align-items: center; justify-content: center; z-index: 2;">
+                            <i class="fas @iconClass" style="color: @iconColor; font-size: 0.95rem;" aria-hidden="true"></i>
+                        </div>
+                        <div class="glass" style="padding: 1.15rem; border-left: 4px solid @iconColor;">
+                            <span class="sd-mono" style="font-size: 0.78rem; color: var(--sd-ink-subtle); font-weight: 600;">@currentDelivery.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</span>
+                            <h3 style="font-size: 1rem; margin: 0.2rem 0 0.45rem; color: var(--sd-ink);">@currentDelivery.TrangThai</h3>
+                            <div style="font-size: 0.875rem; color: var(--sd-ink-muted);">
+                                <div><i class="fas fa-map-marker-alt" style="color: @iconColor; margin-right: 0.35rem;" aria-hidden="true"></i>Vị trí: @currentDelivery.ViTriHienTai</div>
+                                @if (!isSuccess && !string.IsNullOrEmpty(currentDelivery.LyDoThatBai))
+                                {
+                                    <div class="alert alert-danger" style="margin: 0.65rem 0 0; padding: 0.6rem 0.85rem;">
+                                        <span><strong>Lý do thất bại:</strong> @currentDelivery.LyDoThatBai</span>
+                                    </div>
+                                }
+                                @if (!string.IsNullOrEmpty(currentDelivery.HinhAnhThucTe))
+                                {
+                                    <div style="margin-top: 0.75rem;">
+                                        <span style="display: block; font-size: 0.78rem; color: var(--sd-ink-muted); font-weight: 600; margin-bottom: 0.35rem;">Ảnh chụp minh chứng thực tế:</span>
+                                        <img src="@currentDelivery.HinhAnhThucTe" alt="Minh chứng giao hàng" style="max-width: 260px; border-radius: var(--sd-radius-md); border: 1px solid var(--sd-border);" />
+                                    </div>
+                                }
+                            </div>
                         </div>
                     </div>
+                }
+            }
+
+            <!-- Bước 3: Đang giao hàng / Bàn giao Shipper -->
+            @if (currentDelivery != null && (currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Received
+                || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Delivering
+                || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded
+                || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Failed))
+            {
+                <div style="position: relative; margin-bottom: 1.75rem;">
+                    <div style="position: absolute; left: -3.25rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sd-surface); border: 2px solid var(--sd-primary); display: flex; align-items: center; justify-content: center; z-index: 2;">
+                        <i class="fas fa-shipping-fast" style="color: var(--sd-primary); font-size: 0.85rem;" aria-hidden="true"></i>
+                    </div>
+                    <div class="glass" style="padding: 1.15rem; border-left: 4px solid var(--sd-primary);">
+                        <span class="sd-mono" style="font-size: 0.78rem; color: var(--sd-ink-subtle); font-weight: 600;">@((currentDelivery.ThoiGianNhanHang ?? currentDelivery.ThoiGianTiepNhan).ToString("dd/MM/yyyy HH:mm"))</span>
+                        <h3 style="font-size: 1rem; margin: 0.2rem 0 0.45rem; color: var(--sd-ink);">Tiếp nhận vận chuyển (Shipper)</h3>
+                        <p style="margin: 0; font-size: 0.875rem; color: var(--sd-ink-muted);">
+                            Nhân viên giao hàng <strong>@currentDelivery.NhanVien?.HoTen</strong> (<span class="sd-mono">@currentDelivery.NhanVien?.SoDienThoai</span>) đã nhận bàn giao kiện hàng và đang tiến hành vận chuyển.
+                        </p>
+                    </div>
                 </div>
             }
-        }
 
-        <!-- Bước 3: Đang giao hàng / Bàn giao Shipper -->
-        @if (currentDelivery != null && (currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Received
-            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Delivering
-            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Succeeded
-            || currentDelivery.TrangThai == SDMS.Services.DeliveryJourneyState.Failed))
-        {
-            <div style="position: relative; margin-bottom: 2.5rem;">
-                <div style="position: absolute; left: -3.5rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: white; border: 2px solid var(--accent-primary); display: flex; align-items: center; justify-content: center; z-index: 2;">
-                    <i class="fas fa-shipping-fast" style="color: var(--accent-primary); font-size: 0.875rem;"></i>
+            <!-- Bước 2: Nhập kho bưu cục & Đối soát kiểm định -->
+            @{
+                var storageRecord = Model.NhapKhos.OrderByDescending(n => n.ThoiGianNhap).FirstOrDefault();
+                if (storageRecord != null)
+                {
+                    <div style="position: relative; margin-bottom: 1.75rem;">
+                        <div style="position: absolute; left: -3.25rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sd-surface); border: 2px solid var(--sd-warning); display: flex; align-items: center; justify-content: center; z-index: 2;">
+                            <i class="fas fa-warehouse" style="color: var(--sd-warning); font-size: 0.85rem;" aria-hidden="true"></i>
+                        </div>
+                        <div class="glass" style="padding: 1.15rem; border-left: 4px solid var(--sd-warning);">
+                            <span class="sd-mono" style="font-size: 0.78rem; color: var(--sd-ink-subtle); font-weight: 600;">@storageRecord.ThoiGianNhap.ToString("dd/MM/yyyy HH:mm")</span>
+                            <h3 style="font-size: 1rem; margin: 0.2rem 0 0.45rem; color: var(--sd-ink);">Đã kiểm định &amp; Nhập kho</h3>
+                            <div style="font-size: 0.875rem; color: var(--sd-ink-muted); line-height: 1.5;">
+                                <div>Bưu cục lưu trữ: <strong>@storageRecord.KhoHang?.TenKho</strong> (Vị trí kệ: <code>@storageRecord.ViTriLuuTru</code>)</div>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.6rem; background: var(--sd-bg); border: 1px solid var(--sd-border); padding: 0.7rem 0.85rem; border-radius: var(--sd-radius-sm); font-size: 0.825rem;">
+                                    <div>Cân nặng thực tế: <strong class="sd-mono">@storageRecord.KhoiLuongThucTe kg</strong></div>
+                                    <div>Số kiện nhận: <strong class="sd-mono">@storageRecord.SoLuongKienHang</strong></div>
+                                    <div style="grid-column: span 2;">Tình trạng kiểm định: <em>@storageRecord.TinhTrangDonHang</em></div>
+                                </div>
+                                <div style="font-size: 0.825rem; margin-top: 0.5rem; color: var(--sd-ink-muted);">
+                                    Tiếp nhận bởi Thủ kho: <strong>@storageRecord.NhanVien?.HoTen</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+
+            <!-- Bước 1: Khởi tạo đơn hàng -->
+            <div style="position: relative; margin-bottom: 0.5rem;">
+                <div style="position: absolute; left: -3.25rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: var(--sd-surface); border: 2px solid var(--sd-border-strong); display: flex; align-items: center; justify-content: center; z-index: 2;">
+                    <i class="fas fa-box" style="color: var(--sd-ink-subtle); font-size: 0.85rem;" aria-hidden="true"></i>
                 </div>
-                <div class="glass" style="padding: 1.25rem; border-left: 4px solid var(--accent-primary);">
-                    <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@((currentDelivery.ThoiGianNhanHang ?? currentDelivery.ThoiGianTiepNhan).ToString("dd/MM/yyyy HH:mm"))</span>
-                    <h4 style="font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0; color: var(--text-main);">Tiếp nhận vận chuyển (Shipper)</h4>
-                    <p style="margin: 0; font-size: 0.875rem; color: var(--text-muted);">
-                        Nhân viên giao hàng <strong>@currentDelivery.NhanVien?.HoTen</strong> (@currentDelivery.NhanVien?.SoDienThoai) đã nhận bàn giao kiện hàng và đang tiến hành vận chuyển.
+                <div class="glass" style="padding: 1.15rem; border-left: 4px solid var(--sd-border-strong);">
+                    <span class="sd-mono" style="font-size: 0.78rem; color: var(--sd-ink-subtle); font-weight: 600;">@Model.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</span>
+                    <h3 style="font-size: 1rem; margin: 0.2rem 0 0.45rem; color: var(--sd-ink);">Khởi tạo vận đơn</h3>
+                    <p style="margin: 0; font-size: 0.875rem; color: var(--sd-ink-muted);">
+                        Khách hàng <strong>@Model.KhachHang?.HoTen</strong> tạo vận đơn trực tuyến thành công. Trạng thái: Chờ mang hàng đến bưu cục.
                     </p>
                 </div>
             </div>
-        }
-
-        <!-- Bước 2: Nhập kho bưu cục & Đối soát kiểm định -->
-        @{
-            var storageRecord = Model.NhapKhos.OrderByDescending(n => n.ThoiGianNhap).FirstOrDefault();
-            if (storageRecord != null)
-            {
-                <div style="position: relative; margin-bottom: 2.5rem;">
-                    <div style="position: absolute; left: -3.5rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: var(--bg-body); border: 2px solid var(--color-warning); display: flex; align-items: center; justify-content: center; z-index: 2;">
-                        <i class="fas fa-warehouse" style="color: var(--color-warning); font-size: 0.875rem;"></i>
-                    </div>
-                    <div class="glass" style="padding: 1.25rem; border-left: 4px solid var(--color-warning);">
-                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@storageRecord.ThoiGianNhap.ToString("dd/MM/yyyy HH:mm")</span>
-                        <h4 style="font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0; color: var(--text-main);">Đã kiểm định & Nhập kho</h4>
-                        <div style="font-size: 0.875rem; color: var(--text-muted); line-height: 1.5;">
-                            <div>Bưu cục lưu trữ: <strong>@storageRecord.KhoHang?.TenKho</strong> (Vị trí kệ: <code>@storageRecord.ViTriLuuTru</code>)</div>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; background: var(--bg-body-secondary); padding: 0.75rem; border-radius: 6px; font-size: 0.8125rem;">
-                                <div>⚖️ Cân nặng thực tế: <strong>@storageRecord.KhoiLuongThucTe kg</strong></div>
-                                <div>📦 Số kiện nhận: <strong>@storageRecord.SoLuongKienHang</strong></div>
-                                <div style="grid-column: span 2;">📝 Tình trạng kiểm định: <em>@storageRecord.TinhTrangDonHang</em></div>
-                            </div>
-                            <div style="font-size: 0.8125rem; margin-top: 0.5rem; color: var(--text-muted);">
-                                Tiếp nhận bởi Thủ kho: <strong>@storageRecord.NhanVien?.HoTen</strong>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        }
-
-        <!-- Bước 1: Khởi tạo đơn hàng -->
-        <div style="position: relative; margin-bottom: 1rem;">
-            <div style="position: absolute; left: -3.5rem; top: 0; width: 2rem; height: 2rem; border-radius: 50%; background: white; border: 2px solid #94a3b8; display: flex; align-items: center; justify-content: center; z-index: 2;">
-                <i class="fas fa-box" style="color: #94a3b8; font-size: 0.875rem;"></i>
-            </div>
-            <div class="glass" style="padding: 1.25rem; border-left: 4px solid #94a3b8;">
-                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">@Model.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</span>
-                <h4 style="font-size: 1rem; font-weight: 700; margin: 0.25rem 0 0.5rem 0; color: var(--text-main);">Khởi tạo vận đơn</h4>
-                <p style="margin: 0; font-size: 0.875rem; color: var(--text-muted);">
-                    Khách hàng <strong>@Model.KhachHang?.HoTen</strong> tạo vận đơn trực tuyến thành công. Trạng thái: Chờ mang hàng đến bưu cục.
-                </p>
-            </div>
-        </div>
 
         </div>
     </div>
 </div>
 
-<!-- Beautiful Print Modal Overlay -->
-<div id="print-label-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); z-index: 10000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease;">
-    <div class="glass" style="width: 90%; max-width: 550px; padding: 2rem; position: relative; border-radius: 1.5rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); background: var(--card-bg);">
-        
+<!-- Print Label Modal Overlay (Flat, No Blur) -->
+<div id="print-label-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 10000; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.15s ease; padding: 1rem;">
+    <div class="glass" style="width: 100%; max-width: 550px; padding: 1.5rem; position: relative; border-radius: var(--sd-radius-md); background: var(--sd-surface);">
         <!-- Header -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
-            <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem;">
-                <i class="fas fa-print" style="color: var(--accent-primary);"></i> Xem trước phiếu giao hàng
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--sd-border); padding-bottom: 0.85rem;">
+            <h3 style="margin: 0; font-size: 1.15rem; color: var(--sd-ink); display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-print" style="color: var(--sd-primary);" aria-hidden="true"></i> Xem trước phiếu giao hàng
             </h3>
-            <button onclick="closePrintModal()" style="background: var(--card-bg); border: 1px solid var(--border-color); color: var(--text-main); border-radius: 50%; width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s;">
-                <i class="fas fa-times"></i>
+            <button type="button" onclick="closePrintModal()" class="sd-btn sd-btn-outline" style="width: 38px; height: 38px; min-height: 38px; padding: 0;" aria-label="Đóng cửa sổ xem trước">
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
 
         <!-- Printable Label Area -->
-        <div style="overflow-y: auto; max-height: 60vh; padding: 0.5rem; border: 1px dashed #94a3b8; border-radius: 12px; margin-bottom: 1.5rem; background: white;">
-            <div id="shipping-label-print-area" style="padding: 1.5rem; font-family: 'Inter', sans-serif; color: black; background: white; line-height: 1.4; font-size: 0.85rem; border: 1px solid black; border-radius: 0; text-align: left;">
-                
+        <div style="overflow-y: auto; max-height: 60vh; padding: 0.5rem; border: 1px dashed var(--sd-border-strong); border-radius: var(--sd-radius-sm); margin-bottom: 1.25rem; background: #FFFFFF;">
+            <div id="shipping-label-print-area" style="padding: 1.25rem; font-family: var(--sd-font-sans); color: #000000; background: #FFFFFF; line-height: 1.4; font-size: 0.85rem; border: 1px solid #000000; text-align: left;">
                 <!-- Brand & Logo -->
-                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid black; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000000; padding-bottom: 0.7rem; margin-bottom: 0.7rem;">
                     <div style="display: flex; align-items: center; gap: 0.5rem;">
-                        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 28px; height: 28px;">
-                            <path d="M16 2L3 9.5v13L16 30l13-7.5v-13L16 2z" fill="#2563eb" fill-opacity="0.15" stroke="#2563eb" stroke-width="2" stroke-linejoin="round" />
-                            <path d="M16 2L3 9.5M16 2l13 7.5M16 2v28M3 9.5l13 7.5M29 9.5l-13 7.5" stroke="#2563eb" stroke-width="1.5" stroke-linejoin="round" opacity="0.6" />
-                            <path d="M11 12.5h5.5l-3.5 3.5h5L14 20" stroke="#ff6b35" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+                        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" style="width: 28px; height: 28px;" aria-hidden="true">
+                            <path d="M16 2.5L4 9.25v13.5L16 29.5l12-6.75V9.25L16 2.5z" fill="#F0F9FA" stroke="#0F4C5C" stroke-width="2" stroke-linejoin="round" />
+                            <path d="M4 9.25L16 16m0 0l12-6.75M16 16v13.5" stroke="#0F4C5C" stroke-width="1.6" stroke-linejoin="round" />
+                            <path d="M12 11.5h5.2l-3.2 3.5h4.5L14 19.5" stroke="#C2410C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
                         </svg>
-                        <span style="font-size: 1.2rem; font-weight: 850; color: #2563eb; letter-spacing: -0.04em;">SmartDelivery</span>
+                        <span style="font-size: 1.15rem; font-weight: 700; color: #0F4C5C; letter-spacing: -0.025em;">SmartDelivery</span>
                     </div>
                     <div style="text-align: right;">
-                        <span style="font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: #64748b; display: block;">Ngày tạo đơn</span>
-                        <strong style="font-size: 0.8rem; color: black;">@Model.ThoiGianTao.ToString("dd/MM/yyyy")</strong>
+                        <span style="font-size: 0.68rem; font-weight: 700; text-transform: uppercase; color: #475569; display: block;">Ngày tạo đơn</span>
+                        <strong class="sd-mono" style="font-size: 0.8rem; color: #000000;">@Model.ThoiGianTao.ToString("dd/MM/yyyy")</strong>
                     </div>
                 </div>
 
                 <!-- Barcode & Tracking Number -->
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 1rem; border-bottom: 1px solid black; padding-bottom: 1rem;">
-                    <!-- Custom Pure CSS Barcode Mockup -->
-                    <div style="display: flex; height: 45px; width: 100%; max-width: 280px; background: white; padding: 2px; align-items: stretch; justify-content: space-between;">
-                        <div style="width: 4px; background: black;"></div><div style="width: 2px; background: white;"></div>
-                        <div style="width: 2px; background: black;"></div><div style="width: 3px; background: white;"></div>
-                        <div style="width: 6px; background: black;"></div><div style="width: 2px; background: white;"></div>
-                        <div style="width: 1px; background: black;"></div><div style="width: 4px; background: white;"></div>
-                        <div style="width: 5px; background: black;"></div><div style="width: 1px; background: white;"></div>
-                        <div style="width: 2px; background: black;"></div><div style="width: 3px; background: white;"></div>
-                        <div style="width: 8px; background: black;"></div><div style="width: 2px; background: white;"></div>
-                        <div style="width: 3px; background: black;"></div><div style="width: 4px; background: white;"></div>
-                        <div style="width: 1px; background: black;"></div><div style="width: 2px; background: white;"></div>
-                        <div style="width: 4px; background: black;"></div><div style="width: 3px; background: white;"></div>
-                        <div style="width: 7px; background: black;"></div><div style="width: 1px; background: white;"></div>
-                        <div style="width: 2px; background: black;"></div><div style="width: 4px; background: white;"></div>
-                        <div style="width: 5px; background: black;"></div><div style="width: 2px; background: white;"></div>
-                        <div style="width: 3px; background: black;"></div><div style="width: 3px; background: white;"></div>
-                        <div style="width: 6px; background: black;"></div>
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; margin-bottom: 0.9rem; border-bottom: 1px solid #000000; padding-bottom: 0.9rem;">
+                    <div style="display: flex; height: 44px; width: 100%; max-width: 280px; background: #FFFFFF; padding: 2px; align-items: stretch; justify-content: space-between;">
+                        <div style="width: 4px; background: #000000;"></div><div style="width: 2px; background: #FFFFFF;"></div>
+                        <div style="width: 2px; background: #000000;"></div><div style="width: 3px; background: #FFFFFF;"></div>
+                        <div style="width: 6px; background: #000000;"></div><div style="width: 2px; background: #FFFFFF;"></div>
+                        <div style="width: 1px; background: #000000;"></div><div style="width: 4px; background: #FFFFFF;"></div>
+                        <div style="width: 5px; background: #000000;"></div><div style="width: 1px; background: #FFFFFF;"></div>
+                        <div style="width: 2px; background: #000000;"></div><div style="width: 3px; background: #FFFFFF;"></div>
+                        <div style="width: 8px; background: #000000;"></div><div style="width: 2px; background: #FFFFFF;"></div>
+                        <div style="width: 3px; background: #000000;"></div><div style="width: 4px; background: #FFFFFF;"></div>
+                        <div style="width: 1px; background: #000000;"></div><div style="width: 2px; background: #FFFFFF;"></div>
+                        <div style="width: 4px; background: #000000;"></div><div style="width: 3px; background: #FFFFFF;"></div>
+                        <div style="width: 7px; background: #000000;"></div><div style="width: 1px; background: #FFFFFF;"></div>
+                        <div style="width: 2px; background: #000000;"></div><div style="width: 4px; background: #FFFFFF;"></div>
+                        <div style="width: 5px; background: #000000;"></div><div style="width: 2px; background: #FFFFFF;"></div>
+                        <div style="width: 3px; background: #000000;"></div><div style="width: 3px; background: #FFFFFF;"></div>
+                        <div style="width: 6px; background: #000000;"></div>
                     </div>
-                    <strong style="font-size: 1.15rem; letter-spacing: 0.05em; font-family: monospace; margin-top: 0.25rem; color: black;">@Model.MaDonHang</strong>
+                    <strong class="sd-mono" style="font-size: 1.15rem; letter-spacing: 0.05em; margin-top: 0.25rem; color: #000000;">@Model.MaDonHang</strong>
                 </div>
 
                 <!-- Sender vs Receiver grid -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-bottom: 1px solid black; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
-                    <div style="border-right: 1px solid black; padding-right: 0.5rem; text-align: left;">
-                        <span style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.25rem;">TỪ (NGƯỜI GỬI)</span>
-                        <strong style="font-size: 0.85rem; display: block; color: black;">@Model.KhachHang?.HoTen</strong>
-                        <span style="font-size: 0.8rem; display: block; font-family: monospace; font-weight: 600; color: black;">@Model.KhachHang?.SoDienThoai</span>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; border-bottom: 1px solid #000000; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                    <div style="border-right: 1px solid #000000; padding-right: 0.5rem; text-align: left;">
+                        <span style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.25rem;">TỪ (NGƯỜI GỬI)</span>
+                        <strong style="font-size: 0.85rem; display: block; color: #000000;">@Model.KhachHang?.HoTen</strong>
+                        <span class="sd-mono" style="font-size: 0.8rem; display: block; font-weight: 600; color: #000000;">@Model.KhachHang?.SoDienThoai</span>
                         <span style="font-size: 0.75rem; color: #334155; display: block; line-height: 1.3; margin-top: 0.25rem;">@Model.KhachHang?.DiaChi</span>
                     </div>
                     <div style="padding-left: 0.25rem; text-align: left;">
-                        <span style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.25rem;">ĐẾN (NGƯỜI NHẬN)</span>
-                        <strong style="font-size: 0.9rem; display: block; color: black;">@Model.TenNguoiNhan</strong>
-                        <span style="font-size: 0.85rem; display: block; font-family: monospace; font-weight: 700; color: black;">@Model.SoDienThoaiNguoiNhan</span>
+                        <span style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.25rem;">ĐẾN (NGƯỜI NHẬN)</span>
+                        <strong style="font-size: 0.9rem; display: block; color: #000000;">@Model.TenNguoiNhan</strong>
+                        <span class="sd-mono" style="font-size: 0.85rem; display: block; font-weight: 700; color: #000000;">@Model.SoDienThoaiNguoiNhan</span>
                         <span style="font-size: 0.78rem; color: #334155; display: block; line-height: 1.3; margin-top: 0.25rem; font-weight: 600;">@Model.DiaChiNguoiNhan</span>
                     </div>
                 </div>
 
                 <!-- Package list -->
-                <div style="border-bottom: 1px solid black; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
-                    <span style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.4rem; text-align: left;">NỘI DUNG HÀNG HÓA</span>
-                    <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; color: black;">
+                <div style="border-bottom: 1px solid #000000; padding-bottom: 0.75rem; margin-bottom: 0.75rem;">
+                    <span style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569; display: block; margin-bottom: 0.4rem;">NỘI DUNG HÀNG HÓA</span>
+                    <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem; text-align: left; color: #000000;">
                         <thead>
-                            <tr style="border-bottom: 1px solid black;">
-                                <th style="padding: 0.25rem 0; font-weight: 700; text-align: left; color: black;">Tên hàng hóa</th>
-                                <th style="padding: 0.25rem 0; text-align: center; font-weight: 700; width: 40px; color: black;">SL</th>
-                                <th style="padding: 0.25rem 0; text-align: right; font-weight: 700; width: 80px; color: black;">Khối lượng</th>
+                            <tr style="border-bottom: 1px solid #000000;">
+                                <th style="padding: 0.25rem 0; font-weight: 700; text-align: left; color: #000000;">Tên hàng hóa</th>
+                                <th style="padding: 0.25rem 0; text-align: center; font-weight: 700; width: 40px; color: #000000;">SL</th>
+                                <th style="padding: 0.25rem 0; text-align: right; font-weight: 700; width: 80px; color: #000000;">Khối lượng</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -257,19 +256,19 @@
                             {
                                 foreach (var item in Model.ChiTietDonHangs)
                                 {
-                                    <tr style="border-bottom: 1px dashed #e2e8f0;">
-                                        <td style="padding: 0.35rem 0; color: black; text-align: left;">@item.HangHoa?.TenHangHoa</td>
-                                        <td style="padding: 0.35rem 0; text-align: center; color: black;">@item.SoLuong</td>
-                                        <td style="padding: 0.35rem 0; text-align: right; color: black;">@((item.HangHoa?.KhoiLuong ?? 0) * item.SoLuong) kg</td>
+                                    <tr style="border-bottom: 1px dashed #CBD5E1;">
+                                        <td style="padding: 0.35rem 0; color: #000000;">@item.HangHoa?.TenHangHoa</td>
+                                        <td class="sd-mono" style="padding: 0.35rem 0; text-align: center; color: #000000;">@item.SoLuong</td>
+                                        <td class="sd-mono" style="padding: 0.35rem 0; text-align: right; color: #000000;">@((item.HangHoa?.KhoiLuong ?? 0) * item.SoLuong) kg</td>
                                     </tr>
                                 }
                             }
                             else
                             {
-                                <tr style="border-bottom: 1px dashed #e2e8f0;">
-                                    <td style="padding: 0.35rem 0; color: black; text-align: left;">Bưu phẩm vận tải</td>
-                                    <td style="padding: 0.35rem 0; text-align: center; color: black;">1</td>
-                                    <td style="padding: 0.35rem 0; text-align: right; color: black;">@Model.TongKhoiLuong kg</td>
+                                <tr style="border-bottom: 1px dashed #CBD5E1;">
+                                    <td style="padding: 0.35rem 0; color: #000000;">Bưu phẩm vận tải</td>
+                                    <td class="sd-mono" style="padding: 0.35rem 0; text-align: center; color: #000000;">1</td>
+                                    <td class="sd-mono" style="padding: 0.35rem 0; text-align: right; color: #000000;">@Model.TongKhoiLuong kg</td>
                                 </tr>
                             }
                         </tbody>
@@ -277,38 +276,38 @@
                 </div>
 
                 <!-- COD / Cost Summary -->
-                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1rem; border-bottom: 1px solid black; padding-bottom: 0.75rem; margin-bottom: 0.75rem; align-items: center;">
+                <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1rem; border-bottom: 1px solid #000000; padding-bottom: 0.75rem; margin-bottom: 0.75rem; align-items: center;">
                     <div style="text-align: left;">
-                        <div style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569;">HÌNH THỨC THANH TOÁN</div>
-                        <strong style="font-size: 0.8rem; display: block; margin-top: 0.15rem; color: black;">@Model.HinhThucThanhToan</strong>
+                        <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569;">HÌNH THỨC THANH TOÁN</div>
+                        <strong style="font-size: 0.8rem; display: block; margin-top: 0.15rem; color: #000000;">@Model.HinhThucThanhToan</strong>
                     </div>
-                    <div style="text-align: right; border-left: 1px solid black; padding-left: 0.5rem;">
-                        <div style="font-size: 0.65rem; font-weight: 800; text-transform: uppercase; color: #475569;">TIỀN THU HỘ (COD)</div>
-                        <strong style="font-size: 1.15rem; font-weight: 850; color: black; display: block; margin-top: 0.15rem;">
+                    <div style="text-align: right; border-left: 1px solid #000000; padding-left: 0.5rem;">
+                        <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569;">TIỀN THU HỘ (COD)</div>
+                        <strong class="sd-mono" style="font-size: 1.15rem; font-weight: 700; color: #000000; display: block; margin-top: 0.15rem;">
                             @Model.PhiGiaoHang.ToString("N0") đ
                         </strong>
                     </div>
                 </div>
 
-                <!-- Footer Bill Checkbox / Signature Box -->
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; font-size: 0.75rem; margin-top: 0.5rem; height: 75px; align-items: stretch; color: black;">
-                    <div style="border-right: 1px dashed black; display: flex; flex-direction: column; justify-content: space-between;">
-                        <span style="font-weight: 700; color: black;">Chữ ký người gửi</span>
-                        <em style="font-size: 0.65rem; color: #64748b;">(Ký và ghi rõ họ tên)</em>
+                <!-- Footer Signature Box -->
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; font-size: 0.75rem; margin-top: 0.5rem; height: 75px; align-items: stretch; color: #000000;">
+                    <div style="border-right: 1px dashed #000000; display: flex; flex-direction: column; justify-content: space-between;">
+                        <span style="font-weight: 700; color: #000000;">Chữ ký người gửi</span>
+                        <em style="font-size: 0.65rem; color: #64748B;">(Ký và ghi rõ họ tên)</em>
                     </div>
                     <div style="display: flex; flex-direction: column; justify-content: space-between;">
-                        <span style="font-weight: 700; color: black;">Chữ ký người nhận</span>
-                        <em style="font-size: 0.65rem; color: #64748b;">(Xác nhận hàng nguyên vẹn)</em>
+                        <span style="font-weight: 700; color: #000000;">Chữ ký người nhận</span>
+                        <em style="font-size: 0.65rem; color: #64748B;">(Xác nhận hàng nguyên vẹn)</em>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- Actions -->
-        <div style="display: flex; gap: 1rem; justify-content: flex-end;">
-            <button onclick="closePrintModal()" class="btn-premium" style="background: transparent; color: var(--text-main); border: 1px solid var(--border-color); cursor: pointer; padding: 0.625rem 1.25rem; border-radius: 8px;">Đóng</button>
-            <button onclick="triggerBrowserPrint()" class="btn-premium" style="background-color: #10b981 !important; background: linear-gradient(135deg, #10b981, #059669) !important; color: white !important; display: flex; align-items: center; gap: 0.5rem; border: none; cursor: pointer; font-weight: 700; padding: 0.625rem 1.25rem; border-radius: 8px;">
-                <i class="fas fa-print"></i> Tiến hành in phiếu
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+            <button type="button" onclick="closePrintModal()" class="sd-btn sd-btn-outline">Đóng</button>
+            <button type="button" onclick="triggerBrowserPrint()" class="sd-btn sd-btn-primary">
+                <i class="fas fa-print" aria-hidden="true"></i> Tiến hành in phiếu
             </button>
         </div>
     </div>
@@ -319,41 +318,32 @@
         opacity: 1 !important;
         pointer-events: auto !important;
     }
-    
+
     @@media print {
-        /* Hide layout items and normal page content completely */
-        .sidebar, .navbar, .footer-section, .btn-premium, #normal-track-content, hr, br {
+        .sidebar, .navbar, .footer-section, .btn-premium, .sd-btn, #normal-track-content, hr, br {
             display: none !important;
         }
 
-        /* Show body and enable printing */
         body {
             background: white !important;
             color: black !important;
         }
 
-        /* Reset the glass wrapper of the main content so it doesn't display any styles */
         .main-container, .glass {
             background: transparent !important;
             border: none !important;
             box-shadow: none !important;
             padding: 0 !important;
             margin: 0 !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
         }
 
-        /* Style the modal overlay container to act as a normal block, removing fixed overlays */
         #print-label-modal {
             display: block !important;
             position: relative !important;
-            top: 0 !important;
-            left: 0 !important;
+            inset: auto !important;
             width: 100% !important;
             height: auto !important;
             background: white !important;
-            backdrop-filter: none !important;
-            -webkit-backdrop-filter: none !important;
             opacity: 1 !important;
             z-index: 1000 !important;
             padding: 0 !important;
@@ -363,14 +353,12 @@
         #print-label-modal > .glass {
             background: white !important;
             border: none !important;
-            box-shadow: none !important;
             padding: 0 !important;
             margin: 0 auto !important;
             width: 100% !important;
             max-width: 100% !important;
         }
 
-        /* Hide modal controls: close button, modal headers, modal footer buttons */
         #print-label-modal button,
         #print-label-modal h3,
         #print-label-modal div[style*="justify-content: space-between"],
@@ -378,21 +366,15 @@
             display: none !important;
         }
 
-        /* Center and display only the label itself */
         #shipping-label-print-area {
             position: relative !important;
-            left: auto !important;
-            top: 40px !important;
-            transform: none !important;
             width: 100% !important;
             max-width: 480px !important;
             margin: 0 auto !important;
             border: 2px solid black !important;
             padding: 1.5rem !important;
-            box-shadow: none !important;
             background: white !important;
             box-sizing: border-box !important;
-            z-index: 100000 !important;
         }
     }
 </style>
@@ -401,17 +383,16 @@
     const openPrintModal = () => {
         const modal = document.getElementById('print-label-modal');
         modal.style.display = 'flex';
-        setTimeout(() => modal.classList.add('print-modal-active'), 50);
+        setTimeout(() => modal.classList.add('print-modal-active'), 30);
     };
 
     const closePrintModal = () => {
         const modal = document.getElementById('print-label-modal');
         modal.classList.remove('print-modal-active');
-        setTimeout(() => modal.style.display = 'none', 300);
+        setTimeout(() => modal.style.display = 'none', 160);
     };
 
     const triggerBrowserPrint = () => {
-        // Tải trang in chuyên dụng vào một iframe ẩn ở nền (không nhảy tab mới, không pop-up)
         let iframe = document.getElementById('print-label-iframe');
         if (!iframe) {
             iframe = document.createElement('iframe');
@@ -423,15 +404,14 @@
             iframe.style.visibility = 'hidden';
             document.body.appendChild(iframe);
         }
-        
-        // Đặt nguồn là trang in nhãn để trình in tự động kích hoạt ngay trong tab hiện tại
+
         iframe.src = '/Customer/PrintLabel/@Model.MaDonHang';
     };
 
     document.addEventListener('DOMContentLoaded', function() {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('print') === 'true') {
-            setTimeout(openPrintModal, 500);
+            setTimeout(openPrintModal, 400);
         }
     });
 </script>
