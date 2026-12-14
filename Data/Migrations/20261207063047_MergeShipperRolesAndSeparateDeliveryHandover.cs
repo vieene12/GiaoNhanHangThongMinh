@@ -11,6 +11,13 @@ namespace SDMS.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF EXISTS (SELECT [MaDonHang] FROM [HanhTrinhDonHang]
+                    WHERE [TrangThai] IN (N'Chờ Admin xuất kho', N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao')
+                    GROUP BY [MaDonHang] HAVING COUNT_BIG(*) > 1)
+                    THROW 51000, N'Duplicate active journeys; review manually before creating the unique index.', 1;
+                """);
+
             migrationBuilder.DropIndex(
                 name: "IX_HanhTrinhDonHang_MaDonHang",
                 table: "HanhTrinhDonHang");
@@ -109,9 +116,18 @@ namespace SDMS.Data.Migrations
                 onDelete: ReferentialAction.Restrict);
 
             migrationBuilder.Sql("""
-                IF EXISTS (SELECT 1 FROM [VaiTro] WHERE [TenVaiTroChuanHoa] NOT IN
+                IF EXISTS (SELECT 1 FROM [VaiTro] WHERE [TenVaiTroChuanHoa] IS NULL OR [TenVaiTroChuanHoa] NOT IN
                     (N'ADMIN', N'CUSTOMER', N'SHIPPER', N'WAREHOUSESHIPPER', N'INTERWAREHOUSESHIPPER', N'WAREHOUSESTAFF'))
                     THROW 51000, N'Có vai trò ngoài phạm vi chuyển đổi. Kiểm tra trước khi tiếp tục.', 1;
+
+                IF EXISTS (SELECT [TenVaiTroChuanHoa] FROM [VaiTro]
+                    GROUP BY [TenVaiTroChuanHoa] HAVING COUNT_BIG(*) > 1)
+                    THROW 51000, N'Duplicate normalized roles; manual review required.', 1;
+                IF EXISTS (SELECT 1 FROM [VaiTro] WHERE
+                    ([MaVaiTro] = N'SDMS_ROLE_SHIPPER' AND [TenVaiTroChuanHoa] <> N'SHIPPER') OR
+                    ([MaVaiTro] = N'SDMS_ROLE_ADMIN' AND [TenVaiTroChuanHoa] <> N'ADMIN') OR
+                    ([MaVaiTro] = N'SDMS_ROLE_CUSTOMER' AND [TenVaiTroChuanHoa] <> N'CUSTOMER'))
+                    THROW 51000, N'Fixed role ID collision; manual review required.', 1;
 
                 DECLARE @Legacy TABLE ([Id] nvarchar(450) PRIMARY KEY);
                 INSERT INTO @Legacy SELECT [MaVaiTro] FROM [VaiTro]
@@ -121,11 +137,23 @@ namespace SDMS.Data.Migrations
                     JOIN [VaiTro] r ON r.[MaVaiTro] = ur.[RoleId]
                     WHERE r.[TenVaiTroChuanHoa] IN (N'SHIPPER', N'WAREHOUSESHIPPER', N'INTERWAREHOUSESHIPPER', N'WAREHOUSESTAFF');
 
+                IF EXISTS (SELECT 1 FROM [NhanVien] WHERE [UserId] IS NULL
+                    AND [ChucVu] IN (N'WarehouseShipper', N'InterWarehouseShipper', N'WarehouseStaff', N'Shipper'))
+                    THROW 51000, N'Warehouse/shipper employee has no linked user; manual review required.', 1;
+                IF EXISTS (SELECT 1 FROM @Shippers s WHERE NOT EXISTS
+                    (SELECT 1 FROM [NhanVien] n WHERE n.[UserId] = s.[Id]))
+                    THROW 51000, N'Shipper user has no employee profile; manual review required.', 1;
+
                 IF EXISTS (SELECT 1 FROM [NguoiDung_VaiTro] ur JOIN [VaiTro] r ON r.[MaVaiTro] = ur.[RoleId]
                     WHERE ur.[UserId] IN (SELECT [Id] FROM @Shippers) AND r.[TenVaiTroChuanHoa] IN (N'ADMIN', N'CUSTOMER'))
                     THROW 51000, N'Tài khoản có đồng thời quyền Shipper và Admin/Customer. Cần duyệt thủ công, không tự nâng quyền.', 1;
                 IF EXISTS (SELECT 1 FROM [NhanVien] n WHERE n.[UserId] IS NOT NULL AND
-                    ((n.[ChucVu] IN (N'WarehouseShipper', N'InterWarehouseShipper', N'WarehouseStaff', N'Shipper')
+                    (n.[ChucVu] IS NULL
+                    OR n.[ChucVu] NOT IN (N'Admin', N'WarehouseShipper', N'InterWarehouseShipper', N'WarehouseStaff', N'Shipper')
+                    OR (n.[ChucVu] = N'Admin' AND NOT EXISTS
+                        (SELECT 1 FROM [NguoiDung_VaiTro] ur JOIN [VaiTro] r ON r.[MaVaiTro] = ur.[RoleId]
+                         WHERE ur.[UserId] = n.[UserId] AND r.[TenVaiTroChuanHoa] = N'ADMIN'))
+                    OR (n.[ChucVu] IN (N'WarehouseShipper', N'InterWarehouseShipper', N'WarehouseStaff', N'Shipper')
                         AND n.[UserId] NOT IN (SELECT [Id] FROM @Shippers))
                     OR (n.[UserId] IN (SELECT [Id] FROM @Shippers)
                         AND n.[ChucVu] NOT IN (N'WarehouseShipper', N'InterWarehouseShipper', N'WarehouseStaff', N'Shipper'))))

@@ -11,6 +11,12 @@ namespace SDMS.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF EXISTS (SELECT 1 FROM [LenhChuyenKho] WHERE [TrangThai] IN
+                    (N'Đã nhận vận chuyển',N'Đang vận chuyển',N'Đã bàn giao',N'Chờ nhập kho đích'))
+                    THROW 51000,N'Legacy transfers with custody require manual document review; do not reset them to awaiting export.',1;
+                """);
+
             migrationBuilder.DropIndex(
                 name: "IX_XuatKho_MaHanhTrinh",
                 table: "XuatKho");

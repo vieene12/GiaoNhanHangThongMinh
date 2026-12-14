@@ -13,15 +13,17 @@ public sealed class DeliveryHandoverService(ApplicationDbContext db, DeliveryShi
 
     public async Task<string?> ExportAsync(string journeyId, string adminId)
     {
+        // Resolve ownership before Serializable so waiting on the employee holds no journey read lock.
+        var ownerId = await db.HanhTrinhDonHangs.Where(h => h.MaHanhTrinh == journeyId)
+            .Select(h => h.MaNhanVien).FirstOrDefaultAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
             if (!await IsAdminAsync(adminId)) return "Chỉ Admin đang hoạt động được xác nhận xuất kho.";
-            var ownerId = await db.HanhTrinhDonHangs.Where(h => h.MaHanhTrinh == journeyId)
-                .Select(h => h.MaNhanVien).FirstOrDefaultAsync();
             if (ownerId == null) return "Không tìm thấy hành trình.";
             await ShipperTaskAccess.LockAsync(db, ownerId);
             var journey = await Journeys.SingleAsync(h => h.MaHanhTrinh == journeyId);
+            if (journey.MaNhanVien != ownerId) return "Nhiệm vụ vừa thay đổi; tải lại trước khi xác nhận xuất kho.";
             var export = await db.XuatKhos.SingleOrDefaultAsync(x => x.MaHanhTrinh == journeyId);
             if (export != null)
                 return journey.TrangThai == DeliveryJourneyState.WaitingForPickup
@@ -112,13 +114,18 @@ public sealed class DeliveryHandoverService(ApplicationDbContext db, DeliveryShi
 
     public async Task<string?> RecallAsync(string journeyId, string adminId, int actual, string? note = null)
     {
+        var ownerId = await db.HanhTrinhDonHangs.Where(h => h.MaHanhTrinh == journeyId)
+            .Select(h => h.MaNhanVien).FirstOrDefaultAsync();
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
             if (!await IsAdminAsync(adminId)) return "Chỉ Admin được xác nhận nhập lại kho.";
+            if (ownerId == null) return "Không tìm thấy hành trình.";
+            await ShipperTaskAccess.LockAsync(db, ownerId);
             var journey = await Journeys.Include(h => h.DotGiaoHang).ThenInclude(b => b!.HanhTrinhDonHangs)
                 .SingleOrDefaultAsync(h => h.MaHanhTrinh == journeyId);
             if (journey?.DonHang == null) return "Không tìm thấy hành trình.";
+            if (journey.MaNhanVien != ownerId) return "Nhiệm vụ vừa thay đổi; tải lại trước khi nhập lại kho.";
             if (journey.TrangThai == DeliveryJourneyState.Withdrawn)
                 return await db.NhapKhos.AnyAsync(n => n.MaHanhTrinhThuHoi == journeyId) ? null : "Phân công đã thu hồi trước đó.";
             var export = await db.XuatKhos.SingleOrDefaultAsync(x => x.MaHanhTrinh == journeyId);

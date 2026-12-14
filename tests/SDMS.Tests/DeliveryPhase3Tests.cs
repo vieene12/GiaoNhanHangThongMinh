@@ -68,7 +68,7 @@ public class DeliveryPhase3Tests(ITestOutputHelper output)
         var database="SDMS_Phase3_Test_"+Guid.NewGuid().ToString("N")[..10];
         var conn=new SqlConnectionStringBuilder { DataSource=server,InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true };
         await using(var master=new SqlConnection(conn.ConnectionString))
-        { await master.OpenAsync(); await using var cmd=master.CreateCommand();cmd.CommandText=$"CREATE DATABASE [{database}]";await cmd.ExecuteNonQueryAsync(); }
+        { await master.OpenAsync(); await using var cmd=master.CreateCommand();cmd.CommandText=$"CREATE DATABASE [{database}]";await cmd.ExecuteNonQueryAsync();LocalSqlServerFactAttribute.RecordDatabase(database); }
         conn.InitialCatalog=database;var options=new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(conn.ConnectionString).Options;
         ApplicationDbContext Open()=>new(options);
         output.WriteLine("Dedicated test database retained: "+database);

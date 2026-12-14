@@ -25,6 +25,13 @@ namespace SDMS.Tests;
 
 public sealed class LocalSqlServerFactAttribute : FactAttribute
 {
+    public static void RecordDatabase(string name)
+    {
+        var manifest = Environment.GetEnvironmentVariable("SDMS_SQL_TEST_CREATED_DATABASES");
+        if (string.IsNullOrEmpty(manifest)) return;
+        lock (typeof(LocalSqlServerFactAttribute)) System.IO.File.AppendAllLines(manifest, new[] { name });
+    }
+
     public LocalSqlServerFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SDMS_SQL_TEST_SERVER")))
@@ -65,6 +72,7 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
             await using var create = master.CreateCommand();
             create.CommandText = $"CREATE DATABASE [{database}]";
             await create.ExecuteNonQueryAsync();
+            LocalSqlServerFactAttribute.RecordDatabase(database);
         }
         connection.InitialCatalog = database;
         output.WriteLine("Dedicated database retained for inspection: " + database);
@@ -157,29 +165,32 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
             Assert.Single(await db.NhatKyHeThongs.Where(n => n.HanhDong == "Shipper xác nhận nhận hàng" && n.MaNhanVien == scenario.Employee).ToListAsync());
         }
 
-        var concurrent = await NewScenarioAsync(Open);
-        async Task<string?> ExportOnce()
+        for (var race = 0; race < 3; race++)
         {
-            await using var db = Open();
-            return await new DeliveryHandoverService(db, new DeliveryShiftService(db)).ExportAsync(concurrent.Journey, adminId);
-        }
-        var exports = await Task.WhenAll(ExportOnce(), ExportOnce());
-        Assert.Contains(exports, e => e == null);
-        await using (var db = Open()) Assert.Equal(1, await db.XuatKhos.CountAsync(x => x.MaHanhTrinh == concurrent.Journey));
-        async Task<string?> ReceiveOrRecall(bool receive)
-        {
-            await using var db = Open();
-            var service = new DeliveryHandoverService(db, new DeliveryShiftService(db));
-            return receive ? await service.ReceiveAsync(concurrent.Journey, concurrent.Employee, 2)
-                : await service.RecallAsync(concurrent.Journey, adminId, 2);
-        }
-        var outcomes = await Task.WhenAll(ReceiveOrRecall(true), ReceiveOrRecall(false));
-        Assert.Equal(1, outcomes.Count(e => e == null));
-        await using (var db = Open())
-        {
-            var journey = await db.HanhTrinhDonHangs.FindAsync(concurrent.Journey);
-            var stock = await db.TonKhos.SingleAsync(t => t.MaDonHang == concurrent.Order);
-            Assert.Equal(journey!.TrangThai == DeliveryJourneyState.Received ? "Đã xuất" : "Trong kho", stock.TrangThai);
+            var concurrent = await NewScenarioAsync(Open);
+            async Task<string?> ExportOnce()
+            {
+                await using var db = Open();
+                return await new DeliveryHandoverService(db, new DeliveryShiftService(db)).ExportAsync(concurrent.Journey, adminId);
+            }
+            var exports = await Task.WhenAll(ExportOnce(), ExportOnce());
+            Assert.Contains(exports, e => e == null);
+            await using (var db = Open()) Assert.Equal(1, await db.XuatKhos.CountAsync(x => x.MaHanhTrinh == concurrent.Journey));
+            async Task<string?> ReceiveOrRecall(bool receive)
+            {
+                await using var db = Open();
+                var service = new DeliveryHandoverService(db, new DeliveryShiftService(db));
+                return receive ? await service.ReceiveAsync(concurrent.Journey, concurrent.Employee, 2)
+                    : await service.RecallAsync(concurrent.Journey, adminId, 2);
+            }
+            var outcomes = await Task.WhenAll(ReceiveOrRecall(true), ReceiveOrRecall(false));
+            Assert.Equal(1, outcomes.Count(e => e == null));
+            await using (var db = Open())
+            {
+                var journey = await db.HanhTrinhDonHangs.FindAsync(concurrent.Journey);
+                var stock = await db.TonKhos.SingleAsync(t => t.MaDonHang == concurrent.Order);
+                Assert.Equal(journey!.TrangThai == DeliveryJourneyState.Received ? "Đã xuất" : "Trong kho", stock.TrangThai);
+            }
         }
 
         var recalled = await NewScenarioAsync(Open);
@@ -340,7 +351,7 @@ public class Phase1SqlServerTests(ITestOutputHelper output)
             await db.SaveChangesAsync();
             db.UserRoles.Add(new IdentityUserRole<string> { UserId = adminUser, RoleId = "TEST_LEGACY_CONFLICT" });
             await db.SaveChangesAsync();
-            var sql = new MergeShipperRolesAndSeparateDeliveryHandover().UpOperations.OfType<SqlOperation>().Single().Sql;
+            var sql = new MergeShipperRolesAndSeparateDeliveryHandover().UpOperations.OfType<SqlOperation>().Last().Sql;
             await Assert.ThrowsAsync<SqlException>(() => db.Database.ExecuteSqlRawAsync(sql));
             await transaction.RollbackAsync();
         }

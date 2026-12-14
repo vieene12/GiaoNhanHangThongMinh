@@ -1,0 +1,45 @@
+[
+  {
+    "Database": "SDMS_DemoSeed_Test_1d62268db982",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 1000,
+      "Inspections": 1000,
+      "Imports": 1101,
+      "Exports": 928,
+      "Journeys": 918,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 95,
+      "CodAccounts": 779,
+      "CodDocuments": 714,
+      "CodEntries": 2344
+    },
+    "Size": {
+      "DataUsedMB": 17.875,
+      "DataAllocatedMB": 18.000,
+      "LogUsedMB": 15.690,
+      "LogAllocatedMB": 23.000
+    },
+    "SeedResult": "Seeded 1000 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;1000;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 17.625, DataAllocatedMB = 18.000, LogUsedMB = 22.166, LogAllocatedMB = 23.000 }",
+    "Digest": "66F288A20B76D5C148552A0985C9771EFEF685E3F8A7F6DA58F4035D4CA1AAD3",
+    "DemoLogins": [
+      {
+        "Email": "demo.shipper01@sdms.example",
+        "Role": "Shipper",
+        "Login": "PASS",
+        "Cookie": "PASS"
+      },
+      {
+        "Email": "demo.customer01@sdms.example",
+        "Role": "Customer",
+        "Login": "PASS",
+        "Cookie": "PASS"
+      }
+    ],
+    "Checks": "PASS: preservation, rollback, repeat, conflict, business scenarios, constraints, demo login cookies and roles",
+    "Cleaned": true
+  }
+]

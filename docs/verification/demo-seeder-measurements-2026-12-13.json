@@ -1,0 +1,2582 @@
+[
+  {
+    "Database": "SDMS_DemoSeed_Test_b8667e807369",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 500,
+      "Inspections": 500,
+      "Imports": 549,
+      "Exports": 376,
+      "StockRows": 507,
+      "Journeys": 366,
+      "Shifts": 305,
+      "Batches": 366,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 43,
+      "CodAccounts": 300,
+      "CodDocuments": 348,
+      "CodEntries": 901
+    },
+    "Baseline": {
+      "DataUsedMB": 4.125,
+      "DataAllocatedMB": 8.000,
+      "LogUsedMB": 2.264,
+      "LogAllocatedMB": 8.000
+    },
+    "Size": {
+      "DataUsedMB": 13.938,
+      "DataAllocatedMB": 14.000,
+      "LogUsedMB": 7.469,
+      "LogAllocatedMB": 11.000
+    },
+    "SeedResult": "Seeded 500 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;500;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 13.875, DataAllocatedMB = 14.000, LogUsedMB = 10.552, LogAllocatedMB = 11.000 }",
+    "TableUsedMB": {
+      "__EFMigrationsHistory": 0.016,
+      "BanGiaoNhiemVu": 0.141,
+      "CaLamViec": 0.016,
+      "ChiTietDonHang": 0.117,
+      "ChungTuCOD": 0.297,
+      "DonHang": 0.727,
+      "DotGiaoHang": 0.141,
+      "HangHoa": 0.031,
+      "HanhTrinhDonHang": 0.617,
+      "KhachHang": 0.047,
+      "KhoHang": 0.031,
+      "KiemDinhHang": 0.500,
+      "LenhChuyenKho": 0.141,
+      "LuuTruChuyenDoiVaiTro": 0.016,
+      "NguoiDung": 0.086,
+      "NguoiDung_Claim": 0.000,
+      "NguoiDung_DangNhap": 0.000,
+      "NguoiDung_Token": 0.000,
+      "NguoiDung_VaiTro": 0.031,
+      "NhanVien": 0.047,
+      "NhapKho": 0.414,
+      "NhatKyHeThong": 0.398,
+      "NhomHang": 0.016,
+      "PhanBoCOD": 0.227,
+      "PhanCongCa": 0.258,
+      "PhanCongKho": 0.047,
+      "PhanCongTuyen": 0.047,
+      "SaiLechBanGiao": 0.063,
+      "ThanhToan": 0.203,
+      "TonKho": 0.117,
+      "TuyenGiao": 0.031,
+      "VaiTro": 0.031,
+      "VaiTro_Claim": 0.000,
+      "XuatKho": 0.258
+    },
+    "Monthly": [
+      {
+        "Year": 2026,
+        "Month": 1,
+        "Orders": 24
+      },
+      {
+        "Year": 2026,
+        "Month": 2,
+        "Orders": 21
+      },
+      {
+        "Year": 2026,
+        "Month": 3,
+        "Orders": 15
+      },
+      {
+        "Year": 2026,
+        "Month": 4,
+        "Orders": 18
+      },
+      {
+        "Year": 2026,
+        "Month": 5,
+        "Orders": 21
+      },
+      {
+        "Year": 2026,
+        "Month": 6,
+        "Orders": 18
+      },
+      {
+        "Year": 2026,
+        "Month": 7,
+        "Orders": 24
+      },
+      {
+        "Year": 2026,
+        "Month": 8,
+        "Orders": 22
+      },
+      {
+        "Year": 2026,
+        "Month": 9,
+        "Orders": 35
+      },
+      {
+        "Year": 2026,
+        "Month": 10,
+        "Orders": 29
+      },
+      {
+        "Year": 2026,
+        "Month": 11,
+        "Orders": 40
+      },
+      {
+        "Year": 2026,
+        "Month": 12,
+        "Orders": 233
+      }
+    ],
+    "Occupancy": [
+      {
+        "MaKhoHang": "DMOK01",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u00E0 N\u1ED9i",
+        "Capacity": 39,
+        "Packages": 39
+      },
+      {
+        "MaKhoHang": "DMOK02",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK03",
+        "TenKho": "[SIMULATED] T\u1EC9nh Cao B\u1EB1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK04",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc K\u1EA1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK05",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tuy\u00EAn Quang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK06",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E0o Cai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK07",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110i\u1EC7n Bi\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK08",
+        "TenKho": "[SIMULATED] T\u1EC9nh Lai Ch\u00E2u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK09",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u01A1n La",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK10",
+        "TenKho": "[SIMULATED] T\u1EC9nh Y\u00EAn B\u00E1i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK11",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ho\u00E0 B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK12",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i Nguy\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK13",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u1EA1ng S\u01A1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK14",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK15",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK16",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Th\u1ECD",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK17",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Ph\u00FAc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK18",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK19",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EA3i D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK20",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1EA3i Ph\u00F2ng",
+        "Capacity": 24,
+        "Packages": 12
+      },
+      {
+        "MaKhoHang": "DMOK21",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u01B0ng Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK22",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK23",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK24",
+        "TenKho": "[SIMULATED] T\u1EC9nh Nam \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK25",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK26",
+        "TenKho": "[SIMULATED] T\u1EC9nh Thanh H\u00F3a",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK27",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ngh\u1EC7 An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK28",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 T\u0129nh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK29",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK30",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Tr\u1ECB",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK31",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 Hu\u1EBF",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK32",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 \u0110\u00E0 N\u1EB5ng",
+        "Capacity": 38,
+        "Packages": 37
+      },
+      {
+        "MaKhoHang": "DMOK33",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK34",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ng\u00E3i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK35",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK36",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK37",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kh\u00E1nh H\u00F2a",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK38",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK39",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK40",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kon Tum",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK41",
+        "TenKho": "[SIMULATED] T\u1EC9nh Gia Lai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK42",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk L\u1EAFk",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK43",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk N\u00F4ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK44",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E2m \u0110\u1ED3ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK45",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Ph\u01B0\u1EDBc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK46",
+        "TenKho": "[SIMULATED] T\u1EC9nh T\u00E2y Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK47",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK48",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Nai",
+        "Capacity": 100,
+        "Packages": 3
+      },
+      {
+        "MaKhoHang": "DMOK49",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00E0 R\u1ECBa - V\u0169ng T\u00E0u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK50",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1ED3 Ch\u00ED Minh",
+        "Capacity": 40,
+        "Packages": 36
+      },
+      {
+        "MaKhoHang": "DMOK51",
+        "TenKho": "[SIMULATED] T\u1EC9nh Long An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK52",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ti\u1EC1n Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK53",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EBFn Tre",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK54",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tr\u00E0 Vinh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK55",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Long",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK56",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Th\u00E1p",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK57",
+        "TenKho": "[SIMULATED] T\u1EC9nh An Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK58",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ki\u00EAn Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK59",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 C\u1EA7n Th\u01A1",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK60",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EADu Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK61",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u00F3c Tr\u0103ng",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK62",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EA1c Li\u00EAu",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK63",
+        "TenKho": "[SIMULATED] T\u1EC9nh C\u00E0 Mau",
+        "Capacity": 100,
+        "Packages": 0
+      }
+    ],
+    "Digest": "B0115AFA32F80B6C9519F3645477F8CC2C602B1658F3585FAF05EC13ED32E635",
+    "Checks": "PASS: preservation, rollback, repeat, conflict, invariants, business decisions, constraints",
+    "Cleaned": true
+  },
+  {
+    "Database": "SDMS_DemoSeed_Test_8cf6123b4f8a",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 1000,
+      "Inspections": 1000,
+      "Imports": 1101,
+      "Exports": 928,
+      "StockRows": 1007,
+      "Journeys": 918,
+      "Shifts": 648,
+      "Batches": 918,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 95,
+      "CodAccounts": 779,
+      "CodDocuments": 714,
+      "CodEntries": 2344
+    },
+    "Baseline": {
+      "DataUsedMB": 4.125,
+      "DataAllocatedMB": 8.000,
+      "LogUsedMB": 2.198,
+      "LogAllocatedMB": 8.000
+    },
+    "Size": {
+      "DataUsedMB": 17.625,
+      "DataAllocatedMB": 18.000,
+      "LogUsedMB": 17.341,
+      "LogAllocatedMB": 25.000
+    },
+    "SeedResult": "Seeded 1000 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;1000;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 17.625, DataAllocatedMB = 18.000, LogUsedMB = 24.109, LogAllocatedMB = 25.000 }",
+    "TableUsedMB": {
+      "__EFMigrationsHistory": 0.016,
+      "BanGiaoNhiemVu": 0.164,
+      "CaLamViec": 0.016,
+      "ChiTietDonHang": 0.164,
+      "ChungTuCOD": 0.555,
+      "DonHang": 1.344,
+      "DotGiaoHang": 0.273,
+      "HangHoa": 0.031,
+      "HanhTrinhDonHang": 1.289,
+      "KhachHang": 0.047,
+      "KhoHang": 0.031,
+      "KiemDinhHang": 0.898,
+      "LenhChuyenKho": 0.141,
+      "LuuTruChuyenDoiVaiTro": 0.016,
+      "NguoiDung": 0.086,
+      "NguoiDung_Claim": 0.000,
+      "NguoiDung_DangNhap": 0.000,
+      "NguoiDung_Token": 0.000,
+      "NguoiDung_VaiTro": 0.031,
+      "NhanVien": 0.047,
+      "NhapKho": 0.750,
+      "NhatKyHeThong": 0.750,
+      "NhomHang": 0.016,
+      "PhanBoCOD": 0.508,
+      "PhanCongCa": 0.445,
+      "PhanCongKho": 0.047,
+      "PhanCongTuyen": 0.047,
+      "SaiLechBanGiao": 0.063,
+      "ThanhToan": 0.359,
+      "TonKho": 0.180,
+      "TuyenGiao": 0.031,
+      "VaiTro": 0.031,
+      "VaiTro_Claim": 0.000,
+      "XuatKho": 0.477
+    },
+    "Monthly": [
+      {
+        "Year": 2026,
+        "Month": 1,
+        "Orders": 64
+      },
+      {
+        "Year": 2026,
+        "Month": 2,
+        "Orders": 56
+      },
+      {
+        "Year": 2026,
+        "Month": 3,
+        "Orders": 40
+      },
+      {
+        "Year": 2026,
+        "Month": 4,
+        "Orders": 48
+      },
+      {
+        "Year": 2026,
+        "Month": 5,
+        "Orders": 56
+      },
+      {
+        "Year": 2026,
+        "Month": 6,
+        "Orders": 48
+      },
+      {
+        "Year": 2026,
+        "Month": 7,
+        "Orders": 64
+      },
+      {
+        "Year": 2026,
+        "Month": 8,
+        "Orders": 57
+      },
+      {
+        "Year": 2026,
+        "Month": 9,
+        "Orders": 85
+      },
+      {
+        "Year": 2026,
+        "Month": 10,
+        "Orders": 69
+      },
+      {
+        "Year": 2026,
+        "Month": 11,
+        "Orders": 100
+      },
+      {
+        "Year": 2026,
+        "Month": 12,
+        "Orders": 313
+      }
+    ],
+    "Occupancy": [
+      {
+        "MaKhoHang": "DMOK01",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u00E0 N\u1ED9i",
+        "Capacity": 39,
+        "Packages": 39
+      },
+      {
+        "MaKhoHang": "DMOK02",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK03",
+        "TenKho": "[SIMULATED] T\u1EC9nh Cao B\u1EB1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK04",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc K\u1EA1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK05",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tuy\u00EAn Quang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK06",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E0o Cai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK07",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110i\u1EC7n Bi\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK08",
+        "TenKho": "[SIMULATED] T\u1EC9nh Lai Ch\u00E2u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK09",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u01A1n La",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK10",
+        "TenKho": "[SIMULATED] T\u1EC9nh Y\u00EAn B\u00E1i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK11",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ho\u00E0 B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK12",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i Nguy\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK13",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u1EA1ng S\u01A1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK14",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK15",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK16",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Th\u1ECD",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK17",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Ph\u00FAc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK18",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK19",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EA3i D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK20",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1EA3i Ph\u00F2ng",
+        "Capacity": 24,
+        "Packages": 12
+      },
+      {
+        "MaKhoHang": "DMOK21",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u01B0ng Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK22",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK23",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK24",
+        "TenKho": "[SIMULATED] T\u1EC9nh Nam \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK25",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK26",
+        "TenKho": "[SIMULATED] T\u1EC9nh Thanh H\u00F3a",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK27",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ngh\u1EC7 An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK28",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 T\u0129nh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK29",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK30",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Tr\u1ECB",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK31",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 Hu\u1EBF",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK32",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 \u0110\u00E0 N\u1EB5ng",
+        "Capacity": 38,
+        "Packages": 37
+      },
+      {
+        "MaKhoHang": "DMOK33",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK34",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ng\u00E3i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK35",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK36",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK37",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kh\u00E1nh H\u00F2a",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK38",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK39",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK40",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kon Tum",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK41",
+        "TenKho": "[SIMULATED] T\u1EC9nh Gia Lai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK42",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk L\u1EAFk",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK43",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk N\u00F4ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK44",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E2m \u0110\u1ED3ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK45",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Ph\u01B0\u1EDBc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK46",
+        "TenKho": "[SIMULATED] T\u1EC9nh T\u00E2y Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK47",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK48",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Nai",
+        "Capacity": 100,
+        "Packages": 3
+      },
+      {
+        "MaKhoHang": "DMOK49",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00E0 R\u1ECBa - V\u0169ng T\u00E0u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK50",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1ED3 Ch\u00ED Minh",
+        "Capacity": 40,
+        "Packages": 36
+      },
+      {
+        "MaKhoHang": "DMOK51",
+        "TenKho": "[SIMULATED] T\u1EC9nh Long An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK52",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ti\u1EC1n Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK53",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EBFn Tre",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK54",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tr\u00E0 Vinh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK55",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Long",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK56",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Th\u00E1p",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK57",
+        "TenKho": "[SIMULATED] T\u1EC9nh An Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK58",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ki\u00EAn Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK59",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 C\u1EA7n Th\u01A1",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK60",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EADu Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK61",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u00F3c Tr\u0103ng",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK62",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EA1c Li\u00EAu",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK63",
+        "TenKho": "[SIMULATED] T\u1EC9nh C\u00E0 Mau",
+        "Capacity": 100,
+        "Packages": 0
+      }
+    ],
+    "Digest": "66F288A20B76D5C148552A0985C9771EFEF685E3F8A7F6DA58F4035D4CA1AAD3",
+    "Checks": "PASS: preservation, rollback, repeat, conflict, invariants, business decisions, constraints",
+    "Cleaned": true
+  },
+  {
+    "Database": "SDMS_DemoSeed_Test_5b3ca96ff38d",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 1500,
+      "Inspections": 1500,
+      "Imports": 1655,
+      "Exports": 1482,
+      "StockRows": 1507,
+      "Journeys": 1472,
+      "Shifts": 892,
+      "Batches": 1472,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 149,
+      "CodAccounts": 1257,
+      "CodDocuments": 986,
+      "CodEntries": 3785
+    },
+    "Baseline": {
+      "DataUsedMB": 4.125,
+      "DataAllocatedMB": 8.000,
+      "LogUsedMB": 2.197,
+      "LogAllocatedMB": 8.000
+    },
+    "Size": {
+      "DataUsedMB": 22.063,
+      "DataAllocatedMB": 23.000,
+      "LogUsedMB": 25.554,
+      "LogAllocatedMB": 36.000
+    },
+    "SeedResult": "Seeded 1500 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;1500;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 22.063, DataAllocatedMB = 23.000, LogUsedMB = 35.787, LogAllocatedMB = 36.000 }",
+    "TableUsedMB": {
+      "__EFMigrationsHistory": 0.016,
+      "BanGiaoNhiemVu": 0.211,
+      "CaLamViec": 0.016,
+      "ChiTietDonHang": 0.227,
+      "ChungTuCOD": 0.742,
+      "DonHang": 1.953,
+      "DotGiaoHang": 0.414,
+      "HangHoa": 0.031,
+      "HanhTrinhDonHang": 1.922,
+      "KhachHang": 0.047,
+      "KhoHang": 0.031,
+      "KiemDinhHang": 1.234,
+      "LenhChuyenKho": 0.141,
+      "LuuTruChuyenDoiVaiTro": 0.016,
+      "NguoiDung": 0.086,
+      "NguoiDung_Claim": 0.000,
+      "NguoiDung_DangNhap": 0.000,
+      "NguoiDung_Token": 0.000,
+      "NguoiDung_VaiTro": 0.031,
+      "NhanVien": 0.047,
+      "NhapKho": 1.078,
+      "NhatKyHeThong": 1.117,
+      "NhomHang": 0.016,
+      "PhanBoCOD": 0.773,
+      "PhanCongCa": 0.594,
+      "PhanCongKho": 0.047,
+      "PhanCongTuyen": 0.047,
+      "SaiLechBanGiao": 0.063,
+      "ThanhToan": 0.539,
+      "TonKho": 0.227,
+      "TuyenGiao": 0.031,
+      "VaiTro": 0.031,
+      "VaiTro_Claim": 0.000,
+      "XuatKho": 0.688
+    },
+    "Monthly": [
+      {
+        "Year": 2026,
+        "Month": 1,
+        "Orders": 104
+      },
+      {
+        "Year": 2026,
+        "Month": 2,
+        "Orders": 91
+      },
+      {
+        "Year": 2026,
+        "Month": 3,
+        "Orders": 65
+      },
+      {
+        "Year": 2026,
+        "Month": 4,
+        "Orders": 78
+      },
+      {
+        "Year": 2026,
+        "Month": 5,
+        "Orders": 91
+      },
+      {
+        "Year": 2026,
+        "Month": 6,
+        "Orders": 78
+      },
+      {
+        "Year": 2026,
+        "Month": 7,
+        "Orders": 104
+      },
+      {
+        "Year": 2026,
+        "Month": 8,
+        "Orders": 92
+      },
+      {
+        "Year": 2026,
+        "Month": 9,
+        "Orders": 135
+      },
+      {
+        "Year": 2026,
+        "Month": 10,
+        "Orders": 109
+      },
+      {
+        "Year": 2026,
+        "Month": 11,
+        "Orders": 160
+      },
+      {
+        "Year": 2026,
+        "Month": 12,
+        "Orders": 393
+      }
+    ],
+    "Occupancy": [
+      {
+        "MaKhoHang": "DMOK01",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u00E0 N\u1ED9i",
+        "Capacity": 39,
+        "Packages": 39
+      },
+      {
+        "MaKhoHang": "DMOK02",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK03",
+        "TenKho": "[SIMULATED] T\u1EC9nh Cao B\u1EB1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK04",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc K\u1EA1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK05",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tuy\u00EAn Quang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK06",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E0o Cai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK07",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110i\u1EC7n Bi\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK08",
+        "TenKho": "[SIMULATED] T\u1EC9nh Lai Ch\u00E2u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK09",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u01A1n La",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK10",
+        "TenKho": "[SIMULATED] T\u1EC9nh Y\u00EAn B\u00E1i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK11",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ho\u00E0 B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK12",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i Nguy\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK13",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u1EA1ng S\u01A1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK14",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK15",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK16",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Th\u1ECD",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK17",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Ph\u00FAc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK18",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK19",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EA3i D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK20",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1EA3i Ph\u00F2ng",
+        "Capacity": 24,
+        "Packages": 12
+      },
+      {
+        "MaKhoHang": "DMOK21",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u01B0ng Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK22",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK23",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK24",
+        "TenKho": "[SIMULATED] T\u1EC9nh Nam \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK25",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK26",
+        "TenKho": "[SIMULATED] T\u1EC9nh Thanh H\u00F3a",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK27",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ngh\u1EC7 An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK28",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 T\u0129nh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK29",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK30",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Tr\u1ECB",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK31",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 Hu\u1EBF",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK32",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 \u0110\u00E0 N\u1EB5ng",
+        "Capacity": 38,
+        "Packages": 37
+      },
+      {
+        "MaKhoHang": "DMOK33",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK34",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ng\u00E3i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK35",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK36",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK37",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kh\u00E1nh H\u00F2a",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK38",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK39",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK40",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kon Tum",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK41",
+        "TenKho": "[SIMULATED] T\u1EC9nh Gia Lai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK42",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk L\u1EAFk",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK43",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk N\u00F4ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK44",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E2m \u0110\u1ED3ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK45",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Ph\u01B0\u1EDBc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK46",
+        "TenKho": "[SIMULATED] T\u1EC9nh T\u00E2y Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK47",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK48",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Nai",
+        "Capacity": 100,
+        "Packages": 3
+      },
+      {
+        "MaKhoHang": "DMOK49",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00E0 R\u1ECBa - V\u0169ng T\u00E0u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK50",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1ED3 Ch\u00ED Minh",
+        "Capacity": 40,
+        "Packages": 36
+      },
+      {
+        "MaKhoHang": "DMOK51",
+        "TenKho": "[SIMULATED] T\u1EC9nh Long An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK52",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ti\u1EC1n Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK53",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EBFn Tre",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK54",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tr\u00E0 Vinh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK55",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Long",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK56",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Th\u00E1p",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK57",
+        "TenKho": "[SIMULATED] T\u1EC9nh An Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK58",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ki\u00EAn Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK59",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 C\u1EA7n Th\u01A1",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK60",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EADu Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK61",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u00F3c Tr\u0103ng",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK62",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EA1c Li\u00EAu",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK63",
+        "TenKho": "[SIMULATED] T\u1EC9nh C\u00E0 Mau",
+        "Capacity": 100,
+        "Packages": 0
+      }
+    ],
+    "Digest": "879234FAFD841C19AC5F86A40BD59BEF30E02CFBE47BB48B0CEF6F9F75FC218B",
+    "Checks": "PASS: preservation, rollback, repeat, conflict, invariants, business decisions, constraints",
+    "Cleaned": true
+  },
+  {
+    "Database": "SDMS_DemoSeed_Test_d1325cb1d49f",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 2000,
+      "Inspections": 2000,
+      "Imports": 2209,
+      "Exports": 2036,
+      "StockRows": 2007,
+      "Journeys": 2026,
+      "Shifts": 1074,
+      "Batches": 2026,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 203,
+      "CodAccounts": 1735,
+      "CodDocuments": 1190,
+      "CodEntries": 5222
+    },
+    "Baseline": {
+      "DataUsedMB": 4.125,
+      "DataAllocatedMB": 8.000,
+      "LogUsedMB": 2.261,
+      "LogAllocatedMB": 8.000
+    },
+    "Size": {
+      "DataUsedMB": 25.188,
+      "DataAllocatedMB": 26.000,
+      "LogUsedMB": 30.693,
+      "LogAllocatedMB": 45.000
+    },
+    "SeedResult": "Seeded 2000 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;2000;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 25.125, DataAllocatedMB = 26.000, LogUsedMB = 44.368, LogAllocatedMB = 45.000 }",
+    "TableUsedMB": {
+      "__EFMigrationsHistory": 0.016,
+      "BanGiaoNhiemVu": 0.242,
+      "CaLamViec": 0.016,
+      "ChiTietDonHang": 0.273,
+      "ChungTuCOD": 0.875,
+      "DonHang": 2.563,
+      "DotGiaoHang": 0.523,
+      "HangHoa": 0.031,
+      "HanhTrinhDonHang": 2.602,
+      "KhachHang": 0.047,
+      "KhoHang": 0.031,
+      "KiemDinhHang": 1.586,
+      "LenhChuyenKho": 0.141,
+      "LuuTruChuyenDoiVaiTro": 0.016,
+      "NguoiDung": 0.086,
+      "NguoiDung_Claim": 0.000,
+      "NguoiDung_DangNhap": 0.000,
+      "NguoiDung_Token": 0.000,
+      "NguoiDung_VaiTro": 0.031,
+      "NhanVien": 0.047,
+      "NhapKho": 1.398,
+      "NhatKyHeThong": 1.469,
+      "NhomHang": 0.016,
+      "PhanBoCOD": 1.047,
+      "PhanCongCa": 0.664,
+      "PhanCongKho": 0.047,
+      "PhanCongTuyen": 0.047,
+      "SaiLechBanGiao": 0.063,
+      "ThanhToan": 0.711,
+      "TonKho": 0.281,
+      "TuyenGiao": 0.031,
+      "VaiTro": 0.031,
+      "VaiTro_Claim": 0.000,
+      "XuatKho": 0.906
+    },
+    "Monthly": [
+      {
+        "Year": 2026,
+        "Month": 1,
+        "Orders": 144
+      },
+      {
+        "Year": 2026,
+        "Month": 2,
+        "Orders": 126
+      },
+      {
+        "Year": 2026,
+        "Month": 3,
+        "Orders": 90
+      },
+      {
+        "Year": 2026,
+        "Month": 4,
+        "Orders": 108
+      },
+      {
+        "Year": 2026,
+        "Month": 5,
+        "Orders": 126
+      },
+      {
+        "Year": 2026,
+        "Month": 6,
+        "Orders": 108
+      },
+      {
+        "Year": 2026,
+        "Month": 7,
+        "Orders": 144
+      },
+      {
+        "Year": 2026,
+        "Month": 8,
+        "Orders": 127
+      },
+      {
+        "Year": 2026,
+        "Month": 9,
+        "Orders": 185
+      },
+      {
+        "Year": 2026,
+        "Month": 10,
+        "Orders": 149
+      },
+      {
+        "Year": 2026,
+        "Month": 11,
+        "Orders": 220
+      },
+      {
+        "Year": 2026,
+        "Month": 12,
+        "Orders": 473
+      }
+    ],
+    "Occupancy": [
+      {
+        "MaKhoHang": "DMOK01",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u00E0 N\u1ED9i",
+        "Capacity": 39,
+        "Packages": 39
+      },
+      {
+        "MaKhoHang": "DMOK02",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK03",
+        "TenKho": "[SIMULATED] T\u1EC9nh Cao B\u1EB1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK04",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc K\u1EA1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK05",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tuy\u00EAn Quang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK06",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E0o Cai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK07",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110i\u1EC7n Bi\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK08",
+        "TenKho": "[SIMULATED] T\u1EC9nh Lai Ch\u00E2u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK09",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u01A1n La",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK10",
+        "TenKho": "[SIMULATED] T\u1EC9nh Y\u00EAn B\u00E1i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK11",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ho\u00E0 B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK12",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i Nguy\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK13",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u1EA1ng S\u01A1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK14",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK15",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK16",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Th\u1ECD",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK17",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Ph\u00FAc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK18",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK19",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EA3i D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK20",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1EA3i Ph\u00F2ng",
+        "Capacity": 24,
+        "Packages": 12
+      },
+      {
+        "MaKhoHang": "DMOK21",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u01B0ng Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK22",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK23",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK24",
+        "TenKho": "[SIMULATED] T\u1EC9nh Nam \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK25",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK26",
+        "TenKho": "[SIMULATED] T\u1EC9nh Thanh H\u00F3a",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK27",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ngh\u1EC7 An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK28",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 T\u0129nh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK29",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK30",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Tr\u1ECB",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK31",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 Hu\u1EBF",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK32",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 \u0110\u00E0 N\u1EB5ng",
+        "Capacity": 38,
+        "Packages": 37
+      },
+      {
+        "MaKhoHang": "DMOK33",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK34",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ng\u00E3i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK35",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK36",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK37",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kh\u00E1nh H\u00F2a",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK38",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK39",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK40",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kon Tum",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK41",
+        "TenKho": "[SIMULATED] T\u1EC9nh Gia Lai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK42",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk L\u1EAFk",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK43",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk N\u00F4ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK44",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E2m \u0110\u1ED3ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK45",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Ph\u01B0\u1EDBc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK46",
+        "TenKho": "[SIMULATED] T\u1EC9nh T\u00E2y Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK47",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK48",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Nai",
+        "Capacity": 100,
+        "Packages": 3
+      },
+      {
+        "MaKhoHang": "DMOK49",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00E0 R\u1ECBa - V\u0169ng T\u00E0u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK50",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1ED3 Ch\u00ED Minh",
+        "Capacity": 40,
+        "Packages": 36
+      },
+      {
+        "MaKhoHang": "DMOK51",
+        "TenKho": "[SIMULATED] T\u1EC9nh Long An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK52",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ti\u1EC1n Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK53",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EBFn Tre",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK54",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tr\u00E0 Vinh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK55",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Long",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK56",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Th\u00E1p",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK57",
+        "TenKho": "[SIMULATED] T\u1EC9nh An Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK58",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ki\u00EAn Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK59",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 C\u1EA7n Th\u01A1",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK60",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EADu Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK61",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u00F3c Tr\u0103ng",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK62",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EA1c Li\u00EAu",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK63",
+        "TenKho": "[SIMULATED] T\u1EC9nh C\u00E0 Mau",
+        "Capacity": 100,
+        "Packages": 0
+      }
+    ],
+    "Digest": "55E48FDBABE1BAF7589347B498FC78D0EFCBE0DADBEDA5FB2283E79E9CE3AB8C",
+    "Checks": "PASS: preservation, rollback, repeat, conflict, invariants, business decisions, constraints",
+    "Cleaned": true
+  },
+  {
+    "Database": "SDMS_DemoSeed_Test_12072a8bef78",
+    "Counts": {
+      "Shippers": 10,
+      "Customers": 20,
+      "Warehouses": 63,
+      "Orders": 500,
+      "Inspections": 500,
+      "Imports": 549,
+      "Exports": 376,
+      "StockRows": 507,
+      "Journeys": 366,
+      "Shifts": 305,
+      "Batches": 366,
+      "Transfers": 12,
+      "Discrepancies": 11,
+      "Handovers": 43,
+      "CodAccounts": 300,
+      "CodDocuments": 348,
+      "CodEntries": 901
+    },
+    "Baseline": {
+      "DataUsedMB": 4.125,
+      "DataAllocatedMB": 8.000,
+      "LogUsedMB": 2.261,
+      "LogAllocatedMB": 8.000
+    },
+    "Size": {
+      "DataUsedMB": 13.938,
+      "DataAllocatedMB": 14.000,
+      "LogUsedMB": 7.473,
+      "LogAllocatedMB": 11.000
+    },
+    "SeedResult": "Seeded 500 orders, 10 Shippers, 20 Customers, 63 warehouses. demo-v1;500;20261213;20261213160000. DemoDatabaseSize { DataUsedMB = 13.875, DataAllocatedMB = 14.000, LogUsedMB = 10.556, LogAllocatedMB = 11.000 }",
+    "TableUsedMB": {
+      "__EFMigrationsHistory": 0.016,
+      "BanGiaoNhiemVu": 0.141,
+      "CaLamViec": 0.016,
+      "ChiTietDonHang": 0.117,
+      "ChungTuCOD": 0.297,
+      "DonHang": 0.727,
+      "DotGiaoHang": 0.141,
+      "HangHoa": 0.031,
+      "HanhTrinhDonHang": 0.617,
+      "KhachHang": 0.047,
+      "KhoHang": 0.031,
+      "KiemDinhHang": 0.500,
+      "LenhChuyenKho": 0.141,
+      "LuuTruChuyenDoiVaiTro": 0.016,
+      "NguoiDung": 0.086,
+      "NguoiDung_Claim": 0.000,
+      "NguoiDung_DangNhap": 0.000,
+      "NguoiDung_Token": 0.000,
+      "NguoiDung_VaiTro": 0.031,
+      "NhanVien": 0.047,
+      "NhapKho": 0.414,
+      "NhatKyHeThong": 0.398,
+      "NhomHang": 0.016,
+      "PhanBoCOD": 0.227,
+      "PhanCongCa": 0.258,
+      "PhanCongKho": 0.047,
+      "PhanCongTuyen": 0.047,
+      "SaiLechBanGiao": 0.063,
+      "ThanhToan": 0.203,
+      "TonKho": 0.117,
+      "TuyenGiao": 0.031,
+      "VaiTro": 0.031,
+      "VaiTro_Claim": 0.000,
+      "XuatKho": 0.258
+    },
+    "Monthly": [
+      {
+        "Year": 2026,
+        "Month": 1,
+        "Orders": 24
+      },
+      {
+        "Year": 2026,
+        "Month": 2,
+        "Orders": 21
+      },
+      {
+        "Year": 2026,
+        "Month": 3,
+        "Orders": 15
+      },
+      {
+        "Year": 2026,
+        "Month": 4,
+        "Orders": 18
+      },
+      {
+        "Year": 2026,
+        "Month": 5,
+        "Orders": 21
+      },
+      {
+        "Year": 2026,
+        "Month": 6,
+        "Orders": 18
+      },
+      {
+        "Year": 2026,
+        "Month": 7,
+        "Orders": 24
+      },
+      {
+        "Year": 2026,
+        "Month": 8,
+        "Orders": 22
+      },
+      {
+        "Year": 2026,
+        "Month": 9,
+        "Orders": 35
+      },
+      {
+        "Year": 2026,
+        "Month": 10,
+        "Orders": 29
+      },
+      {
+        "Year": 2026,
+        "Month": 11,
+        "Orders": 40
+      },
+      {
+        "Year": 2026,
+        "Month": 12,
+        "Orders": 233
+      }
+    ],
+    "Occupancy": [
+      {
+        "MaKhoHang": "DMOK01",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u00E0 N\u1ED9i",
+        "Capacity": 39,
+        "Packages": 39
+      },
+      {
+        "MaKhoHang": "DMOK02",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK03",
+        "TenKho": "[SIMULATED] T\u1EC9nh Cao B\u1EB1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK04",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc K\u1EA1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK05",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tuy\u00EAn Quang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK06",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E0o Cai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK07",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110i\u1EC7n Bi\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK08",
+        "TenKho": "[SIMULATED] T\u1EC9nh Lai Ch\u00E2u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK09",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u01A1n La",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK10",
+        "TenKho": "[SIMULATED] T\u1EC9nh Y\u00EAn B\u00E1i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK11",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ho\u00E0 B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK12",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i Nguy\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK13",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u1EA1ng S\u01A1n",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK14",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK15",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK16",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Th\u1ECD",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK17",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Ph\u00FAc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK18",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EAFc Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK19",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EA3i D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK20",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1EA3i Ph\u00F2ng",
+        "Capacity": 24,
+        "Packages": 12
+      },
+      {
+        "MaKhoHang": "DMOK21",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u01B0ng Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK22",
+        "TenKho": "[SIMULATED] T\u1EC9nh Th\u00E1i B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK23",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK24",
+        "TenKho": "[SIMULATED] T\u1EC9nh Nam \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK25",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK26",
+        "TenKho": "[SIMULATED] T\u1EC9nh Thanh H\u00F3a",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK27",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ngh\u1EC7 An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK28",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u00E0 T\u0129nh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK29",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng B\u00ECnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK30",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Tr\u1ECB",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK31",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 Hu\u1EBF",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK32",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 \u0110\u00E0 N\u1EB5ng",
+        "Capacity": 38,
+        "Packages": 37
+      },
+      {
+        "MaKhoHang": "DMOK33",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Nam",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK34",
+        "TenKho": "[SIMULATED] T\u1EC9nh Qu\u1EA3ng Ng\u00E3i",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK35",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh \u0110\u1ECBnh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK36",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ph\u00FA Y\u00EAn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK37",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kh\u00E1nh H\u00F2a",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK38",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ninh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK39",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Thu\u1EADn",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK40",
+        "TenKho": "[SIMULATED] T\u1EC9nh Kon Tum",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK41",
+        "TenKho": "[SIMULATED] T\u1EC9nh Gia Lai",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK42",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk L\u1EAFk",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK43",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1EAFk N\u00F4ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK44",
+        "TenKho": "[SIMULATED] T\u1EC9nh L\u00E2m \u0110\u1ED3ng",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK45",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh Ph\u01B0\u1EDBc",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK46",
+        "TenKho": "[SIMULATED] T\u1EC9nh T\u00E2y Ninh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK47",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00ECnh D\u01B0\u01A1ng",
+        "Capacity": 100,
+        "Packages": 2
+      },
+      {
+        "MaKhoHang": "DMOK48",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Nai",
+        "Capacity": 100,
+        "Packages": 3
+      },
+      {
+        "MaKhoHang": "DMOK49",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u00E0 R\u1ECBa - V\u0169ng T\u00E0u",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK50",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 H\u1ED3 Ch\u00ED Minh",
+        "Capacity": 40,
+        "Packages": 36
+      },
+      {
+        "MaKhoHang": "DMOK51",
+        "TenKho": "[SIMULATED] T\u1EC9nh Long An",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK52",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ti\u1EC1n Giang",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK53",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EBFn Tre",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK54",
+        "TenKho": "[SIMULATED] T\u1EC9nh Tr\u00E0 Vinh",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK55",
+        "TenKho": "[SIMULATED] T\u1EC9nh V\u0129nh Long",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK56",
+        "TenKho": "[SIMULATED] T\u1EC9nh \u0110\u1ED3ng Th\u00E1p",
+        "Capacity": 100,
+        "Packages": 1
+      },
+      {
+        "MaKhoHang": "DMOK57",
+        "TenKho": "[SIMULATED] T\u1EC9nh An Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK58",
+        "TenKho": "[SIMULATED] T\u1EC9nh Ki\u00EAn Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK59",
+        "TenKho": "[SIMULATED] Th\u00E0nh ph\u1ED1 C\u1EA7n Th\u01A1",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK60",
+        "TenKho": "[SIMULATED] T\u1EC9nh H\u1EADu Giang",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK61",
+        "TenKho": "[SIMULATED] T\u1EC9nh S\u00F3c Tr\u0103ng",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK62",
+        "TenKho": "[SIMULATED] T\u1EC9nh B\u1EA1c Li\u00EAu",
+        "Capacity": 100,
+        "Packages": 0
+      },
+      {
+        "MaKhoHang": "DMOK63",
+        "TenKho": "[SIMULATED] T\u1EC9nh C\u00E0 Mau",
+        "Capacity": 100,
+        "Packages": 0
+      }
+    ],
+    "Digest": "B0115AFA32F80B6C9519F3645477F8CC2C602B1658F3585FAF05EC13ED32E635",
+    "Checks": "PASS: preservation, rollback, repeat, conflict, invariants, business decisions, constraints",
+    "Cleaned": true
+  }
+]

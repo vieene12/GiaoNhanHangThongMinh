@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -47,56 +47,9 @@ namespace SDMS.Data.Migrations
 
             migrationBuilder.Sql(
                 """
-                IF EXISTS (
-                    SELECT 1
-                    FROM HanhTrinhDonHang
-                    WHERE MaDotGiaoHang IS NULL
-                      AND TrangThai IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đang giao')
-                    GROUP BY MaNhanVien
-                    HAVING COUNT(*) > 20
-                )
-                    THROW 51000, N'Không thể chuyển đổi: một Shipper đang có quá 20 hành trình hoạt động.', 1;
-
-                IF EXISTS (
-                    SELECT 1 FROM HanhTrinhDonHang
-                    WHERE MaDotGiaoHang IS NULL
-                      AND TrangThai IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đang giao')
-                )
-                BEGIN
-                    IF NOT EXISTS (SELECT 1 FROM CaLamViec WHERE MaCa = N'CA_TOBE_LEGACY')
-                        INSERT INTO CaLamViec (MaCa, TenCa, GioBatDau, GioKetThuc)
-                        VALUES (N'CA_TOBE_LEGACY', N'Ca chuyển đổi dữ liệu TO-BE', '19000101 00:00:00', '19000101 23:59:59');
-
-                    INSERT INTO PhanCongCa (MaPhanCongCa, MaCa, MaNhanVien, NgayLam, TrangThai, GioVaoThucTe)
-                    SELECT N'PCC' + LEFT(REPLACE(CONVERT(varchar(36), NEWID()), '-', ''), 15),
-                           N'CA_TOBE_LEGACY', h.MaNhanVien, CONVERT(date, GETDATE()), N'Đã phân công', GETDATE()
-                    FROM HanhTrinhDonHang h
-                    WHERE h.MaDotGiaoHang IS NULL
-                      AND h.TrangThai IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đang giao')
-                    GROUP BY h.MaNhanVien;
-
-                    INSERT INTO DotGiaoHang (MaDotGiaoHang, MaPhanCongCa, SoThuTu, TrangThai, ThoiGianMo, ThoiGianDong)
-                    SELECT N'DGH' + LEFT(REPLACE(CONVERT(varchar(36), NEWID()), '-', ''), 15),
-                           p.MaPhanCongCa, 1, N'Đang mở', GETDATE(), NULL
-                    FROM PhanCongCa p
-                    WHERE p.MaCa = N'CA_TOBE_LEGACY'
-                      AND p.NgayLam = CONVERT(date, GETDATE())
-                      AND EXISTS (
-                          SELECT 1 FROM HanhTrinhDonHang h
-                          WHERE h.MaNhanVien = p.MaNhanVien
-                            AND h.MaDotGiaoHang IS NULL
-                            AND h.TrangThai IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đang giao'));
-
-                    UPDATE h
-                    SET MaDotGiaoHang = d.MaDotGiaoHang
-                    FROM HanhTrinhDonHang h
-                    INNER JOIN PhanCongCa p ON p.MaNhanVien = h.MaNhanVien
-                        AND p.MaCa = N'CA_TOBE_LEGACY'
-                        AND p.NgayLam = CONVERT(date, GETDATE())
-                    INNER JOIN DotGiaoHang d ON d.MaPhanCongCa = p.MaPhanCongCa
-                    WHERE h.MaDotGiaoHang IS NULL
-                      AND h.TrangThai IN (N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đang giao');
-                END
+                IF EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDotGiaoHang IS NULL
+                    AND TrangThai IN (N'Chờ shipper lấy',N'Chờ shipper lấy hàng',N'Đang giao'))
+                    THROW 51000,N'Active legacy journeys need a verified shift/batch mapping; do not fabricate attendance timestamps.',1;
                 """);
 
             migrationBuilder.CreateIndex(

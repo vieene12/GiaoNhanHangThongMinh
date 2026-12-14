@@ -13,6 +13,10 @@ public partial class ReplaceLegacyShipperRoles : Migration
     {
         migrationBuilder.Sql(
             """
+            IF EXISTS (SELECT 1 FROM [VaiTro_Claim] c JOIN [VaiTro] r ON r.[MaVaiTro]=c.[RoleId]
+                WHERE r.[TenVaiTroChuanHoa] IN (N'WAREHOUSESTAFF',N'SHIPPER'))
+                THROW 51000,N'Legacy role claims require manual archival review before migration 15; do not discard permission history.',1;
+
             DECLARE @ExistingTargetRoleId nvarchar(450) =
                 (SELECT TOP (1) [MaVaiTro] FROM [VaiTro] WHERE [TenVaiTroChuanHoa] = N'WAREHOUSESHIPPER');
             DECLARE @WarehouseStaffRoleId nvarchar(450) =

@@ -42,7 +42,7 @@ public class CodPhase4Tests(ITestOutputHelper output)
         Assert.Equal(@".\SQLEXPRESS",Environment.GetEnvironmentVariable("SDMS_SQL_TEST_SERVER"));
         var name="SDMS_Phase4_Test_"+Guid.NewGuid().ToString("N")[..10];
         var cs=new SqlConnectionStringBuilder{DataSource=@".\SQLEXPRESS",InitialCatalog="master",IntegratedSecurity=true,TrustServerCertificate=true};
-        await using(var connection=new SqlConnection(cs.ConnectionString)){await connection.OpenAsync();await using var cmd=connection.CreateCommand();cmd.CommandText=$"CREATE DATABASE [{name}]";await cmd.ExecuteNonQueryAsync();}
+        await using(var connection=new SqlConnection(cs.ConnectionString)){await connection.OpenAsync();await using var cmd=connection.CreateCommand();cmd.CommandText=$"CREATE DATABASE [{name}]";await cmd.ExecuteNonQueryAsync();LocalSqlServerFactAttribute.RecordDatabase(name);}
         cs.InitialCatalog=name;var options=new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(cs.ConnectionString).Options;
         ApplicationDbContext Open()=>new(options);
         await using(var db=Open())

@@ -11,6 +11,13 @@ namespace SDMS.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF EXISTS (SELECT [MaDonHang] FROM [TonKho]
+                    WHERE [TrangThai] IN (N'Trong kho', N'Tạm giữ')
+                    GROUP BY [MaDonHang] HAVING COUNT_BIG(*) > 1)
+                    THROW 51000, N'Duplicate held inventory; review manually before creating the unique index.', 1;
+                """);
+
             migrationBuilder.DropForeignKey(
                 name: "FK_NhatKyHeThong_NhanVien_MaNhanVien",
                 table: "NhatKyHeThong");

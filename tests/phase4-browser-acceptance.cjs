@@ -1,10 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { chromium } = require(path.join(process.env.TEMP, 'sdms-browser-acceptance/node_modules/playwright-core'));
-const fixture = JSON.parse(fs.readFileSync(path.join(process.env.TEMP, 'sdms-acceptance-fixture.json'), 'utf8'));
-assert.match(fixture.database, /^SDMS_Acceptance_[a-f0-9]+$/);
-const artifacts = path.resolve('docs/verification/phase4-ui');
+const { chromium, fixture, artifacts, base } = require('./acceptance-env.cjs')('phase4');
 fs.mkdirSync(artifacts, { recursive: true });
 
 (async () => {
@@ -12,7 +9,7 @@ fs.mkdirSync(artifacts, { recursive: true });
   const errors = [];
   try {
     async function login(role) {
-      const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5198', viewport: { width: 1440, height: 1000 } });
+      const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 1000 } });
       const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
       await page.goto('/Identity/Account/Login');
       await page.locator('[name="Input.Identifier"]').fill(`ui-${role.toLowerCase()}@sdms.local`);

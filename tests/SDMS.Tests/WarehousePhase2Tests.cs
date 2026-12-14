@@ -73,6 +73,7 @@ public class WarehousePhase2Tests(ITestOutputHelper output)
         {
             await master.OpenAsync(); await using var cmd = master.CreateCommand(); cmd.CommandText = $"CREATE DATABASE [{name}]";
             await cmd.ExecuteNonQueryAsync();
+            LocalSqlServerFactAttribute.RecordDatabase(name);
         }
         conn.InitialCatalog = name;
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(conn.ConnectionString).Options;

@@ -11,6 +11,17 @@ namespace SDMS.Data.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                IF EXISTS (SELECT 1 FROM [HanhTrinhDonHang] WHERE [TrangThai] IS NULL OR [TrangThai] NOT IN
+                    (N'Chờ Admin xuất kho', N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao',
+                     N'Giao hàng thành công', N'Giao hàng thất bại', N'Thành công', N'Đã thu hồi phân công'))
+                    THROW 51000, N'Unrecognized historical journey state; manual review required before counting attempts.', 1;
+                IF EXISTS (SELECT 1 FROM [HanhTrinhDonHang]
+                    WHERE [TrangThai] IN (N'Giao hàng thành công', N'Giao hàng thất bại', N'Thành công')
+                    AND [ThoiGianTiepNhan] IS NULL)
+                    THROW 51000, N'Historical outcome has no acceptance time; manual review required before ordering attempts.', 1;
+                """);
+
             migrationBuilder.AddColumn<DateTime>(
                 name: "ChoPhepNhanDen",
                 table: "PhanCongCa",
@@ -347,14 +358,16 @@ namespace SDMS.Data.Migrations
                 principalTable: "NhanVien",
                 principalColumn: "MaNhanVien",
                 onDelete: ReferentialAction.Restrict);
-            // Derive only known customer outcomes; never fabricate attendance, recipients or proof.
+            // EXEC defers binding new columns; legacy success is also recognized by the Admin KPI.
             migrationBuilder.Sql("""
+                EXEC(N'
                 UPDATE d SET SoLanGiaoKhach = c.Attempts
                 FROM DonHang d JOIN (SELECT MaDonHang,COUNT(*) AS Attempts FROM HanhTrinhDonHang
-                    WHERE TrangThai IN (N'Giao hàng thành công',N'Giao hàng thất bại') GROUP BY MaDonHang) c ON c.MaDonHang=d.MaDonHang;
+                    WHERE TrangThai IN (N''Giao hàng thành công'',N''Giao hàng thất bại'',N''Thành công'') GROUP BY MaDonHang) c ON c.MaDonHang=d.MaDonHang;
                 WITH attempts AS (SELECT MaHanhTrinh,ROW_NUMBER() OVER (PARTITION BY MaDonHang ORDER BY ThoiGianTiepNhan,MaHanhTrinh) AS Attempt
-                    FROM HanhTrinhDonHang WHERE TrangThai IN (N'Giao hàng thành công',N'Giao hàng thất bại'))
+                    FROM HanhTrinhDonHang WHERE TrangThai IN (N''Giao hàng thành công'',N''Giao hàng thất bại'',N''Thành công''))
                 UPDATE h SET LanGiao=a.Attempt FROM HanhTrinhDonHang h JOIN attempts a ON a.MaHanhTrinh=h.MaHanhTrinh;
+                ');
                 """);
         }
 

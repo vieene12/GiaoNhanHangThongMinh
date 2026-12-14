@@ -1,7 +1,10 @@
+import os
 import urllib.request
 import urllib.parse
 import http.cookiejar
 import re
+
+PASSWORD = os.environ["SDMS_TEST_PASSWORD"]
 
 def test_shipper_flow():
     print("====================================================")
@@ -44,7 +47,7 @@ def test_shipper_flow():
     print("\n[Step 2] Performing authentication as Shipper...")
     login_data = {
         "Input.Identifier": "shipper@sdms.com",
-        "Input.Password": "123456",
+        "Input.Password": PASSWORD,
         "Input.RememberMe": "false",
         "__RequestVerificationToken": token
     }

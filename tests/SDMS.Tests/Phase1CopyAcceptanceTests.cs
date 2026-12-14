@@ -27,6 +27,40 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         await using var master = new SqlConnection(masterConnection);
         await master.OpenAsync();
         var backup = "SDMS_acceptance_" + Guid.NewGuid().ToString("N") + ".bak";
+        var suppliedBackup = Environment.GetEnvironmentVariable("SDMS_ACCEPTANCE_BACKUP");
+        LocalSqlServerFactAttribute.RecordDatabase(database);
+        if (!string.IsNullOrWhiteSpace(suppliedBackup))
+        {
+            Assert.True(Path.IsPathFullyQualified(suppliedBackup) && File.Exists(suppliedBackup), "An existing local backup is required.");
+            string dataName = null, logName = null;
+            await using (var files = master.CreateCommand())
+            {
+                files.CommandText = "RESTORE FILELISTONLY FROM DISK=@backup";
+                files.Parameters.AddWithValue("@backup", suppliedBackup);
+                await using var reader = await files.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    var type = reader.GetString(reader.GetOrdinal("Type"));
+                    if (type == "D") { Assert.Null(dataName); dataName = reader.GetString(reader.GetOrdinal("LogicalName")); }
+                    if (type == "L") { Assert.Null(logName); logName = reader.GetString(reader.GetOrdinal("LogicalName")); }
+                }
+            }
+            Assert.NotNull(dataName); Assert.NotNull(logName);
+            await using var restore = master.CreateCommand();
+            restore.CommandTimeout = 120;
+            restore.CommandText = """
+                RESTORE VERIFYONLY FROM DISK=@backup;
+                DECLARE @data nvarchar(4000)=CONVERT(nvarchar(4000),SERVERPROPERTY('InstanceDefaultDataPath'))+N'\'+@name+'.mdf';
+                DECLARE @log nvarchar(4000)=CONVERT(nvarchar(4000),SERVERPROPERTY('InstanceDefaultLogPath'))+N'\'+@name+'.ldf';
+                RESTORE DATABASE @name FROM DISK=@backup WITH MOVE @logicalData TO @data, MOVE @logicalLog TO @log;
+                """;
+            restore.Parameters.AddWithValue("@backup", suppliedBackup);
+            restore.Parameters.AddWithValue("@name", database);
+            restore.Parameters.AddWithValue("@logicalData", dataName);
+            restore.Parameters.AddWithValue("@logicalLog", logName);
+            await restore.ExecuteNonQueryAsync();
+        }
+        else
         await using (var cmd = master.CreateCommand())
         {
             cmd.CommandTimeout = 120;
@@ -47,12 +81,42 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         var builder = new SqlConnectionStringBuilder(masterConnection) { InitialCatalog = database };
         var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlServer(builder.ConnectionString).Options;
         await using var db = new ApplicationDbContext(options);
-        var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName }).ToListAsync();
+        var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName, u.SecurityStamp, u.ConcurrencyStamp }).ToListAsync();
         var employees = await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync();
+        var admins = await db.UserRoles.Where(ur => db.Roles.Any(r => r.Id==ur.RoleId && r.NormalizedName=="ADMIN")).Select(ur=>ur.UserId).OrderBy(id=>id).ToListAsync();
         // The source may already be current; never downgrade a restored database.
-        await db.Database.MigrateAsync();
+        if (!string.IsNullOrWhiteSpace(suppliedBackup))
+        {
+            var count = (await db.Database.GetAppliedMigrationsAsync()).Count();
+            await db.Database.OpenConnectionAsync();
+            await using (var preflight = db.Database.GetDbConnection().CreateCommand())
+            {
+                preflight.CommandTimeout = 120;
+                preflight.CommandText = await File.ReadAllTextAsync(Path.Combine(SomeeMigrationReviewTests.Root,"docs/verification/somee-preflight.reviewed.readonly.sql"));
+                await using var reader = await preflight.ExecuteReaderAsync();
+                var findings = new System.Collections.Generic.Dictionary<string,long>();
+                do
+                {
+                    if (reader.FieldCount==2 && reader.GetName(1)=="Affected" && await reader.ReadAsync()) findings[reader.GetString(0)]=reader.GetInt64(1);
+                    while(await reader.ReadAsync()) { }
+                } while(await reader.NextResultAsync());
+                output.WriteLine("Restored-backup preflight: "+System.Text.Json.JsonSerializer.Serialize(findings));
+                foreach(var name in new[]{"MigrationHistoryNotExactPrefix","UnsupportedMigrationPrefix","MissingAppliedSchemaColumn","NullOrUnknownRole","DuplicateNormalizedRole","FixedRoleIdCollision","ShipperWithAdminOrCustomer","EmployeeRoleMismatch","DuplicateActiveJourneys","DuplicateHeldInventory","UnknownJourneyState"})
+                    Assert.True(findings.TryGetValue(name,out var affected) && affected==0,"Preflight blocked: "+name);
+            }
+            await using var identity = master.CreateCommand();
+            identity.CommandText="SELECT CONVERT(nvarchar(128),SERVERPROPERTY('ServerName'))";
+            var localServer=(string)(await identity.ExecuteScalarAsync())!;
+            var script=Path.Combine(SomeeMigrationReviewTests.Root,$"docs/verification/somee-{count}-to-26.reviewed.sql");
+            Assert.True(File.Exists(script),"No reviewed script for the actual migration prefix.");
+            var migration=await SomeeReviewedScriptTests.SqlcmdAsync(script,localServer,database,count);
+            Assert.True(migration.ExitCode==0,migration.Text);
+            output.WriteLine("Restored-backup SQLCMD migration reached 26; original prefix="+count);
+        }
+        else await db.Database.MigrateAsync();
         await DatabaseSchemaGuard.EnsureCurrentAsync(db);
-        Assert.Equal(accounts, await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName }).ToListAsync());
+        Assert.True(accounts.SequenceEqual(await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName, u.SecurityStamp, u.ConcurrencyStamp }).ToListAsync()),"Original account authentication fields changed; values withheld.");
+        Assert.Equal(admins,await db.UserRoles.Where(ur=>db.Roles.Any(r=>r.Id==ur.RoleId && r.NormalizedName=="ADMIN")).Select(ur=>ur.UserId).OrderBy(id=>id).ToListAsync());
         Assert.Equal(employees, await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync());
         Assert.Equal(new[] { "ADMIN", "CUSTOMER", "SHIPPER" }, await db.Roles.OrderBy(r => r.NormalizedName).Select(r => r.NormalizedName).ToArrayAsync());
         Assert.Equal(0, await db.DonHangs.CountAsync());

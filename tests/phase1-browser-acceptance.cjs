@@ -2,11 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { chromium } = require(path.join(process.env.TEMP, 'sdms-browser-acceptance/node_modules/playwright-core'));
-const fixture = JSON.parse(fs.readFileSync(path.join(process.env.TEMP, 'sdms-acceptance-fixture.json'), 'utf8'));
-assert.match(fixture.database, /^SDMS_Acceptance_[a-f0-9]+$/);
-const base = 'http://127.0.0.1:5198';
-const artifacts = path.resolve('docs/verification/phase1-ui');
+const { chromium, fixture, artifacts, base } = require('./acceptance-env.cjs')('phase1');
 fs.mkdirSync(artifacts, { recursive: true });
 
 (async () => {

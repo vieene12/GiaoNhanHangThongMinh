@@ -1,8 +1,11 @@
+import os
 import urllib.request
 import urllib.parse
 import http.cookiejar
 import re
 import sys
+
+PASSWORD = os.environ["SDMS_TEST_PASSWORD"]
 
 def safe_print(msg):
     try:
@@ -112,7 +115,7 @@ def run_tests():
         {
             "role": "Admin",
             "username": "admin@sdms.com",
-            "password": "123456",
+            "password": PASSWORD,
             "landing_checks": ["Admin", "Trang Quản Trị Hệ Thống"],
             "endpoints": [
                 ("/Admin/Staff", ["premium-table", "add-staff-modal"]),
@@ -124,7 +127,7 @@ def run_tests():
         {
             "role": "WarehouseStaff",
             "username": "warehouse@sdms.com",
-            "password": "123456",
+            "password": PASSWORD,
             "landing_checks": ["Trang Quản Trị Hệ Thống", "Thủ kho"],
             "endpoints": [
                 ("/Warehouse/Inventory", ["premium-table", "glass"])
@@ -133,7 +136,7 @@ def run_tests():
         {
             "role": "Shipper",
             "username": "shipper@sdms.com",
-            "password": "123456",
+            "password": PASSWORD,
             "landing_checks": ["Trang Quản Trị Hệ Thống", "Nhân viên giao hàng"],
             "endpoints": [
                 ("/Shipper/MyDeliveries", ["btn-start-scan", "scanner-hud", "laser-line"])
@@ -142,7 +145,7 @@ def run_tests():
         {
             "role": "Customer",
             "username": "customer@sdms.com",
-            "password": "123456",
+            "password": PASSWORD,
             "landing_checks": ["Thống kê & Báo cáo", "stat-total-orders", "pdf-report-printable-area"],
             "endpoints": [
                 ("/Customer/Orders", ["Orders", "nav-links"]),

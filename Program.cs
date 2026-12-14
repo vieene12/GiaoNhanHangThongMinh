@@ -96,6 +96,26 @@ app.MapRazorPages();
 // ADMIN BOOTSTRAPPER
 // =====================================================
 
+if (args.Contains("--seed-demo", StringComparer.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    try
+    {
+        var options = DemoSeedOptions.Parse(args);
+        var seeder = new DemoDataSeeder(
+            scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(),
+            scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+        Console.WriteLine(await seeder.RunAsync(options,
+            Environment.GetEnvironmentVariable("SDMS_DEMO_PASSWORD") ?? ""));
+    }
+    catch (Exception error)
+    {
+        Console.Error.WriteLine("Demo seed failed; inspect stage and rollback logs: " + error.Message);
+        Environment.ExitCode = 1;
+    }
+    return;
+}
+
 if (args.Contains(
     "--bootstrap-admin-help",
     StringComparer.OrdinalIgnoreCase))

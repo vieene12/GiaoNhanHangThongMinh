@@ -1,7 +1,10 @@
+import os
 import urllib.request
 import urllib.parse
 import http.cookiejar
 import re
+
+PASSWORD = os.environ["SDMS_TEST_PASSWORD"]
 
 def test_customer_flow():
     print("====================================================")
@@ -44,7 +47,7 @@ def test_customer_flow():
     print("\n[Step 2] Performing authentication as Customer...")
     login_data = {
         "Input.Identifier": "customer@sdms.com",
-        "Input.Password": "123456",
+        "Input.Password": PASSWORD,
         "Input.RememberMe": "false",
         "__RequestVerificationToken": token
     }

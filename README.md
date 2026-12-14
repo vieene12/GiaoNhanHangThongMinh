@@ -13,8 +13,13 @@ customer fee approval. Admin opens `/Warehouse/Operations`; Customer opens
 
 Production must supply `ConnectionStrings__DefaultConnection` through deployment
 configuration. `appsettings.Production.example.json` contains no credentials.
-The historical HTTP scratch script requires `SDMS_TEST_PASSWORD` for its test accounts.
+The historical HTTP scratch scripts require `SDMS_TEST_PASSWORD` for their test accounts.
 Rotate any previously exposed hosting password outside this repository.
+
+Docker deployment on Render, runtime environment variables and remaining security
+requirements are documented in [Render deployment](docs/render-deploy.md).
+See the [final security and deployment checks](docs/verification/render-security-final-2026-12-12.md)
+for the latest results and credential-history scope.
 
 Run `dotnet test tests/SDMS.Tests/SDMS.Tests.csproj` and
 `node --test tests/*.test.cjs`. SQL integration tests require

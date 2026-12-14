@@ -1,0 +1,506 @@
+[
+    {
+        "ProvinceCode":  "1",
+        "ProvinceName":  "Thành phố Hà Nội",
+        "DistrictCode":  "1",
+        "DistrictName":  "Quận Ba Đình",
+        "WardCode":  "1",
+        "WardName":  "Phường Phúc Xá"
+    },
+    {
+        "ProvinceCode":  "2",
+        "ProvinceName":  "Tỉnh Hà Giang",
+        "DistrictCode":  "24",
+        "DistrictName":  "Thành phố Hà Giang",
+        "WardCode":  "688",
+        "WardName":  "Phường Quang Trung"
+    },
+    {
+        "ProvinceCode":  "4",
+        "ProvinceName":  "Tỉnh Cao Bằng",
+        "DistrictCode":  "40",
+        "DistrictName":  "Thành phố Cao Bằng",
+        "WardCode":  "1267",
+        "WardName":  "Phường Sông Hiến"
+    },
+    {
+        "ProvinceCode":  "6",
+        "ProvinceName":  "Tỉnh Bắc Kạn",
+        "DistrictCode":  "58",
+        "DistrictName":  "Thành Phố Bắc Kạn",
+        "WardCode":  "1834",
+        "WardName":  "Phường Nguyễn Thị Minh Khai"
+    },
+    {
+        "ProvinceCode":  "8",
+        "ProvinceName":  "Tỉnh Tuyên Quang",
+        "DistrictCode":  "70",
+        "DistrictName":  "Thành phố Tuyên Quang",
+        "WardCode":  "2200",
+        "WardName":  "Phường Phan Thiết"
+    },
+    {
+        "ProvinceCode":  "10",
+        "ProvinceName":  "Tỉnh Lào Cai",
+        "DistrictCode":  "80",
+        "DistrictName":  "Thành phố Lào Cai",
+        "WardCode":  "2635",
+        "WardName":  "Phường Duyên Hải"
+    },
+    {
+        "ProvinceCode":  "11",
+        "ProvinceName":  "Tỉnh Điện Biên",
+        "DistrictCode":  "94",
+        "DistrictName":  "Thành phố Điện Biên Phủ",
+        "WardCode":  "3124",
+        "WardName":  "Phường Noong Bua"
+    },
+    {
+        "ProvinceCode":  "12",
+        "ProvinceName":  "Tỉnh Lai Châu",
+        "DistrictCode":  "105",
+        "DistrictName":  "Thành phố Lai Châu",
+        "WardCode":  "3386",
+        "WardName":  "Phường Quyết Thắng"
+    },
+    {
+        "ProvinceCode":  "14",
+        "ProvinceName":  "Tỉnh Sơn La",
+        "DistrictCode":  "116",
+        "DistrictName":  "Thành phố Sơn La",
+        "WardCode":  "3646",
+        "WardName":  "Phường Chiềng Lề"
+    },
+    {
+        "ProvinceCode":  "15",
+        "ProvinceName":  "Tỉnh Yên Bái",
+        "DistrictCode":  "132",
+        "DistrictName":  "Thành phố Yên Bái",
+        "WardCode":  "4249",
+        "WardName":  "Phường Yên Thịnh"
+    },
+    {
+        "ProvinceCode":  "17",
+        "ProvinceName":  "Tỉnh Hoà Bình",
+        "DistrictCode":  "148",
+        "DistrictName":  "Thành phố Hòa Bình",
+        "WardCode":  "4789",
+        "WardName":  "Phường Thái Bình"
+    },
+    {
+        "ProvinceCode":  "19",
+        "ProvinceName":  "Tỉnh Thái Nguyên",
+        "DistrictCode":  "164",
+        "DistrictName":  "Thành phố Thái Nguyên",
+        "WardCode":  "5431",
+        "WardName":  "Phường Quán Triều"
+    },
+    {
+        "ProvinceCode":  "20",
+        "ProvinceName":  "Tỉnh Lạng Sơn",
+        "DistrictCode":  "178",
+        "DistrictName":  "Thành phố Lạng Sơn",
+        "WardCode":  "5971",
+        "WardName":  "Phường Hoàng Văn Thụ"
+    },
+    {
+        "ProvinceCode":  "22",
+        "ProvinceName":  "Tỉnh Quảng Ninh",
+        "DistrictCode":  "193",
+        "DistrictName":  "Thành phố Hạ Long",
+        "WardCode":  "6649",
+        "WardName":  "Phường Hà Khánh"
+    },
+    {
+        "ProvinceCode":  "24",
+        "ProvinceName":  "Tỉnh Bắc Giang",
+        "DistrictCode":  "213",
+        "DistrictName":  "Thành phố Bắc Giang",
+        "WardCode":  "7201",
+        "WardName":  "Phường Thọ Xương"
+    },
+    {
+        "ProvinceCode":  "25",
+        "ProvinceName":  "Tỉnh Phú Thọ",
+        "DistrictCode":  "227",
+        "DistrictName":  "Thành phố Việt Trì",
+        "WardCode":  "7888",
+        "WardName":  "Phường Dữu Lâu"
+    },
+    {
+        "ProvinceCode":  "26",
+        "ProvinceName":  "Tỉnh Vĩnh Phúc",
+        "DistrictCode":  "243",
+        "DistrictName":  "Thành phố Vĩnh Yên",
+        "WardCode":  "8707",
+        "WardName":  "Phường Tích Sơn"
+    },
+    {
+        "ProvinceCode":  "27",
+        "ProvinceName":  "Tỉnh Bắc Ninh",
+        "DistrictCode":  "256",
+        "DistrictName":  "Thành phố Bắc Ninh",
+        "WardCode":  "9163",
+        "WardName":  "Phường Vũ Ninh"
+    },
+    {
+        "ProvinceCode":  "30",
+        "ProvinceName":  "Tỉnh Hải Dương",
+        "DistrictCode":  "288",
+        "DistrictName":  "Thành phố Hải Dương",
+        "WardCode":  "10507",
+        "WardName":  "Phường Cẩm Thượng"
+    },
+    {
+        "ProvinceCode":  "31",
+        "ProvinceName":  "Thành phố Hải Phòng",
+        "DistrictCode":  "303",
+        "DistrictName":  "Quận Hồng Bàng",
+        "WardCode":  "11296",
+        "WardName":  "Phường Quán Toan"
+    },
+    {
+        "ProvinceCode":  "33",
+        "ProvinceName":  "Tỉnh Hưng Yên",
+        "DistrictCode":  "323",
+        "DistrictName":  "Thành phố Hưng Yên",
+        "WardCode":  "11950",
+        "WardName":  "Phường Lam Sơn"
+    },
+    {
+        "ProvinceCode":  "34",
+        "ProvinceName":  "Tỉnh Thái Bình",
+        "DistrictCode":  "336",
+        "DistrictName":  "Thành phố Thái Bình",
+        "WardCode":  "12433",
+        "WardName":  "Phường Lê Hồng Phong"
+    },
+    {
+        "ProvinceCode":  "35",
+        "ProvinceName":  "Tỉnh Hà Nam",
+        "DistrictCode":  "347",
+        "DistrictName":  "Thành phố Phủ Lý",
+        "WardCode":  "13285",
+        "WardName":  "Phường Quang Trung"
+    },
+    {
+        "ProvinceCode":  "36",
+        "ProvinceName":  "Tỉnh Nam Định",
+        "DistrictCode":  "356",
+        "DistrictName":  "Thành phố Nam Định",
+        "WardCode":  "13636",
+        "WardName":  "Phường Vị Xuyên"
+    },
+    {
+        "ProvinceCode":  "37",
+        "ProvinceName":  "Tỉnh Ninh Bình",
+        "DistrictCode":  "370",
+        "DistrictName":  "Thành phố Tam Điệp",
+        "WardCode":  "14362",
+        "WardName":  "Phường Bắc Sơn"
+    },
+    {
+        "ProvinceCode":  "38",
+        "ProvinceName":  "Tỉnh Thanh Hóa",
+        "DistrictCode":  "380",
+        "DistrictName":  "Thành phố Thanh Hóa",
+        "WardCode":  "14755",
+        "WardName":  "Phường Hàm Rồng"
+    },
+    {
+        "ProvinceCode":  "40",
+        "ProvinceName":  "Tỉnh Nghệ An",
+        "DistrictCode":  "412",
+        "DistrictName":  "Thành phố Vinh",
+        "WardCode":  "16663",
+        "WardName":  "Phường Đông Vĩnh"
+    },
+    {
+        "ProvinceCode":  "42",
+        "ProvinceName":  "Tỉnh Hà Tĩnh",
+        "DistrictCode":  "436",
+        "DistrictName":  "Thành phố Hà Tĩnh",
+        "WardCode":  "18073",
+        "WardName":  "Phường Nam Hà"
+    },
+    {
+        "ProvinceCode":  "44",
+        "ProvinceName":  "Tỉnh Quảng Bình",
+        "DistrictCode":  "450",
+        "DistrictName":  "Thành Phố Đồng Hới",
+        "WardCode":  "18853",
+        "WardName":  "Phường Hải Thành"
+    },
+    {
+        "ProvinceCode":  "45",
+        "ProvinceName":  "Tỉnh Quảng Trị",
+        "DistrictCode":  "461",
+        "DistrictName":  "Thành phố Đông Hà",
+        "WardCode":  "19330",
+        "WardName":  "Phường Đông Giang"
+    },
+    {
+        "ProvinceCode":  "46",
+        "ProvinceName":  "Thành phố Huế",
+        "DistrictCode":  "474",
+        "DistrictName":  "Quận Thuận Hóa",
+        "WardCode":  "19777",
+        "WardName":  "Phường Vỹ Dạ"
+    },
+    {
+        "ProvinceCode":  "48",
+        "ProvinceName":  "Thành phố Đà Nẵng",
+        "DistrictCode":  "490",
+        "DistrictName":  "Quận Liên Chiểu",
+        "WardCode":  "20194",
+        "WardName":  "Phường Hòa Hiệp Bắc"
+    },
+    {
+        "ProvinceCode":  "49",
+        "ProvinceName":  "Tỉnh Quảng Nam",
+        "DistrictCode":  "502",
+        "DistrictName":  "Thành phố Tam Kỳ",
+        "WardCode":  "20335",
+        "WardName":  "Phường Tân Thạnh"
+    },
+    {
+        "ProvinceCode":  "51",
+        "ProvinceName":  "Tỉnh Quảng Ngãi",
+        "DistrictCode":  "522",
+        "DistrictName":  "Thành phố Quảng Ngãi",
+        "WardCode":  "21010",
+        "WardName":  "Phường Lê Hồng Phong"
+    },
+    {
+        "ProvinceCode":  "52",
+        "ProvinceName":  "Tỉnh Bình Định",
+        "DistrictCode":  "540",
+        "DistrictName":  "Thành phố Quy Nhơn",
+        "WardCode":  "21550",
+        "WardName":  "Phường Nhơn Bình"
+    },
+    {
+        "ProvinceCode":  "54",
+        "ProvinceName":  "Tỉnh Phú Yên",
+        "DistrictCode":  "555",
+        "DistrictName":  "Thành phố Tuy Hoà",
+        "WardCode":  "22015",
+        "WardName":  "Phường 1"
+    },
+    {
+        "ProvinceCode":  "56",
+        "ProvinceName":  "Tỉnh Khánh Hòa",
+        "DistrictCode":  "568",
+        "DistrictName":  "Thành phố Nha Trang",
+        "WardCode":  "22327",
+        "WardName":  "Phường Vĩnh Hòa"
+    },
+    {
+        "ProvinceCode":  "58",
+        "ProvinceName":  "Tỉnh Ninh Thuận",
+        "DistrictCode":  "582",
+        "DistrictName":  "Thành phố Phan Rang - Tháp Chàm",
+        "WardCode":  "22738",
+        "WardName":  "Phường Đô Vinh"
+    },
+    {
+        "ProvinceCode":  "60",
+        "ProvinceName":  "Tỉnh Bình Thuận",
+        "DistrictCode":  "593",
+        "DistrictName":  "Thành phố Phan Thiết",
+        "WardCode":  "22915",
+        "WardName":  "Phường Mũi Né"
+    },
+    {
+        "ProvinceCode":  "62",
+        "ProvinceName":  "Tỉnh Kon Tum",
+        "DistrictCode":  "608",
+        "DistrictName":  "Thành phố Kon Tum",
+        "WardCode":  "23281",
+        "WardName":  "Phường Quang Trung"
+    },
+    {
+        "ProvinceCode":  "64",
+        "ProvinceName":  "Tỉnh Gia Lai",
+        "DistrictCode":  "622",
+        "DistrictName":  "Thành phố Pleiku",
+        "WardCode":  "23557",
+        "WardName":  "Phường Yên Đỗ"
+    },
+    {
+        "ProvinceCode":  "66",
+        "ProvinceName":  "Tỉnh Đắk Lắk",
+        "DistrictCode":  "643",
+        "DistrictName":  "Thành phố Buôn Ma Thuột",
+        "WardCode":  "24118",
+        "WardName":  "Phường Tân Lập"
+    },
+    {
+        "ProvinceCode":  "67",
+        "ProvinceName":  "Tỉnh Đắk Nông",
+        "DistrictCode":  "660",
+        "DistrictName":  "Thành phố Gia Nghĩa",
+        "WardCode":  "24611",
+        "WardName":  "Phường Nghĩa Đức"
+    },
+    {
+        "ProvinceCode":  "68",
+        "ProvinceName":  "Tỉnh Lâm Đồng",
+        "DistrictCode":  "672",
+        "DistrictName":  "Thành phố Đà Lạt",
+        "WardCode":  "24769",
+        "WardName":  "Phường 7"
+    },
+    {
+        "ProvinceCode":  "70",
+        "ProvinceName":  "Tỉnh Bình Phước",
+        "DistrictCode":  "688",
+        "DistrictName":  "Thị xã Phước Long",
+        "WardCode":  "25216",
+        "WardName":  "Phường Thác Mơ"
+    },
+    {
+        "ProvinceCode":  "72",
+        "ProvinceName":  "Tỉnh Tây Ninh",
+        "DistrictCode":  "703",
+        "DistrictName":  "Thành phố Tây Ninh",
+        "WardCode":  "25456",
+        "WardName":  "Phường 1"
+    },
+    {
+        "ProvinceCode":  "74",
+        "ProvinceName":  "Tỉnh Bình Dương",
+        "DistrictCode":  "718",
+        "DistrictName":  "Thành phố Thủ Dầu Một",
+        "WardCode":  "25741",
+        "WardName":  "Phường Hiệp Thành"
+    },
+    {
+        "ProvinceCode":  "75",
+        "ProvinceName":  "Tỉnh Đồng Nai",
+        "DistrictCode":  "731",
+        "DistrictName":  "Thành phố Biên Hòa",
+        "WardCode":  "25993",
+        "WardName":  "Phường Trảng Dài"
+    },
+    {
+        "ProvinceCode":  "77",
+        "ProvinceName":  "Tỉnh Bà Rịa - Vũng Tàu",
+        "DistrictCode":  "747",
+        "DistrictName":  "Thành phố Vũng Tàu",
+        "WardCode":  "26506",
+        "WardName":  "Phường 1"
+    },
+    {
+        "ProvinceCode":  "79",
+        "ProvinceName":  "Thành phố Hồ Chí Minh",
+        "DistrictCode":  "760",
+        "DistrictName":  "Quận 1",
+        "WardCode":  "26734",
+        "WardName":  "Phường Tân Định"
+    },
+    {
+        "ProvinceCode":  "80",
+        "ProvinceName":  "Tỉnh Long An",
+        "DistrictCode":  "794",
+        "DistrictName":  "Thành phố Tân An",
+        "WardCode":  "27685",
+        "WardName":  "Phường 5"
+    },
+    {
+        "ProvinceCode":  "82",
+        "ProvinceName":  "Tỉnh Tiền Giang",
+        "DistrictCode":  "815",
+        "DistrictName":  "Thành phố Mỹ Tho",
+        "WardCode":  "28249",
+        "WardName":  "Phường 5"
+    },
+    {
+        "ProvinceCode":  "83",
+        "ProvinceName":  "Tỉnh Bến Tre",
+        "DistrictCode":  "829",
+        "DistrictName":  "Thành phố Bến Tre",
+        "WardCode":  "28756",
+        "WardName":  "Phường Phú Khương"
+    },
+    {
+        "ProvinceCode":  "84",
+        "ProvinceName":  "Tỉnh Trà Vinh",
+        "DistrictCode":  "842",
+        "DistrictName":  "Thành phố Trà Vinh",
+        "WardCode":  "29236",
+        "WardName":  "Phường 4"
+    },
+    {
+        "ProvinceCode":  "86",
+        "ProvinceName":  "Tỉnh Vĩnh Long",
+        "DistrictCode":  "855",
+        "DistrictName":  "Thành phố Vĩnh Long",
+        "WardCode":  "29542",
+        "WardName":  "Phường 9"
+    },
+    {
+        "ProvinceCode":  "87",
+        "ProvinceName":  "Tỉnh Đồng Tháp",
+        "DistrictCode":  "866",
+        "DistrictName":  "Thành phố Cao Lãnh",
+        "WardCode":  "29869",
+        "WardName":  "Phường 1"
+    },
+    {
+        "ProvinceCode":  "89",
+        "ProvinceName":  "Tỉnh An Giang",
+        "DistrictCode":  "883",
+        "DistrictName":  "Thành phố Long Xuyên",
+        "WardCode":  "30280",
+        "WardName":  "Phường Mỹ Bình"
+    },
+    {
+        "ProvinceCode":  "91",
+        "ProvinceName":  "Tỉnh Kiên Giang",
+        "DistrictCode":  "899",
+        "DistrictName":  "Thành phố Rạch Giá",
+        "WardCode":  "30733",
+        "WardName":  "Phường Vĩnh Thanh"
+    },
+    {
+        "ProvinceCode":  "92",
+        "ProvinceName":  "Thành phố Cần Thơ",
+        "DistrictCode":  "916",
+        "DistrictName":  "Quận Ninh Kiều",
+        "WardCode":  "31117",
+        "WardName":  "Phường Cái Khế"
+    },
+    {
+        "ProvinceCode":  "93",
+        "ProvinceName":  "Tỉnh Hậu Giang",
+        "DistrictCode":  "930",
+        "DistrictName":  "Thành phố Vị Thanh",
+        "WardCode":  "31318",
+        "WardName":  "Phường I"
+    },
+    {
+        "ProvinceCode":  "94",
+        "ProvinceName":  "Tỉnh Sóc Trăng",
+        "DistrictCode":  "941",
+        "DistrictName":  "Thành phố Sóc Trăng",
+        "WardCode":  "31498",
+        "WardName":  "Phường 5"
+    },
+    {
+        "ProvinceCode":  "95",
+        "ProvinceName":  "Tỉnh Bạc Liêu",
+        "DistrictCode":  "954",
+        "DistrictName":  "Thành phố Bạc Liêu",
+        "WardCode":  "31813",
+        "WardName":  "Phường 2"
+    },
+    {
+        "ProvinceCode":  "96",
+        "ProvinceName":  "Tỉnh Cà Mau",
+        "DistrictCode":  "964",
+        "DistrictName":  "Thành phố Cà Mau",
+        "WardCode":  "31999",
+        "WardName":  "Phường 9"
+    }
+]

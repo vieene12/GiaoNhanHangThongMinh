@@ -1,10 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const { chromium } = require(path.join(process.env.TEMP, 'sdms-browser-acceptance/node_modules/playwright-core'));
-const fixture = JSON.parse(fs.readFileSync(path.join(process.env.TEMP, 'sdms-acceptance-fixture.json'), 'utf8'));
-assert.match(fixture.database, /^SDMS_Acceptance_[a-f0-9]+$/);
-const artifacts = path.resolve('docs/verification/phase2-ui');
+const { chromium, fixture, artifacts, base } = require('./acceptance-env.cjs')('phase2');
 fs.mkdirSync(artifacts, { recursive: true });
 
 (async () => {
@@ -12,7 +9,7 @@ fs.mkdirSync(artifacts, { recursive: true });
   const errors = [];
   try {
     async function login(role) {
-      const context = await browser.newContext({ baseURL: 'http://127.0.0.1:5198', viewport: { width: 1440, height: 1000 } });
+      const context = await browser.newContext({ baseURL: base, viewport: { width: 1440, height: 1000 } });
       const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));
       await page.goto('/Identity/Account/Login');
       await page.locator('[name="Input.Identifier"]').fill(`ui-${role.toLowerCase()}@sdms.local`);
@@ -30,6 +27,8 @@ fs.mkdirSync(artifacts, { recursive: true });
         .replace(/&#([0-9]+);/g, (_, value) => String.fromCodePoint(Number(value)));
     }
     const admin = await login('Admin'), customer = await login('Customer'), shipper = await login('Shipper');
+    const checkIn = await post(shipper, '/Shipper/Operations', '/Shipper/CheckIn', { maPhanCongCa: 'UI_PC' });
+    assert.ok(checkIn.includes('Đã check-in, lưu thời gian thực tế.'), 'Shipper check-in must succeed before assignment');
     async function create(kg = 1) {
       await post(customer, '/Customer/CreateOrder', '/Customer/CreateOrder', { TenNguoiNhan: 'Phase 2 recipient', SoDienThoaiNguoiNhan: '0900011122',
         DiaChiNguoiNhan: 'TP. Hồ Chí Minh', AddressDetail: 'Phase 2 address', SoTienCOD: '0', HinhThucThanhToan: 'COD',
@@ -64,7 +63,8 @@ fs.mkdirSync(artifacts, { recursive: true });
     assert.ok(stale.includes('Mức phí đã thay đổi'));
     await go(customer, '/Customer/Fees'); await customer.locator('section').filter({ hasText: increased }).locator('button[value="true"]').click();
     await customer.waitForLoadState('domcontentloaded');
-    await post(admin, '/Admin/DeliveryAssignments', '/Admin/AssignDelivery', { maDonHang: increased, maNhanVien: 'UI_SHIPPER', maTuyen: 'UI_ROUTE' });
+    const assigned = await post(admin, '/Admin/DeliveryAssignments', '/Admin/AssignDelivery', { maDonHang: increased, maNhanVien: 'UI_SHIPPER', maTuyen: 'UI_ROUTE' });
+    assert.ok(!assigned.includes('alert-danger'), 'Assignment must succeed after fee approval and check-in');
     await go(admin, '/Warehouse/DeliveryHandover');
     const row = admin.locator('tr').filter({ hasText: increased }); const journey = await row.locator('[name="maHanhTrinh"]').inputValue();
     await row.locator('button').click(); await admin.waitForLoadState('domcontentloaded');
