@@ -5,20 +5,40 @@
     var byShipper = ViewBag.ByShipper as List<dynamic> ?? new List<dynamic>();
     var codPayments = ViewBag.CodPayments as IEnumerable<SDMS.Models.ThanhToan> ?? Enumerable.Empty<SDMS.Models.ThanhToan>();
 
-    // Bảng màu trạng thái đồng bộ Option C (Precision Dispatch Teal)
+    // Bảng màu riêng biệt cho toàn bộ 20 trạng thái đơn hàng (không trùng lặp)
     var statusColors = new Dictionary<string, string>
     {
-        {"Mới tạo",              "#0F4C5C"},
-        {"Đã phân công",         "#6D28D9"},
-        {"Đã nhập kho",          "#0369A1"},
-        {"Đang giao",            "#B45309"},
-        {"Đang giao hàng",       "#B45309"},
-        {"Đã hoàn thành",        "#047857"},
-        {"Giao hàng thành công", "#047857"},
-        {"Giao hàng thất bại",   "#DC2626"},
-        {"Đã hoàn kho",          "#64748B"},
+        {"Giao hàng thành công",     "#059669"}, // Emerald
+        {"Đã hoàn thành",            "#10B981"}, // Green
+        {"Đã nhập kho",              "#0284C7"}, // Sky Blue
+        {"Mới tạo",                  "#0F4C5C"}, // Deep Teal
+        {"Đã phân công",             "#7C3AED"}, // Violet
+        {"Chờ Shipper nhận hàng",    "#4F46E5"}, // Indigo
+        {"Chờ xuất phát giao khách", "#2563EB"}, // Royal Blue
+        {"Đang giao hàng",           "#D97706"}, // Amber
+        {"Đang giao",                "#F59E0B"}, // Bright Amber
+        {"Chờ chuyển kho",           "#0891B2"}, // Cyan
+        {"Đang chuyển kho",          "#0D9488"}, // Teal
+        {"Sự cố chuyển kho",         "#E11D48"}, // Rose
+        {"Tạm giữ tại kho",          "#CA8A04"}, // Gold
+        {"Giao hàng thất bại",       "#DC2626"}, // Red
+        {"Chờ hoàn người gửi",       "#EA580C"}, // Orange
+        {"Đang hoàn người gửi",      "#C2410C"}, // Burnt Orange
+        {"Hoàn người gửi thất bại",  "#991B1B"}, // Dark Crimson
+        {"Đã hoàn người gửi",        "#9333EA"}, // Purple
+        {"Chờ trả người gửi tại kho","#DB2777"}, // Pink
+        {"Đã trả người gửi tại kho", "#65A30D"}, // Lime
+        {"Từ chối tiếp nhận",        "#475569"}, // Slate
+        {"Đã hoàn kho",              "#1D4ED8"}, // Cobalt
     };
-    string GetColor(string s) => statusColors.TryGetValue(s, out var c) ? c : "#64748B";
+    var fallbackPalette = new[] { "#14B8A6", "#A855F7", "#F43F5E", "#84CC16", "#3B82F6", "#F97316", "#EC4899", "#06B6D4" };
+    string GetColor(string s)
+    {
+        if (statusColors.TryGetValue(s, out var c)) return c;
+        var hash = Math.Abs(StringComparer.Ordinal.GetHashCode(s ?? ""));
+        return fallbackPalette[hash % fallbackPalette.Length];
+    }
+    var totalStatusCount = byStatus.Sum(x => (int)x.SoLuong);
 }
 
 <style>
@@ -168,6 +188,74 @@
         }
     }
 
+    .rpt-status-split {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .rpt-doughnut-box {
+        position: relative;
+        height: 210px;
+        max-width: 240px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    .rpt-status-legend {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+        gap: 0.4rem 0.75rem;
+        max-height: 165px;
+        overflow-y: auto;
+        padding-top: 0.65rem;
+        border-top: 1px solid var(--sd-border);
+    }
+
+    .rpt-legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.78rem;
+        color: var(--sd-ink);
+        min-width: 0;
+    }
+
+    .rpt-legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex-shrink: 0;
+    }
+
+    .rpt-legend-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+    }
+
+    .rpt-legend-val {
+        font-weight: 700;
+        color: var(--sd-ink-muted);
+        white-space: nowrap;
+        font-size: 0.75rem;
+    }
+
+    .rpt-pct-cell {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    .rpt-pct-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--sd-ink-muted);
+        min-width: 44px;
+        text-align: right;
+    }
+
     @@media print {
         .btn-export-pdf,
         .no-print {
@@ -292,8 +380,24 @@
         </div>
         <div class="rpt-section-card" style="margin-bottom: 0;">
             <h2 class="rpt-section-title"><i class="fas fa-chart-pie" aria-hidden="true"></i> Phân bổ theo trạng thái</h2>
-            <div class="rpt-chart-container">
-                <canvas id="statusChart"></canvas>
+            <div class="rpt-status-split">
+                <div class="rpt-doughnut-box">
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div class="rpt-status-legend" aria-label="Chú thích màu theo trạng thái">
+                    @foreach (var row in byStatus)
+                    {
+                        string stName = (string)row.TrangThai;
+                        int stCount = (int)row.SoLuong;
+                        string color = GetColor(stName);
+                        double share = totalStatusCount > 0 ? (double)stCount / totalStatusCount * 100 : 0;
+                        <div class="rpt-legend-item" title="@stName: @stCount đơn (@share.ToString("0.0")%)">
+                            <span class="rpt-legend-dot" style="background: @color;"></span>
+                            <span class="rpt-legend-name">@stName</span>
+                            <span class="rpt-legend-val sd-mono">@stCount (@share.ToString("0.0")%)</span>
+                        </div>
+                    }
+                </div>
             </div>
         </div>
     </div>
@@ -318,15 +422,20 @@
                     @foreach (var row in byStatus)
                     {
                         string color = GetColor((string)row.TrangThai);
-                        double pct = maxCount > 0 ? (double)row.SoLuong / maxCount * 100 : 0;
+                        int stCount = (int)row.SoLuong;
+                        double barPct = maxCount > 0 ? (double)stCount / maxCount * 100 : 0;
+                        double sharePct = totalStatusCount > 0 ? (double)stCount / totalStatusCount * 100 : 0;
                         <tr>
                             <td style="font-weight: 600;">
                                 <span class="rpt-status-dot" style="background: @color;"></span>@row.TrangThai
                             </td>
-                            <td class="sd-mono sd-tabular" style="font-weight: 700;">@row.SoLuong</td>
+                            <td class="sd-mono sd-tabular" style="font-weight: 700;">@stCount</td>
                             <td>
-                                <div class="rpt-progress-wrap">
-                                    <div class="rpt-progress-fill" style="width: @pct.ToString("F0")%; background: @color;"></div>
+                                <div class="rpt-pct-cell">
+                                    <div class="rpt-progress-wrap" style="flex: 1;">
+                                        <div class="rpt-progress-fill" style="width: @barPct.ToString("F0")%; background: @color;"></div>
+                                    </div>
+                                    <span class="rpt-pct-label sd-mono">@sharePct.ToString("0.0")%</span>
                                 </div>
                             </td>
                             <td class="sd-mono sd-tabular" style="text-align: right; font-weight: 600;">@string.Format("{0:N0}", row.TongPhi)</td>
@@ -438,11 +547,10 @@
     const byStatusData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
         byStatus.Select(x => new {
             label = (string)x.TrangThai,
-            value = (int)x.SoLuong
+            value = (int)x.SoLuong,
+            color = GetColor((string)x.TrangThai)
         }).ToList()
     ));
-
-    const STATUS_COLORS = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(statusColors));
 
     // ── Biểu đồ xu hướng theo tháng (Bar) ─────────────────────
     const monthCtx = document.getElementById('monthlyChart').getContext('2d');
@@ -473,26 +581,33 @@
 
     // ── Biểu đồ tròn trạng thái (Doughnut) ────────────────────
     const statusCtx = document.getElementById('statusChart').getContext('2d');
-    const statusColors = byStatusData.map(d => STATUS_COLORS[d.label] || '#64748B');
+    const totalStatusOrders = byStatusData.reduce((sum, d) => sum + d.value, 0);
     new Chart(statusCtx, {
         type: 'doughnut',
         data: {
             labels: byStatusData.map(d => d.label),
             datasets: [{
                 data: byStatusData.map(d => d.value),
-                backgroundColor: statusColors,
+                backgroundColor: byStatusData.map(d => d.color),
                 borderWidth: 2,
-                borderColor: '#FFFFFF'
+                borderColor: '#FFFFFF',
+                hoverOffset: 6
             }]
         },
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            cutout: '62%',
+            cutout: '64%',
             plugins: {
-                legend: {
-                    position: 'bottom',
-                    labels: { font: { family: "'Fira Sans', sans-serif", size: 11 }, padding: 12, boxWidth: 12, boxHeight: 12 }
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => {
+                            const val = ctx.parsed || 0;
+                            const pct = totalStatusOrders > 0 ? ((val / totalStatusOrders) * 100).toFixed(1) : '0.0';
+                            return ` ${ctx.label}: ${val} đơn (${pct}%)`;
+                        }
+                    }
                 }
             }
         }

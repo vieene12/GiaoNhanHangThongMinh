@@ -460,6 +460,9 @@ public class ShipperController : Controller
             DeleteProofImage(proofImage);
             throw;
         }
+        TempData["SuccessMessage"] = isSuccess
+            ? $"Đã xác nhận giao hàng thành công cho đơn {assignment.MaDonHang}."
+            : $"Đã ghi nhận kết quả giao thất bại cho đơn {assignment.MaDonHang}.";
         return RedirectToAction(nameof(MyDeliveries));
     }
 

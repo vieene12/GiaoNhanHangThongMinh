@@ -347,12 +347,18 @@
             @if (task.DonHang != null) { <partial name="_WarehouseOrderInfo" model="task.DonHang" /> }
             @if (DeliveryJourneyState.IsWaitingForPickup(task.TrangThai))
             {
-                <p>@task.LyDoTuChoiNhan</p>
-                <form asp-action="RefusePickup" method="post" class="warehouse-form">
+                @if (!string.IsNullOrWhiteSpace(task.LyDoTuChoiNhan))
+                {
+                    <div class="alert alert-warning" style="margin-top: 0.75rem;">
+                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                        <span>@task.LyDoTuChoiNhan</span>
+                    </div>
+                }
+                <form asp-action="RefusePickup" method="post" class="warehouse-form" style="margin-top: 0.75rem;">
                     <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
-                    <label>Số kiện kiểm đếm<input name="soKien" type="number" min="0" max="100000" required /></label>
-                    <label>Lý do từ chối nhận<textarea name="lyDo" maxlength="255" required></textarea></label>
-                    <button type="submit">Báo sai lệch / hư hỏng, từ chối nhận</button>
+                    <label>Số kiện kiểm đếm <input name="soKien" type="number" min="0" max="100000" required /></label>
+                    <label>Lý do từ chối nhận <textarea name="lyDo" maxlength="255" required></textarea></label>
+                    <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm">Báo sai lệch / hư hỏng, từ chối nhận</button>
                 </form>
             }
         </details>
@@ -387,11 +393,14 @@
                 </div>
             </div>
             <div class="sd-del-card-action">
-                <form asp-action="ScanToPickUp" method="post" style="margin: 0;">
+                <form asp-action="ScanToPickUp" method="post" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem;">
                     <input type="hidden" name="maHanhTrinh" value="@item.MaHanhTrinh" />
-                    <label style="display: inline-flex; align-items: center; gap: 0.4rem; margin-right: 0.5rem; font-size: 0.85rem;">Số kiện thực nhận <input name="soKienThucNhan" type="number" min="1" required class="form-control sd-mono" style="width: 80px; min-height: 36px;" /></label>
+                    <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; font-weight: 600; color: var(--sd-ink-secondary);">
+                        Số kiện thực nhận
+                        <input name="soKienThucNhan" type="number" min="1" required class="form-control sd-mono sd-tabular" style="width: 92px; min-height: 44px;" />
+                    </label>
                     <button type="submit" class="btn-premium">
-                        <i class="fas fa-qrcode"></i> Xác nhận nhận đủ hàng
+                        <i class="fas fa-qrcode" aria-hidden="true"></i> Xác nhận nhận đủ hàng
                     </button>
                 </form>
             </div>
@@ -571,7 +580,10 @@
                 <input type="number" id="modal-codAmount" class="form-control sd-mono sd-tabular" style="font-size: 1.05rem; font-weight: 700; background: var(--sd-bg);" value="0" readonly />
             </div>
 
-            <label>COD thực thu (nhập số tiền, không tự lấy COD phải thu)<input name="codThucThu" id="modal-actualCod" type="number" min="0" max="1000000000" step="0.01" /></label>
+            <div style="margin-bottom: 1rem;">
+                <label for="modal-actualCod" class="sd-field-label">COD thực thu (nhập số tiền, không tự lấy COD phải thu)</label>
+                <input name="codThucThu" id="modal-actualCod" type="number" min="0" max="1000000000" step="0.01" class="form-control sd-mono sd-tabular" placeholder="0" />
+            </div>
             <!-- GPS location -->
             <div style="margin-bottom: 1rem;">
                 <label for="modal-viTriHienTai" class="sd-field-label">Vị trí thực tế giao hàng</label>

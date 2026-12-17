@@ -112,11 +112,35 @@ public class WarehouseController : Controller
         return View(orders);
     }
 
-    public async Task<IActionResult> History(string? id)
+    public async Task<IActionResult> History(string? id, string? orderId = null)
     {
-        ViewBag.Receipts = await _context.NhapKhos.AsNoTracking().Where(n => id == null || n.MaDonHang == id).OrderByDescending(n => n.ThoiGianNhap).Take(200).ToListAsync();
-        ViewBag.Exports = await _context.XuatKhos.AsNoTracking().Where(n => id == null || n.MaDonHang == id).OrderByDescending(n => n.ThoiGianXuat).Take(200).ToListAsync();
-        return View(await _context.GoodsInspections.AsNoTracking().Where(i => id == null || i.MaDonHang == id).OrderByDescending(i => i.ThoiGian).Take(200).ToListAsync());
+        var filterId = !string.IsNullOrWhiteSpace(orderId)
+            ? orderId.Trim()
+            : (string.IsNullOrWhiteSpace(id) ? null : id.Trim());
+        ViewBag.FilterId = filterId;
+
+        ViewBag.Receipts = await _context.NhapKhos.AsNoTracking()
+            .Include(n => n.KhoHang)
+            .Include(n => n.NhanVien)
+            .Where(n => filterId == null || n.MaDonHang.Contains(filterId))
+            .OrderByDescending(n => n.ThoiGianNhap)
+            .Take(200)
+            .ToListAsync();
+        ViewBag.Exports = await _context.XuatKhos.AsNoTracking()
+            .Include(x => x.KhoHang)
+            .Include(x => x.NhanVien)
+            .Where(x => filterId == null || x.MaDonHang.Contains(filterId))
+            .OrderByDescending(x => x.ThoiGianXuat)
+            .Take(200)
+            .ToListAsync();
+        var inspections = await _context.GoodsInspections.AsNoTracking()
+            .Include(i => i.KhoHang)
+            .Include(i => i.NhanVien)
+            .Where(i => filterId == null || i.MaDonHang.Contains(filterId))
+            .OrderByDescending(i => i.ThoiGian)
+            .Take(200)
+            .ToListAsync();
+        return View(inspections);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -377,6 +401,7 @@ public class WarehouseController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        TempData["SuccessMessage"] = $"Đã xác nhận nhập kho đơn hàng {maDonHang} thành công.";
         return RedirectToAction(nameof(Index));
     }
 

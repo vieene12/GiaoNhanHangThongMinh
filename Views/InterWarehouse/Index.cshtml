@@ -117,7 +117,12 @@
         <h2><i class="fas fa-dolly" style="color: var(--sd-primary);"></i> Nhận hàng vận chuyển</h2>
         <div class="sd-iw-field">
             <label for="iw-accept-maDonHang" class="sd-field-label">Mã đơn hàng (QR/barcode)</label>
-            <input id="iw-accept-maDonHang" name="maDonHang" class="form-control sd-mono" required maxlength="20" autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+            <div class="sd-scan-input-group">
+                <input id="iw-accept-maDonHang" name="maDonHang" class="form-control sd-mono" required maxlength="20" autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm sd-scan-btn" data-scan-target="#iw-accept-maDonHang" title="Quét mã đơn hàng">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
         </div>
         <div class="sd-iw-field">
             <label for="pickup-count" class="sd-field-label">Số kiện Shipper thực nhận</label>
@@ -136,7 +141,12 @@
         <h2><i class="fas fa-warehouse" style="color: var(--sd-accent);"></i> Bàn giao tại kho đích</h2>
         <div class="sd-iw-field">
             <label for="iw-handover-maDonHang" class="sd-field-label">Mã đơn hàng (QR/barcode)</label>
-            <input id="iw-handover-maDonHang" name="maDonHang" class="form-control sd-mono" required maxlength="20" autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+            <div class="sd-scan-input-group">
+                <input id="iw-handover-maDonHang" name="maDonHang" class="form-control sd-mono" required maxlength="20" autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm sd-scan-btn" data-scan-target="#iw-handover-maDonHang" title="Quét mã đơn hàng">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
         </div>
         <div class="sd-iw-field">
             <label for="handover-count" class="sd-field-label">Số kiện thực tế bàn giao tại kho đích</label>

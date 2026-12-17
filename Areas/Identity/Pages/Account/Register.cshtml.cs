@@ -19,6 +19,7 @@ using SDMS.Models;
 namespace SDMS.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class RegisterModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;
@@ -131,6 +132,7 @@ namespace SDMS.Areas.Identity.Pages.Account
                     await transaction.CommitAsync();
 
                     await _signInManager.SignInAsync(user, isPersistent: false);
+                    TempData["Success"] = "Đăng ký tài khoản thành công! Chào mừng bạn đến với SmartDelivery.";
                     return LocalRedirect(returnUrl);
                 }
                 catch (DbUpdateException exception)

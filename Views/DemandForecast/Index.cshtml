@@ -1,0 +1,245 @@
+@model SDMS.Models.DemandForecastDto
+@{
+    ViewData["Title"] = "Dự báo nhu cầu đơn hàng";
+}
+
+<style>
+    .forecast-panel { background: var(--sd-surface); border: 1px solid var(--sd-border); border-radius: var(--sd-radius-lg); }
+</style>
+
+<section class="sd-adm-hero">
+    <div>
+        <h1>Dự báo nhu cầu &amp; quá tải kho</h1>
+        <p>Module 1 dự báo số đơn nhận lần đầu theo ngày; Module 2 quy đổi đơn sang kiện, dự báo tồn kho 7/30 ngày và đề xuất điều chuyển giảm tải.</p>
+    </div>
+</section>
+
+@if (TempData["Success"] is string okMsg)
+{
+    <div class="alert alert-success mt-3" role="status">@okMsg</div>
+}
+@if (TempData["Error"] is string errMsg)
+{
+    <div class="alert alert-danger mt-3" role="alert">@errMsg</div>
+}
+
+<section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem">
+    <form method="get" asp-action="Index" class="d-flex align-items-end gap-3 flex-wrap">
+        <div>
+            <label for="warehouseId" class="form-label">Kho</label>
+            <select id="warehouseId" name="warehouseId" class="form-select">
+                <option value="">Tất cả kho</option>
+                @foreach (var warehouse in Model.Warehouses)
+                {
+                    <option value="@warehouse.MaKhoHang" selected="@(warehouse.MaKhoHang == Model.WarehouseId)">@warehouse.TenKho</option>
+                }
+            </select>
+        </div>
+        <button type="submit" class="sd-btn sd-btn-primary">Xem dự báo</button>
+    </form>
+</section>
+
+@if (Model.History.Count == 0)
+{
+    <div class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem" role="status">Chưa có đơn được nhận vào kho trong 180 ngày gần đây cho bộ lọc này.</div>
+}
+else
+{
+    <section class="sd-adm-kpi-grid" style="margin-top:1.5rem" aria-label="Tổng quan dự báo">
+        <div class="sd-adm-kpi"><div class="sd-adm-kpi-label">7 ngày tới</div><div class="sd-adm-kpi-val sd-mono sd-tabular">@Model.Total7.ToString("N0")</div><div class="sd-adm-kpi-sub">đơn dự báo · @Model.Trend7</div></div>
+        <div class="sd-adm-kpi"><div class="sd-adm-kpi-label">30 ngày tới</div><div class="sd-adm-kpi-val sd-mono sd-tabular">@Model.Total30.ToString("N0")</div><div class="sd-adm-kpi-sub">đơn dự báo · @Model.Trend30</div></div>
+        <div class="sd-adm-kpi"><div class="sd-adm-kpi-label">Phương pháp</div><div class="sd-adm-kpi-sub">@Model.Method</div></div>
+    </section>
+    <section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem">
+        <h2>Lịch sử và dự báo theo ngày</h2>
+        <p>Hiển thị 60 ngày lịch sử gần nhất và 30 ngày dự báo. Xu hướng so với số đơn thực tế của 7 hoặc 30 ngày vừa qua. Chưa có khoảng tin cậy đã được kiểm định.</p>
+        <div style="height:350px"><canvas id="demandChart" role="img" aria-label="Biểu đồ số đơn thực tế và dự báo theo ngày"></canvas></div>
+    </section>
+}
+
+@if (Model.Overload is { } overload)
+{
+    var overloadedCount = overload.Warehouses.Count(w => w.IsOverloaded7 || w.IsOverloaded30);
+    <section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem" aria-label="Giả định dự báo nhập xuất">
+        <h2>Giả định dự báo nhập / xuất &amp; quy đổi kiện</h2>
+        <ul class="mb-0">
+            <li><strong>Quy đổi đơn → kiện:</strong> @overload.Assumptions.ConversionDescription</li>
+            <li><strong>Dự báo nhập:</strong> @overload.Assumptions.InboundDescription</li>
+            <li><strong>Dự báo xuất:</strong> @overload.Assumptions.OutboundDescription</li>
+            <li><strong>Ngưỡng quá tải:</strong> @overload.Assumptions.OverloadThresholdDescription</li>
+        </ul>
+    </section>
+
+    <section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem" aria-label="Dự báo quá tải kho 7 và 30 ngày">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h2 class="mb-0">Dự báo quá tải kho (7 ngày &amp; 30 ngày)</h2>
+            <span class="badge @(overloadedCount > 0 ? "bg-danger" : "bg-success")">@overloadedCount kho dự kiến quá tải</span>
+        </div>
+        <div class="table-responsive" style="max-height:420px">
+            <table class="table table-sm align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Kho</th>
+                        <th class="text-end">Sức chứa</th>
+                        <th class="text-end">Tồn hiện tại</th>
+                        <th class="text-end">Kiện/đơn</th>
+                        <th class="text-end">7N (Nhập/Xuất → Dự kiến)</th>
+                        <th class="text-end">30N (Nhập/Xuất → Dự kiến)</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var w in overload.Warehouses)
+                    {
+                        var badgeClass = (w.IsOverloaded7 || w.IsOverloaded30) ? "bg-danger"
+                            : (w.Utilization7Percent >= 85m || w.Utilization30Percent >= 85m) ? "bg-warning text-dark" : "bg-success";
+                        <tr>
+                            <td>
+                                <strong>@w.WarehouseName</strong>
+                                <div class="small text-muted sd-mono">@w.WarehouseId</div>
+                            </td>
+                            <td class="text-end sd-mono">@w.Capacity</td>
+                            <td class="text-end sd-mono">@w.CurrentPackages</td>
+                            <td class="text-end sd-mono">@w.PackagesPerOrder.ToString("N2")</td>
+                            <td class="text-end sd-mono">+@w.InboundPackages7 / -@w.OutboundPackages7 → <strong>@w.ProjectedPackages7</strong> (@w.Utilization7Percent%)</td>
+                            <td class="text-end sd-mono">+@w.InboundPackages30 / -@w.OutboundPackages30 → <strong>@w.ProjectedPackages30</strong> (@w.Utilization30Percent%)</td>
+                            <td><span class="badge @badgeClass">@w.StatusLabel</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem" aria-label="Đề xuất điều chuyển hàng">
+        <h2>Đề xuất điều chuyển &amp; Phê duyệt</h2>
+        @if (overload.Recommendations.Count == 0)
+        {
+            <p class="mb-0 text-muted">Không có kho quá tải cần đề xuất điều chuyển.</p>
+        }
+        else
+        {
+            @if (overload.ActiveShiftShippers.Count == 0)
+            {
+                <div class="alert alert-warning">Hiện chưa có Shipper nào đang trong ca hợp lệ để phân công lệnh chuyển kho.</div>
+            }
+            <div class="d-flex flex-column gap-3">
+                @foreach (var rec in overload.Recommendations)
+                {
+                    <div class="border rounded p-3">
+                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                            <div>
+                                <strong>@rec.SourceWarehouseName (@rec.SourceWarehouseId)</strong>
+                                <span class="text-danger ms-2">Vượt ngưỡng ~@rec.ExcessPackages kiện</span>
+                                <div class="small text-muted">Tồn hiện tại: @rec.SourceCurrentPackages / @rec.SourceCapacity kiện · Dự kiến 7N: @rec.SourceProjectedPackages7 · 30N: @rec.SourceProjectedPackages30</div>
+                            </div>
+                            @if (!string.IsNullOrEmpty(rec.RecommendedDestinationId))
+                            {
+                                <span class="badge bg-info text-dark">Đề xuất chuyển đến: @rec.RecommendedDestinationName (dư @rec.DestinationSparePackages30 kiện)</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-warning text-dark">Không có kho nhận phù hợp (các kho khác không đủ sức chứa)</span>
+                            }
+                        </div>
+                        @if (rec.EligibleOrders.Count == 0)
+                        {
+                            <p class="small text-muted mb-2">Không có đơn hàng đủ điều kiện xuất chuyển kho tại kho nguồn này.</p>
+                        }
+                        else if (string.IsNullOrEmpty(rec.RecommendedDestinationId))
+                        {
+                            <p class="small text-warning mb-2">Chưa thể tạo lệnh tự động vì không có kho đích nào còn đủ sức chứa sau điều chuyển.</p>
+                        }
+                        else
+                        {
+                            <form method="post" asp-action="ApproveTransfer" class="row g-2 align-items-end mb-2"
+                                  onsubmit="const b=this.querySelector('button[type=submit]');if(b){b.disabled=true;}">
+                                <input type="hidden" name="returnWarehouseId" value="@Model.WarehouseId" />
+                                <div class="col-md-3">
+                                    <label class="form-label form-label-sm">Đơn hàng cần chuyển</label>
+                                    <select name="maDonHang" class="form-select form-select-sm" required>
+                                        @foreach (var ord in rec.EligibleOrders)
+                                        {
+                                            <option value="@ord.OrderId">@ord.OrderId (@ord.Packages kiện)</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label form-label-sm">Kho đích</label>
+                                    <select name="maKhoDich" class="form-select form-select-sm" required>
+                                        @foreach (var dest in overload.DestinationWarehouses.Where(k => k.MaKhoHang != rec.SourceWarehouseId))
+                                        {
+                                            <option value="@dest.MaKhoHang" selected="@(dest.MaKhoHang == rec.RecommendedDestinationId)">@dest.TenKho</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label form-label-sm">Shipper có ca hợp lệ</label>
+                                    <select name="maShipperLienKho" class="form-select form-select-sm" required disabled="@(overload.ActiveShiftShippers.Count == 0)">
+                                        @if (overload.ActiveShiftShippers.Count == 0)
+                                        {
+                                            <option value="">Không có Shipper trong ca</option>
+                                        }
+                                        @foreach (var sh in overload.ActiveShiftShippers)
+                                        {
+                                            <option value="@sh.ShipperId">@sh.ShipperName (@sh.ShiftName, đến @sh.ShiftEnd.ToString("HH:mm"))</option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-md-3 d-flex gap-2">
+                                    <input type="text" name="ghiChu" class="form-control form-control-sm" maxlength="255" placeholder="Ghi chú (tùy chọn)" />
+                                    <button type="submit" class="sd-btn sd-btn-primary text-nowrap" disabled="@(overload.ActiveShiftShippers.Count == 0)">Phê duyệt</button>
+                                </div>
+                            </form>
+                        }
+                        <form method="post" asp-action="RejectRecommendation" class="row g-2 align-items-end border-top pt-2 mt-2">
+                            <input type="hidden" name="returnWarehouseId" value="@Model.WarehouseId" />
+                            <input type="hidden" name="maKhoNguon" value="@rec.SourceWarehouseId" />
+                            <input type="hidden" name="maKhoDich" value="@rec.RecommendedDestinationId" />
+                            <div class="col-md-9">
+                                <input type="text" name="lyDo" class="form-control form-control-sm" minlength="3" maxlength="255" required placeholder="Nhập lý do từ chối đề xuất điều chuyển (lưu nhật ký)..." />
+                            </div>
+                            <div class="col-md-3">
+                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Từ chối đề xuất</button>
+                            </div>
+                        </form>
+                    </div>
+                }
+            </div>
+        }
+        @if (overload.RecentRejections is { Count: > 0 } rejections)
+        {
+            <div class="mt-4">
+                <h3 class="h6">Nhật ký từ chối đề xuất gần đây</h3>
+                <ul class="small text-muted mb-0">
+                    @foreach (var rej in rejections)
+                    {
+                        <li><span class="sd-mono">@rej.Timestamp.ToString("dd/MM/yyyy HH:mm")</span> · <strong>@rej.AdminId</strong>: @rej.Details</li>
+                    }
+                </ul>
+            </div>
+        }
+    </section>
+}
+
+@section Scripts {
+    @if (Model.History.Count > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+        <script>
+            const actual = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.History.TakeLast(60).Select(x => new { date = x.Date.ToString("yyyy-MM-dd"), count = x.Count })));
+            const forecast = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Forecast.Select(x => new { date = x.Date.ToString("yyyy-MM-dd"), count = x.Count })));
+            new Chart(document.getElementById('demandChart'), {
+                type: 'line',
+                data: {
+                    labels: [...actual, ...forecast].map(x => x.date),
+                    datasets: [
+                        { label: 'Thực tế', data: [...actual.map(x => x.count), ...forecast.map(() => null)], borderColor: '#0F4C5C', tension: .25 },
+                        { label: 'Dự báo', data: [...actual.slice(0, -1).map(() => null), actual.at(-1).count, ...forecast.map(x => x.count)], borderColor: '#C47733', borderDash: [6, 4], tension: .25 }
+                    ]
+                },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+            });
+        </script>
+    }
+}

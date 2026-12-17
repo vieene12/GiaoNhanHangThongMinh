@@ -372,6 +372,7 @@ public sealed class DeliveryOperationsService(ApplicationDbContext db, IOptions<
     private Task<DonHang?> LockOrderAsync(string id) => db.DonHangs.FromSqlInterpolated($"SELECT * FROM [DonHang] WITH (UPDLOCK,HOLDLOCK) WHERE [MaDonHang]={id}").SingleOrDefaultAsync();
     private Task<XuatKho?> ExportAsync(HanhTrinhDonHang h) => db.XuatKhos.SingleOrDefaultAsync(x => x.MaHanhTrinh == h.MaHanhTrinh || x.MaXuatKho == h.MaXuatKhoNguon);
     private Task<bool> HasRouteAndWarehouseAsync(string employee, string route, string warehouse) => db.PhanCongTuyens.AnyAsync(p => p.MaNhanVien == employee && p.MaTuyen == route && p.NgayBatDau <= Now && (p.NgayKetThuc == null || p.NgayKetThuc >= Now)
+        && (p.TuyenGiao!.MaKhoHang == null || p.TuyenGiao.MaKhoHang == warehouse)
         && db.PhanCongKhos.Any(k => k.MaNhanVien == employee && k.MaKhoHang == warehouse && k.TrangThai == "Hoạt động" && k.NgayBatDau <= Now && (k.NgayKetThuc == null || k.NgayKetThuc >= Now)));
     private Task<bool> IsAdminAsync(string id) => db.NhanViens.AnyAsync(n => n.MaNhanVien == id && n.ChucVu == RoleNames.Admin && n.TrangThaiLamViec == "Đang làm việc");
     private Task<bool> IsShipperAsync(string id) => db.NhanViens.AnyAsync(n => n.MaNhanVien == id && n.ChucVu == RoleNames.Shipper && n.TrangThaiLamViec == "Đang làm việc");

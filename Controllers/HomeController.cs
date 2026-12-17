@@ -13,11 +13,16 @@ namespace SDMS.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly SignInManager<ApplicationUser>? _signInManager;
 
-        public HomeController(ApplicationDbContext context, UserManager<ApplicationUser> userManager)
+        public HomeController(
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager,
+            SignInManager<ApplicationUser>? signInManager = null)
         {
             _context = context;
             _userManager = userManager;
+            _signInManager = signInManager;
         }
 
         public IActionResult Index()
@@ -96,10 +101,15 @@ namespace SDMS.Controllers
             }
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
+            var previousPhone = user.PhoneNumber;
             user.FullName = fullName.Trim();
-            user.Email = email?.Trim();
+            user.Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
             user.PhoneNumber = phoneNumber;
-            user.UserName = phoneNumber;
+            user.Address = string.IsNullOrWhiteSpace(address) ? null : address.Trim();
+            if (string.IsNullOrWhiteSpace(user.UserName) || string.Equals(user.UserName, previousPhone, StringComparison.Ordinal))
+            {
+                user.UserName = phoneNumber;
+            }
 
             var result = await _userManager.UpdateAsync(user);
             if (result.Succeeded)
@@ -132,6 +142,10 @@ namespace SDMS.Controllers
                 {
                     await _context.SaveChangesAsync();
                     await transaction.CommitAsync();
+                    if (_signInManager != null)
+                    {
+                        await _signInManager.RefreshSignInAsync(user);
+                    }
                     TempData["Success"] = "Cập nhật thông tin cấu hình tài khoản thành công!";
                 }
                 catch (DbUpdateException)

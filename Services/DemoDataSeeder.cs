@@ -44,7 +44,47 @@ public sealed record DemoDatabaseSize(decimal DataUsedMB, decimal DataAllocatedM
 public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<ApplicationUser> users, Action<string>? progress = null)
 {
     public const string Marker = "DMO_MANIFEST";
-    public const string Tag = "[SIMULATED]";
+    public const string Tag = "";
+    private static readonly string[] RealisticShipperNames =
+    [
+        "Phạm Văn Hùng", "Lê Quốc Bảo", "Nguyễn Thành Đạt", "Trần Minh Quân", "Võ Hoàng Phúc",
+        "Đinh Công Danh", "Huỳnh Tấn Tài", "Phan Đức Long", "Lý Hải Đăng", "Trương Văn Kiên"
+    ];
+    private static readonly string[] RealisticCustomerNames =
+    [
+        "Nguyễn Minh Tuấn", "Cửa hàng Thời trang An Nhiên", "Trần Thị Thu Hà", "Shop Mỹ Phẩm Thanh Xuân",
+        "Lê Hoàng Nam", "Công ty TNHH Gia Dụng Phát Đạt", "Phạm Thị Lan Anh", "Nhà sách Tri Thức Việt",
+        "Vũ Đức Thịnh", "Phụ Kiện Công Nghệ 365", "Đặng Thị Ngọc Mai", "Tạp hóa Tổng hợp Bình Minh",
+        "Bùi Quang Huy", "Shop Mẹ & Bé Bông Gòn", "Hoàng Thị Kim Oanh", "Xưởng Giày Dép Minh Khôi",
+        "Đỗ Văn Sơn", "Đặc sản Miền Trung Hương Quê", "Ngô Thị Bích Ngọc", "Cửa hàng Đồ Thể Thao Năng Động"
+    ];
+    private static readonly string[] RealisticRecipientNames =
+    [
+        "Nguyễn Văn An", "Trần Thị Bích", "Lê Minh Cường", "Phạm Thị Dung", "Hoàng Quốc Đạt",
+        "Vũ Thị Phương Thảo", "Đặng Minh Khoa", "Bùi Thị Ngọc Hân", "Đỗ Thanh Tùng", "Ngô Thị Lan Phương",
+        "Dương Văn Hải", "Lý Thị Hồng Nhung", "Phan Trọng Nghĩa", "Võ Thị Mỹ Linh", "Trịnh Xuân Bắc",
+        "Đinh Thị Thanh Tâm", "Huỳnh Gia Huy", "Nguyễn Thị Kiều Oanh", "Tạ Hoàng Anh", "Chu Thị Minh Châu"
+    ];
+    private static readonly string[] RealisticDeliveryNotes =
+    [
+        "Gọi trước khi giao 15 phút",
+        "Giao giờ hành chính (08:00 - 17:30)",
+        "Cho kiểm tra hàng trước khi thanh toán",
+        "Hàng dễ vỡ, vui lòng nhẹ tay",
+        "Giao tại lễ tân hoặc bảo vệ nếu không nghe máy",
+        "Liên hệ trước khi giao để xác nhận địa chỉ"
+    ];
+    private static string CodKindLabel(string kind) => kind switch
+    {
+        "Remittance" => "Kê khai nộp tiền COD",
+        "Reconcile" => "Đối soát tiền COD",
+        "Payout" => "Chi trả COD cho khách hàng",
+        "CashPlan" => "Phương án xử lý chênh lệch tiền mặt",
+        "AdjustCollection" => "Điều chỉnh số tiền thực thu",
+        "AdjustReceipt" => "Điều chỉnh số tiền thực nhận",
+        "VerifyLegacy" => "Xác minh khoản thu COD lịch sử",
+        _ => kind
+    };
     private const int ReadBatchSize = 200;
     private string stage = "";
     private readonly Stopwatch stageTimer = new();
@@ -141,8 +181,17 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             await db.SaveChangesAsync();
             BeginStage("source-pointers.save-ef-batches");
             // Journey/export source pointers form a cycle; persist them only after both rows exist.
-            foreach (var (journey, export) in graph.SourcePointers) journey.MaXuatKhoNguon = export;
-            await db.SaveChangesAsync();
+            db.ChangeTracker.AutoDetectChangesEnabled = false;
+            try
+            {
+                foreach (var (journey, export) in graph.SourcePointers)
+                {
+                    journey.MaXuatKhoNguon = export;
+                    db.Entry(journey).Property(j => j.MaXuatKhoNguon).IsModified = true;
+                }
+                await db.SaveChangesAsync();
+            }
+            finally { db.ChangeTracker.AutoDetectChangesEnabled = true; }
             db.ChangeTracker.Clear();
             await ValidateAsync(options);
             BeginStage("size.check");
@@ -151,7 +200,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 throw new InvalidOperationException($"Data budget exceeded: {size}. Nothing committed.");
             BeginStage("marker.save");
             db.NhatKyHeThongs.Add(new NhatKyHeThong { MaNhatKy = Marker, MaNhanVien = admin.MaNhanVien,
-                UserId = admin.UserId, HanhDong = Tag + " One-time demo seed", DuLieuTacDong = options.Signature, ThoiGian = options.Snapshot });
+                UserId = admin.UserId, HanhDong = "Khởi tạo dữ liệu hệ thống", DuLieuTacDong = options.Signature, ThoiGian = options.Snapshot });
             await db.SaveChangesAsync();
             BeginStage("transaction.commit");
             await tx.CommitAsync();
@@ -171,11 +220,59 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             }
             catch (Exception rollbackError)
             {
-                Report("[DemoSeeder] ROLLBACK unconfirmed; inspect database state before retrying.");
-                throw new AggregateException("Seed failed and rollback could not be confirmed.", error, rollbackError);
+                // SQL Server may already have ended the transaction (XACT_ABORT on timeout, KILL, broken connection).
+                // Closing the connection rolls back anything still pending; then verify committed state on a fresh connection.
+                Report($"[DemoSeeder] ROLLBACK call failed ({rollbackError.GetType().Name}); verifying server state on a new connection.");
+                db.ChangeTracker.Clear();
+                if (!await VerifyNothingCommittedAsync(options))
+                {
+                    Report("[DemoSeeder] ROLLBACK unconfirmed; inspect database state before retrying.");
+                    throw new AggregateException("Seed failed and rollback could not be confirmed.", error, rollbackError);
+                }
+                EndStage();
+                Report("[DemoSeeder] ROLLBACK confirmed by server state (transaction already ended); no seed commit.");
             }
             finally { db.ChangeTracker.Clear(); }
             throw;
+        }
+    }
+
+    private async Task<bool> VerifyNothingCommittedAsync(DemoSeedOptions options)
+    {
+        var connectionString = db.Database.GetConnectionString();
+        try
+        {
+            if (db.Database.GetDbConnection() is SqlConnection broken) SqlConnection.ClearPool(broken);
+            await db.Database.CloseConnectionAsync();
+        }
+        catch (Exception closeError) { Report($"[DemoSeeder] close after failure: {closeError.GetType().Name}"); }
+        if (string.IsNullOrEmpty(connectionString)) return false;
+        try
+        {
+            await using var check = new SqlConnection(connectionString);
+            await check.OpenAsync();
+            if (!string.Equals(check.Database, options.Database, StringComparison.Ordinal)) return false;
+            await using var command = check.CreateCommand();
+            command.CommandTimeout = 30;
+            // LOCK_TIMEOUT: if the old transaction were still alive its locks would block; treat that as unconfirmed.
+            command.CommandText = """
+                SET LOCK_TIMEOUT 10000;
+                SELECT (SELECT COUNT(*) FROM NhatKyHeThong WHERE MaNhatKy=@marker)
+                     + (SELECT COUNT(*) FROM DonHang WHERE MaDonHang LIKE N'DMO%')
+                     + (SELECT COUNT(*) FROM KhoHang WHERE MaKhoHang LIKE N'DMO%')
+                     + (SELECT COUNT(*) FROM NhanVien WHERE MaNhanVien LIKE N'DMO%')
+                     + (SELECT COUNT(*) FROM KhachHang WHERE MaKhachHang LIKE N'DMO%')
+                     + (SELECT COUNT(*) FROM NguoiDung WHERE Email LIKE N'demo.%@sdms.example');
+                """;
+            command.Parameters.AddWithValue("@marker", Marker);
+            var remaining = Convert.ToInt32(await command.ExecuteScalarAsync(), CultureInfo.InvariantCulture);
+            Report($"[DemoSeeder] post-failure check demo_rows={remaining}");
+            return remaining == 0;
+        }
+        catch (Exception checkError)
+        {
+            Report($"[DemoSeeder] post-failure check failed: {checkError.GetType().Name}");
+            return false;
         }
     }
 
@@ -227,7 +324,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             foreach (var item in page)
             {
                 var order = item.Order;
-                Require(order.DeliveryNote?.StartsWith(Tag) == true && order.ThoiGianTao <= options.Snapshot, "Simulation tag/date");
+                Require(!string.IsNullOrWhiteSpace(order.DeliveryNote) && order.ThoiGianTao <= options.Snapshot, "Order note/date");
                 Require(order.TongKhoiLuong == item.DeclaredWeight, "Declared item weight");
                 Require(order.ProvinceCode != null && geography.TryGetValue(order.ProvinceCode, out var address)
                     && order.ProvinceName == address.ProvinceName && order.WardCode == address.WardCode
@@ -368,7 +465,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 var id = shipper ? Employee(number) : Customer(number);
                 var email = $"demo.{(shipper ? "shipper" : "customer")}{number + 1:D2}@sdms.example";
                 var user = new ApplicationUser { Id = id, UserName = email, Email = email,
-                    EmailConfirmed = true, FullName = $"{Tag} {(shipper ? "Shipper" : "Customer")} {number + 1:D2}",
+                    EmailConfirmed = true, FullName = shipper ? RealisticShipperNames[number] : RealisticCustomerNames[number],
                     Address = addresses[hubs[number % 8]].Full, LockoutEnabled = true };
                 var result = await manager.CreateAsync(user, password);
                 if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Errors.Select(e => e.Description)));
@@ -385,15 +482,15 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
         {
             foreach (var item in WarehouseRules.Classifications)
                 if (!db.NhomHangs.Any(g => g.MaNhomHang == item.Key))
-                    db.NhomHangs.Add(new NhomHang { MaNhomHang = item.Key, TenNhomHang = item.Value, MoTa = Tag });
-            db.HangHoas.Add(new HangHoa { MaHangHoa = "DMOHH", MaNhomHang = "XL_THUONG", TenHangHoa = Tag + " Kiện mẫu",
-                KhoiLuong = 1, DonViTinh = "Kiện", KichThuoc = "20x20x20 cm", MoTaChiTiet = Tag });
-            db.CaLamViecs.Add(new CaLamViec { MaCa = "DMOCA", TenCa = Tag + " Ca ngày", GioBatDau = options.Snapshot.Date.AddHours(7), GioKetThuc = options.Snapshot.Date.AddHours(19) });
+                    db.NhomHangs.Add(new NhomHang { MaNhomHang = item.Key, TenNhomHang = item.Value, MoTa = item.Value });
+            db.HangHoas.Add(new HangHoa { MaHangHoa = "DMOHH", MaNhomHang = "XL_THUONG", TenHangHoa = "Kiện hàng tiêu chuẩn",
+                KhoiLuong = 1, DonViTinh = "Kiện", KichThuoc = "20x20x20 cm", MoTaChiTiet = "Kiện hàng đóng gói tiêu chuẩn" });
+            db.CaLamViecs.Add(new CaLamViec { MaCa = "DMOCA", TenCa = "Ca ngày (08:00 - 18:00)", GioBatDau = options.Snapshot.Date.AddHours(7), GioKetThuc = options.Snapshot.Date.AddHours(19) });
             for (var w = 0; w < 63; w++)
             {
-                db.KhoHangs.Add(new KhoHang { MaKhoHang = Warehouse(w), TenKho = $"{Tag} {addresses[w].ProvinceName}",
+                db.KhoHangs.Add(new KhoHang { MaKhoHang = Warehouse(w), TenKho = $"Kho {addresses[w].ProvinceName}",
                     DiaChiKho = addresses[w].Full, DienTichKho = 200, SucChuaKho = 100, TrangThai = "Hoạt động" });
-                db.TuyenGiaos.Add(new TuyenGiao { MaTuyen = Route(w), TenTuyen = $"{Tag} {addresses[w].ProvinceName}", KhuVuc = addresses[w].ProvinceName, MoTa = Tag });
+                db.TuyenGiaos.Add(new TuyenGiao { MaTuyen = Route(w), TenTuyen = $"Tuyến {addresses[w].ProvinceName}", KhuVuc = addresses[w].ProvinceName, MoTa = "Tuyến giao nhận nội tỉnh", MaKhoHang = Warehouse(w) });
                 var employee = Array.IndexOf(hubs, w);
                 if (employee < 0) continue;
                 db.PhanCongKhos.Add(new PhanCongKho { MaPhanCongKho = Id("PK"), MaNhanVien = Employee(employee),
@@ -461,7 +558,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                     : transfers.Max(t => t.ThoiGianNhapKhoDich ?? t.SaiLechBanGiaos.Max(d => d.ThoiGianXuLy) ?? t.ThoiGianXuatKho)!.Value.AddMinutes(30);
                 var held = db.ThanhToans.Local.Where(p => p.MaShipper == shift.MaNhanVien && p.ThoiGianThanhToan <= end).Select(CodLedgerService.Balance).Sum(b => b.Held);
                 shift.GioRaThucTe = end; shift.ThoiGianChot = end.AddMinutes(5);
-                shift.MaNguoiChot = admin; shift.CodDangGiuLucChot = held; shift.GhiChuBanGiao = Tag + " Đã đối chiếu hàng và phương án tiền";
+                shift.MaNguoiChot = admin; shift.CodDangGiuLucChot = held; shift.GhiChuBanGiao = "Đã đối chiếu hàng và phương án tiền";
                 shift.TrangThai = ShiftAssignmentState.Closed;
             }
         }
@@ -470,17 +567,18 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
         {
             var address = addresses[warehouse];
             var quantity = 1;
-            var order = new DonHang { MaDonHang = $"DMODH{orders.Count + 1:D4}", MaKhachHang = Customer(customer % 20),
-                TenNguoiNhan = Tag + " Người nhận", SoDienThoaiNguoiNhan = "0900000000", DiaChiNguoiNhan = address.Full,
+            var orderIndex = orders.Count;
+            var order = new DonHang { MaDonHang = $"DMODH{orderIndex + 1:D4}", MaKhachHang = Customer(customer % 20),
+                TenNguoiNhan = RealisticRecipientNames[orderIndex % RealisticRecipientNames.Length], SoDienThoaiNguoiNhan = $"091{(1000000 + orderIndex * 73 % 8999999):D7}", DiaChiNguoiNhan = address.Full,
                 AddressType = "CURRENT", ProvinceCode = address.ProvinceCode, ProvinceName = address.ProvinceName,
                 WardCode = address.WardCode, WardName = address.WardName + " - " + address.DistrictName,
-                AddressDetail = "10 Đường Demo", DeliveryNote = Tag + " Dữ liệu demo",
+                AddressDetail = $"Số {10 + (orderIndex % 190)} Đường trung tâm", DeliveryNote = RealisticDeliveryNotes[orderIndex % RealisticDeliveryNotes.Length],
                 TongKhoiLuong = quantity, KhoiLuongKhaiBao = quantity, SoTienCOD = random.Next(1, 20) * 50000,
                 HinhThucThanhToan = "Tiền mặt (COD)", TrangThaiDonHang = OrderStateMachine.MoiTao,
                 TrangThaiXacNhanPhi = WarehouseRules.AwaitingInspection, ThoiGianTao = time, NgayGiaoDuKien = time.AddDays(5), GioiHanLanGiao = 3 };
             order.PhiTamTinh = ShippingFeeService.Calculate(addresses[hubs[customer % 8]].Full, address.Full, quantity);
             order.PhiGiaoHang = order.PhiTamTinh.Value;
-            order.ChiTietDonHangs.Add(new ChiTietDonHang { MaHangHoa = "DMOHH", MaDonHang = order.MaDonHang, SoLuong = quantity, TinhTrangHangHoa = Tag });
+            order.ChiTietDonHangs.Add(new ChiTietDonHang { MaHangHoa = "DMOHH", MaDonHang = order.MaDonHang, SoLuong = quantity, TinhTrangHangHoa = "Nguyên vẹn" });
             db.DonHangs.Add(order); orders.Add(order); Audit(order, OrderStateMachine.MoiTao, time);
             return order;
         }
@@ -488,7 +586,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
         private void Audit(DonHang order, string state, DateTime time, string? user = null)
         {
             db.NhatKyHeThongs.Add(new NhatKyHeThong { MaNhatKy = Id("L"), MaNhanVien = user == null ? admin : null,
-                UserId = user, HanhDong = Tag + " " + state, DuLieuTacDong = order.MaDonHang, ThoiGian = time });
+                UserId = user, HanhDong = state, DuLieuTacDong = order.MaDonHang, ThoiGian = time });
         }
 
         private void Move(DonHang order, string state, DateTime time)
@@ -507,7 +605,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 receiverProvince = order.ProvinceCode, declaredKg = order.TongKhoiLuong, actualKg = weight, chargeableKg = weight,
                 estimated = order.PhiTamTinh, official = fee });
             order.PhienBanPhi++; order.MaPhanLoaiHang = classification; order.KhoiLuongThucTe = held ? weight : null;
-            order.LuuYXuLy = classification == "XL_THUONG" ? "" : Tag + " Bảo quản theo phân loại";
+            order.LuuYXuLy = classification == "XL_THUONG" ? "" : "Bảo quản theo phân loại";
             order.TrangThaiDonHang = !held ? WarehouseRules.Refused : result == WarehouseRules.Pass ? OrderStateMachine.DaNhapKho
                 : result == WarehouseRules.Reject ? WarehouseRules.AwaitingSender : WarehouseRules.Held;
             if (result == WarehouseRules.Pass)
@@ -518,7 +616,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             if (!held) order.NgayHoanThanh = time;
             db.GoodsInspections.Add(new GoodsInspection { MaKiemDinh = Id("I"), MaDonHang = order.MaDonHang, MaNhanVien = admin,
                 MaKhoHang = Warehouse(w), MaPhanLoaiHang = classification, SoKien = 1, KhoiLuong = weight, BaoBi = "Hộp kín",
-                TinhTrang = "Nguyên vẹn", GhiChu = Tag + " " + result, LuuYXuLy = order.LuuYXuLy, KetQua = result,
+                TinhTrang = "Nguyên vẹn", GhiChu = result == "Đạt" ? "Kiểm định đạt yêu cầu" : result == "Tạm giữ" ? "Tạm giữ chờ bổ sung đóng gói" : "Từ chối tiếp nhận do không đạt quy chuẩn", LuuYXuLy = order.LuuYXuLy, KetQua = result,
                 DaGiuHang = held, PhienBan = order.PhienBanPhi, ThoiGian = time, PhiChinhThuc = order.PhiChinhThuc, CanCuTinhPhi = order.CanCuTinhPhi });
             if (held)
             {
@@ -540,7 +638,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
         {
             var row = new NhapKho { MaNhapKho = Id("N"), MaDonHang = order.MaDonHang, MaKhoHang = Warehouse(w), MaNhanVien = admin,
                 ThoiGianNhap = time, SoLuongKienHang = count, KhoiLuongThucTe = order.KhoiLuongThucTe, ViTriLuuTru = "DEMO-A1",
-                TrangThaiKho = state, TinhTrangDonHang = Tag, MaBanGiaoNhiemVu = handover };
+                TrangThaiKho = state, TinhTrangDonHang = "Hàng nguyên kiện, đủ số lượng", MaBanGiaoNhiemVu = handover };
             db.NhapKhos.Add(row); return row;
         }
 
@@ -580,7 +678,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             if (state != DeliveryJourneyState.WaitingForExport)
             {
                 var export = new XuatKho { MaXuatKho = Id("X"), MaDonHang = order.MaDonHang, MaKhoHang = Warehouse(w), MaNhanVien = admin,
-                    MaHanhTrinh = journey.MaHanhTrinh, SoLuongKienHang = 1, TrangThai = "Đã xác nhận xuất", ThoiGianXuat = time.AddMinutes(1), GhiChu = Tag };
+                    MaHanhTrinh = journey.MaHanhTrinh, SoLuongKienHang = 1, TrangThai = "Đã xác nhận xuất", ThoiGianXuat = time.AddMinutes(1), GhiChu = "Xuất kho đúng số kiện bàn giao" };
                 db.XuatKhos.Add(export); SourcePointers.Add((journey, export.MaXuatKho));
                 Stock(order, w)!.TrangThai = "Đã xuất"; Stock(order, w)!.ThoiGianCapNhat = export.ThoiGianXuat;
                 Move(order, DeliveryTaskKind.WaitingReceipt(journey), time.AddMinutes(1));
@@ -590,12 +688,12 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             if (final) Move(order, state, journey.ThoiGianHoanThanh!.Value);
             if (state is DeliveryJourneyState.Failed or DeliveryTaskKind.ReturnFailed)
             {
-                journey.LyDoThatBai = Tag + " Người nhận vắng mặt"; journey.TrangThaiXuLyThatBai = FailedDeliveryResolutionState.PendingReturn;
+                journey.LyDoThatBai = "Người nhận vắng mặt"; journey.TrangThaiXuLyThatBai = FailedDeliveryResolutionState.PendingReturn;
                 batch.TrangThai = DeliveryBatchState.Delivering; batch.ThoiGianDong = null; batch.MaNguoiDong = null;
             }
             if (state is DeliveryJourneyState.Succeeded or DeliveryTaskKind.Returned)
             {
-                journey.NguoiNhanThucTe = Tag + " Người nhận";
+                journey.NguoiNhanThucTe = order.TenNguoiNhan;
                 journey.HinhAnhThucTe = "/images/demo-proof.png";
             }
             if (journey.ThoiGianHoanThanh != null) order.NgayHoanThanh = journey.ThoiGianHoanThanh;
@@ -609,8 +707,8 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             var time = journey.ThoiGianTiepNhan.AddMinutes(15);
             var record = new TaskHandover { MaBanGiao = Id("H"), MaHanhTrinhNguon = journey.MaHanhTrinh, MaShipperGiao = journey.MaNhanVien,
                 Loai = TaskHandoverState.Warehouse, TrangThai = difference ? TaskHandoverState.ExceptionAccepted : TaskHandoverState.Completed,
-                SoKienDuKien = 1, SoKienThucNhan = difference ? 0 : 1, ChapNhanSaiLech = difference, LyDo = Tag + " Hoàn nhập sau giao thất bại",
-                GhiChuKiemDem = Tag + (difference ? " Thiếu kiện, Admin chịu trách nhiệm xác minh" : " Nhận đủ kiện"),
+                SoKienDuKien = 1, SoKienThucNhan = difference ? 0 : 1, ChapNhanSaiLech = difference, LyDo = "Hoàn nhập sau giao thất bại",
+                GhiChuKiemDem = difference ? "Thiếu kiện, Admin chịu trách nhiệm xác minh" : "Nhận đủ kiện",
                 MaNguoiDuyet = admin, MaNguoiNhanKho = admin, ThoiGianTao = time.AddMinutes(-2), ThoiGianDuyet = time.AddMinutes(-1), ThoiGianGiao = time.AddMinutes(-1), ThoiGianNhan = time };
             db.TaskHandovers.Add(record);
             var stock = Stock(order, w)!; stock.TrangThai = difference ? WarehouseRules.HoldStock : "Trong kho";
@@ -628,9 +726,9 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
         {
             order.TrangThaiDonHang = DeliveryTaskKind.AwaitingSenderReturn;
             order.PhiHoanNguoiGui = decimal.Round(order.PhiGiaoHang * 0.5m, 2); order.MienPhiHoan = false;
-            order.LyDoHoanNguoiGui = Tag + " Customer yêu cầu hoàn sau giao thất bại";
+            order.LyDoHoanNguoiGui = "Khách hàng yêu cầu hoàn sau giao thất bại";
             order.DiaChiHoanNguoiGui = addresses[hubs[(int.Parse(order.MaKhachHang[5..], CultureInfo.InvariantCulture) - 1) % 8]].Full;
-            order.TenNguoiNhanHoan = Tag + " Người gửi"; order.SoDienThoaiNhanHoan = "0900000000";
+            order.TenNguoiNhanHoan = RealisticCustomerNames[(int.Parse(order.MaKhachHang[5..], CultureInfo.InvariantCulture) - 1) % RealisticCustomerNames.Length]; order.SoDienThoaiNhanHoan = "0909000001";
         }
 
         private void Finance(DonHang order, HanhTrinhDonHang journey, int scenario, bool historical)
@@ -689,8 +787,8 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 doc = new CodDocument { Id = id, RequestId = new Guid(hash.AsSpan(0, 16)), Fingerprint = Convert.ToHexString(hash),
                 Kind = kind, Status = status, CreatedBy = kind == "Remittance" ? payment.MaShipper! : admin, CreatedAt = time,
                 ConfirmedBy = status == "Pending" ? null : admin, ConfirmedAt = status == "Pending" ? null : time.AddSeconds(1),
-                Note = Tag + " " + kind, Proof = "/images/demo-proof.png", Responsible = admin,
-                Plan = Tag + " Theo dõi và xử lý chênh lệch", AllowShiftClose = allowClose };
+                Note = CodKindLabel(kind), Proof = "/images/demo-proof.png", Responsible = admin,
+                Plan = "Theo dõi và xử lý chênh lệch", AllowShiftClose = allowClose };
                 pool.Add(doc); db.CodDocuments.Add(doc);
             }
             var entry = new CodEntry { Document = doc, DocumentId = doc.Id, PaymentId = payment.MaThanhToan, Payment = payment,
@@ -724,13 +822,13 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 if (i == 2)
                 {
                     Inspect(order, w, WarehouseRules.Pass, time.AddHours(1));
-                    order.LuuYXuLy = Tag + " Đã đóng gói lại và giải phóng tạm giữ";
+                    order.LuuYXuLy = "Đã đóng gói lại và giải phóng tạm giữ";
                 }
                 if (i == 4)
                 {
                     Stock(order, w)!.TrangThai = "Đã trả người gửi"; order.TrangThaiDonHang = WarehouseRules.Returned; order.NgayHoanThanh = time.AddHours(2);
                     db.XuatKhos.Add(new XuatKho { MaXuatKho = Id("X"), MaDonHang = order.MaDonHang, MaKhoHang = Warehouse(w), MaNhanVien = admin,
-                        SoLuongKienHang = 1, TrangThai = "Trả người gửi tại kho", GhiChu = Tag + " Người gửi ký nhận", ThoiGianXuat = order.NgayHoanThanh.Value });
+                        SoLuongKienHang = 1, TrangThai = "Trả người gửi tại kho", GhiChu = "Người gửi ký nhận", ThoiGianXuat = order.NgayHoanThanh.Value });
                 }
             }
             // One live batch per local Shipper, all at its assigned hub.
@@ -745,7 +843,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 if (i == 5) db.TaskHandovers.Add(new TaskHandover { MaBanGiao = Id("H"), MaHanhTrinhNguon = journey.MaHanhTrinh,
                     MaShipperGiao = journey.MaNhanVien, Loai = TaskHandoverState.Warehouse, TrangThai = TaskHandoverState.Sent,
                     MaNguoiDuyet = admin, ThoiGianTao = date.AddHours(10), ThoiGianDuyet = date.AddHours(10), ThoiGianGiao = date.AddHours(10.1),
-                    SoKienDuKien = 1, LyDo = Tag + " Chờ bàn giao đổi ca" });
+                    SoKienDuKien = 1, LyDo = "Chờ bàn giao đổi ca" });
             }
             for (var i = 0; i < 12; i++)
             {
@@ -783,7 +881,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 var time = journey.ThoiGianTiepNhan.AddMinutes(5);
                 if (i == 1)
                 {
-                    journey.LyDoTuChoiNhan = Tag + " Bao bì rách, từ chối nhận"; journey.SoKienTuChoiNhan = 0; journey.ThoiGianTuChoiNhan = time;
+                    journey.LyDoTuChoiNhan = "Bao bì rách, từ chối nhận"; journey.SoKienTuChoiNhan = 0; journey.ThoiGianTuChoiNhan = time;
                     var stock = Stock(order, w)!; stock.TrangThai = WarehouseRules.HoldStock; stock.SoLuongKienHang = 0; stock.ThoiGianCapNhat = time;
                     var receipt = Receipt(order, w, time, "Thu hồi sai lệch, tạm giữ", 0); receipt.MaHanhTrinhThuHoi = journey.MaHanhTrinh; receipt.KhoiLuongThucTe = null;
                     Move(order, WarehouseRules.Held, time);
@@ -813,13 +911,13 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             var next = new HanhTrinhDonHang { MaHanhTrinh = Id("J"), MaDonHang = fieldOrder.MaDonHang, MaNhanVien = Employee(1),
                 MaTuyen = source.MaTuyen, MaDotGiaoHang = nextBatch.MaDotGiaoHang, LoaiNhiemVu = source.LoaiNhiemVu, LanGiao = 1,
                 TrangThai = DeliveryJourneyState.Succeeded, SoKienThucNhan = 1, ThoiGianTiepNhan = date.AddHours(9.1), ThoiGianNhanHang = date.AddHours(9.1),
-                ThoiGianHoanThanh = date.AddHours(9.8), NguoiNhanThucTe = Tag + " Người nhận", HinhAnhThucTe = "/images/demo-proof.png", ViTriHienTai = addresses[warehouse].Full };
+                ThoiGianHoanThanh = date.AddHours(9.8), NguoiNhanThucTe = fieldOrder.TenNguoiNhan, HinhAnhThucTe = "/images/demo-proof.png", ViTriHienTai = addresses[warehouse].Full };
             db.DotGiaoHangs.Add(nextBatch); db.HanhTrinhDonHangs.Add(next);
             SourcePointers.Add((next, SourcePointers.Single(p => p.Journey == source).Export));
             db.TaskHandovers.Add(new TaskHandover { MaBanGiao = Id("H"), Loai = TaskHandoverState.Field, TrangThai = TaskHandoverState.Completed,
                 MaHanhTrinhNguon = source.MaHanhTrinh, MaHanhTrinhMoi = next.MaHanhTrinh, MaShipperGiao = Employee(0), MaShipperNhan = Employee(1),
                 MaCaNhan = receiverShift.MaPhanCongCa, MaNguoiDuyet = admin, ThoiGianTao = date.AddHours(9.02), ThoiGianDuyet = date.AddHours(9.03),
-                ThoiGianGiao = date.AddHours(9.05), ThoiGianNhan = date.AddHours(9.1), SoKienDuKien = 1, SoKienThucNhan = 1, LyDo = Tag + " Đổi Shipper giữa ca" });
+                ThoiGianGiao = date.AddHours(9.05), ThoiGianNhan = date.AddHours(9.1), SoKienDuKien = 1, SoKienThucNhan = 1, LyDo = "Đổi Shipper giữa ca" });
             Move(fieldOrder, OrderStateMachine.GiaoThanhCong, next.ThoiGianHoanThanh.Value); fieldOrder.SoLanGiaoKhach = 1; fieldOrder.NgayHoanThanh = next.ThoiGianHoanThanh;
             Finance(fieldOrder, next, 5, true);
             // Retry limit uses three real failed journeys and receipts, followed by a failed sender return and warehouse recovery.
@@ -843,16 +941,16 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
             if (active) time = options.Snapshot.Date.AddDays(scenario == 11 ? -3 : -1).AddHours(8);
             var order = NewOrder(source, time, scenario % 3); Inspect(order, source, WarehouseRules.Pass, time.AddMinutes(10));
             var employee = 8 + scenario % 2; var shift = Shift(employee, time.Date);
-            shift.ChoPhepNhanDen = time.Date.AddDays(3).AddHours(19); shift.MaNguoiGiaHan = admin; shift.LyDoGiaHan = Tag + " Chuyến liên tỉnh";
+            shift.ChoPhepNhanDen = time.Date.AddDays(3).AddHours(19); shift.MaNguoiGiaHan = admin; shift.LyDoGiaHan = "Chuyến liên tỉnh";
             var transfer = new LenhChuyenKho { MaLenhChuyen = Id("T"), MaDonHang = order.MaDonHang, DonHang = order,
                 MaKhoNguon = Warehouse(source), MaKhoDich = Warehouse(destination), MaShipperLienKho = Employee(employee),
                 MaPhanCongCa = shift.MaPhanCongCa, MaNguoiTao = admin, SoThuTuChang = 1, ThoiGianTao = time.AddHours(1),
                 TrangThai = WarehouseTransferState.WaitingForCarrierPickup, SoKienXuat = 1,
-                MaNguoiXuatKho = admin, ThoiGianXuatKho = time.AddHours(2), GhiChu = Tag };
+                MaNguoiXuatKho = admin, ThoiGianXuatKho = time.AddHours(2), GhiChu = "Điều chuyển liên kho theo tuyến" };
             db.LenhChuyenKhos.Add(transfer); order.TrangThaiDonHang = OrderStateMachine.DangChuyenKho;
             var stock = Stock(order, source)!; stock.TrangThai = "Đã xuất"; stock.ThoiGianCapNhat = time.AddHours(2);
             db.XuatKhos.Add(new XuatKho { MaXuatKho = Id("X"), MaDonHang = order.MaDonHang, MaKhoHang = Warehouse(source), MaNhanVien = admin,
-                MaLenhChuyen = transfer.MaLenhChuyen, SoLuongKienHang = 1, ThoiGianXuat = time.AddHours(2), TrangThai = "Đã xuất chuyển", GhiChu = Tag });
+                MaLenhChuyen = transfer.MaLenhChuyen, SoLuongKienHang = 1, ThoiGianXuat = time.AddHours(2), TrangThai = "Đã xuất chuyển", GhiChu = "Xuất chuyển liên kho" });
             foreach (var stage in new[] { TransferDiscrepancyStage.Pickup, TransferDiscrepancyStage.Handover, TransferDiscrepancyStage.DestinationReceipt })
             {
                 var mismatch = (scenario % 3 == 0 && stage == TransferDiscrepancyStage.Pickup)
@@ -860,7 +958,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                     || (scenario % 3 == 2 && stage == TransferDiscrepancyStage.DestinationReceipt);
                 var actual = mismatch ? scenario == 9 ? 0 : 2 : stage == TransferDiscrepancyStage.Pickup ? 1
                     : stage == TransferDiscrepancyStage.Handover ? transfer.SoKienShipperNhan!.Value : transfer.SoKienBanGiaoThucTe!.Value;
-                var error = WarehouseTransferWorkflow.ConfirmCount(transfer, stage, actual, Tag + " Kiểm đếm theo biên bản");
+                var error = WarehouseTransferWorkflow.ConfirmCount(transfer, stage, actual, "Kiểm đếm theo biên bản");
                 Require(error == null, "Transfer step: " + error);
                 if (stage == TransferDiscrepancyStage.Pickup) transfer.ThoiGianNhanVanChuyen = time.AddHours(3);
                 if (stage == TransferDiscrepancyStage.Handover) transfer.ThoiGianBanGiao = time.AddDays(2);
@@ -868,7 +966,7 @@ public sealed class DemoDataSeeder(ApplicationDbContext db, UserManager<Applicat
                 {
                     discrepancy.MaSaiLech = Id("D"); discrepancy.ThoiGianGhiNhan = stage == TransferDiscrepancyStage.Pickup ? time.AddHours(3) : time.AddDays(2);
                     if (scenario == 11) return;
-                    error = WarehouseTransferWorkflow.ResolveDiscrepancy(transfer, discrepancy, admin, Tag + " Đã đối chiếu: nhận số thực tế, ghi nhận trách nhiệm");
+                    error = WarehouseTransferWorkflow.ResolveDiscrepancy(transfer, discrepancy, admin, "Đã đối chiếu: nhận số thực tế, ghi nhận trách nhiệm");
                     Require(error == null, "Transfer resolution: " + error);
                     discrepancy.ThoiGianXuLy = discrepancy.ThoiGianGhiNhan.AddMinutes(15);
                 }

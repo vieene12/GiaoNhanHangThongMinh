@@ -13,10 +13,20 @@ namespace SDMS.Controllers;
 public class CustomerController : Controller
 {
     private readonly ApplicationDbContext _context;
+    private readonly SmartEtaService? _smartEta;
+    private readonly SmartFeeAdvisorService? _feeAdvisor;
+    private readonly CustomerInsightsService? _insights;
 
-    public CustomerController(ApplicationDbContext context)
+    public CustomerController(
+        ApplicationDbContext context,
+        SmartEtaService? smartEta = null,
+        SmartFeeAdvisorService? feeAdvisor = null,
+        CustomerInsightsService? insights = null)
     {
         _context = context;
+        _smartEta = smartEta;
+        _feeAdvisor = feeAdvisor;
+        _insights = insights;
     }
 
     public async Task<IActionResult> Index()
@@ -59,7 +69,51 @@ public class CustomerController : Controller
             .Where(d => d.KhachHang != null && d.KhachHang.UserId == userId)
             .OrderByDescending(d => d.ThoiGianTao)
             .ToListAsync();
+        if (_smartEta != null)
+            ViewBag.SmartEtas = await _smartEta.EstimateForOrdersAsync(orders);
+        if (_insights != null)
+            ViewBag.DeliveryRisks = await _insights.EvaluateRisksForOrdersAsync(orders);
         return View(orders);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Insights(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var khachHang = await _context.KhachHangs.AsNoTracking()
+            .FirstOrDefaultAsync(k => k.UserId == userId, cancellationToken);
+        if (khachHang == null) return Forbid();
+
+        var service = _insights ?? new CustomerInsightsService(_context, TimeProvider.System);
+        var dto = await service.GetInsightsAsync(khachHang.MaKhachHang, khachHang.HoTen, cancellationToken);
+        return View(dto);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> FeeAdvice(
+        decimal declaredWeightKg,
+        string? receiverAddress,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var khachHang = await _context.KhachHangs.AsNoTracking()
+            .FirstOrDefaultAsync(k => k.UserId == userId, cancellationToken);
+        if (khachHang == null) return Forbid();
+
+        var advisor = _feeAdvisor ?? new SmartFeeAdvisorService(_context);
+        var advice = await advisor.AdviseAsync(
+            khachHang.MaKhachHang,
+            khachHang.DiaChi,
+            receiverAddress,
+            declaredWeightKg,
+            cancellationToken);
+        return Json(advice);
+    }
+
+    [HttpGet]
+    public IActionResult ParseAddress(string? rawAddress)
+    {
+        return Json(SmartAddressParserService.Parse(rawAddress));
     }
 
     public async Task<IActionResult> Fees()
@@ -232,6 +286,7 @@ public class CustomerController : Controller
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
+        TempData["Success"] = $"Tạo đơn hàng {order.MaDonHang} thành công!";
         return RedirectToAction(nameof(Orders));
     }
 

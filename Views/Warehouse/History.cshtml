@@ -1,20 +1,277 @@
 @model IEnumerable<SDMS.Models.GoodsInspection>
 @using SDMS.Models
-@{ ViewData["Title"] = "Lịch sử kiểm định và chứng từ kho"; }
-<h1>Lịch sử kiểm định và chứng từ kho</h1>
-<a asp-action="Operations">Quay lại nghiệp vụ kho</a>
-<form method="get" class="warehouse-actions"><label>Mã đơn <input name="id" maxlength="20" /></label><button type="submit">Lọc</button></form>
-<p>Mỗi danh sách hiển thị tối đa 200 bản ghi gần nhất. Lọc mã đơn để xem lịch sử cụ thể.</p>
-<h2>Kiểm định</h2>
-<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Thời gian / người kiểm định</th><th>Đơn / kho</th><th>Kết quả / kiểm đếm</th><th>Ghi chú và căn cứ phí</th></tr></thead><tbody>
-@foreach (var item in Model) { <tr><td>@item.ThoiGian<br />@item.MaNhanVien</td><td>@item.MaDonHang<br />@item.MaKhoHang</td><td>@item.KetQua — @item.SoKien kiện / @item.KhoiLuong kg<br />Bao bì: @item.BaoBi<br />Tình trạng: @item.TinhTrang<br />Kho giữ: @(item.DaGiuHang ? "Có" : "Không")</td><td>@item.GhiChu<br />@item.LuuYXuLy<details><summary>Căn cứ phí phiên bản @item.PhienBan</summary><p>@item.CanCuTinhPhi</p></details></td></tr> }
-@if (!Model.Any()) { <tr><td colspan="4">Chưa có kiểm định.</td></tr> }
-</tbody></table></div>
-<h2>Nhập và hoàn kho</h2>
-<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Phiếu / đơn</th><th>Người lập / kho</th><th>Thời gian / số kiện</th><th>Nội dung</th></tr></thead><tbody>
-@foreach (var item in (IEnumerable<NhapKho>)ViewBag.Receipts) { <tr><td>@item.MaNhapKho<br />@item.MaDonHang</td><td>@item.MaNhanVien / @item.MaKhoHang</td><td>@item.ThoiGianNhap / @item.SoLuongKienHang</td><td>@item.TrangThaiKho<br />@item.TinhTrangDonHang<br />Thu hồi: @item.MaHanhTrinhThuHoi<br />Biên bản bàn giao: @item.MaBanGiaoNhiemVu</td></tr> }
-</tbody></table></div>
-<h2>Xuất kho</h2>
-<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Phiếu / đơn</th><th>Người lập / kho</th><th>Thời gian / số kiện</th><th>Nội dung</th></tr></thead><tbody>
-@foreach (var item in (IEnumerable<XuatKho>)ViewBag.Exports) { <tr><td>@item.MaXuatKho<br />@item.MaDonHang</td><td>@item.MaNhanVien / @item.MaKhoHang</td><td>@item.ThoiGianXuat / @item.SoLuongKienHang</td><td>@item.TrangThai<br />@item.GhiChu</td></tr> }
-</tbody></table></div>
+@using System.Text.Json
+@using System.Globalization
+@{
+    ViewData["Title"] = "Lịch sử kiểm định và chứng từ kho";
+    var inspections = Model.ToList();
+    var receipts = (ViewBag.Receipts as IEnumerable<NhapKho> ?? Enumerable.Empty<NhapKho>()).ToList();
+    var exports = (ViewBag.Exports as IEnumerable<XuatKho> ?? Enumerable.Empty<XuatKho>()).ToList();
+    var filterId = ViewBag.FilterId as string ?? string.Empty;
+}
+
+@functions {
+    private sealed record FeeBasisView(
+        string? Policy,
+        string? Sender,
+        string? Receiver,
+        decimal? DeclaredKg,
+        decimal? ActualKg,
+        decimal? ChargeableKg,
+        decimal? Estimated,
+        decimal? Official,
+        decimal? Surcharge,
+        DateTimeOffset? ClosedAt);
+
+    private static FeeBasisView? TryParseFeeBasis(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw) || !raw.TrimStart().StartsWith("{")) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(raw);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+
+            string? Str(string name) => root.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String ? p.GetString() : null;
+            decimal? Dec(string name) => root.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetDecimal(out var v) ? v : null;
+            DateTimeOffset? Dt(string name) => root.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.String && DateTimeOffset.TryParse(p.GetString(), out var d) ? d : null;
+
+            return new FeeBasisView(
+                Str("policy"),
+                Str("sender"),
+                Str("receiver"),
+                Dec("declaredKg"),
+                Dec("actualKg"),
+                Dec("chargeableKg"),
+                Dec("estimated"),
+                Dec("official"),
+                Dec("classificationSurcharge"),
+                Dt("closedAt"));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static string FormatVnd(decimal? amount) =>
+        amount.HasValue ? amount.Value.ToString("#,##0", CultureInfo.GetCultureInfo("vi-VN")) + " đ" : "—";
+}
+
+<div class="sd-page-header">
+    <div>
+        <h1>Lịch sử kiểm định và chứng từ kho</h1>
+        <p>Mỗi danh sách hiển thị tối đa 200 bản ghi gần nhất. Nhập hoặc quét mã đơn để lọc chi tiết.</p>
+    </div>
+    <div class="sd-page-header-actions">
+        <a asp-action="Operations" class="btn-secondary-premium">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Quay lại nghiệp vụ kho
+        </a>
+    </div>
+</div>
+
+<form method="get" action="@Url.Action("History", "Warehouse", new { id = "" })" class="warehouse-actions">
+    <label for="warehouse-history-order-id">
+        Mã đơn
+        <input id="warehouse-history-order-id" name="orderId" value="@filterId" maxlength="20" placeholder="Nhập mã đơn..." />
+    </label>
+    <button type="button" class="sd-btn sd-btn-outline sd-scan-btn" data-scan-target="#warehouse-history-order-id" data-scan-submit="1" title="Quét mã đơn hàng">
+        <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+    </button>
+    <button type="submit" class="btn-premium"><i class="fas fa-filter" aria-hidden="true"></i> Lọc</button>
+    @if (!string.IsNullOrWhiteSpace(filterId))
+    {
+        <a href="@Url.Action("History", "Warehouse", new { id = "" })" class="sd-btn sd-btn-outline">
+            <i class="fas fa-times" aria-hidden="true"></i> Xóa lọc
+        </a>
+    }
+</form>
+
+<h2 class="sd-section-title">Kiểm định (@inspections.Count)</h2>
+<div class="warehouse-table-wrap">
+    <table class="premium-table">
+        <thead>
+            <tr>
+                <th>Thời gian / Người kiểm định</th>
+                <th>Đơn / Kho</th>
+                <th>Kết quả / Kiểm đếm</th>
+                <th>Ghi chú &amp; Căn cứ phí</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in inspections)
+        {
+            var resBadge = item.KetQua == "Đạt" ? "badge-success" : (item.KetQua.Contains("Tạm giữ") || item.KetQua.Contains("Từ chối") ? "badge-error" : "badge-info");
+            <tr>
+                <td>
+                    <span class="sd-mono sd-tabular">@item.ThoiGian.ToString("dd/MM/yyyy HH:mm")</span><br />
+                    <span style="color: var(--sd-ink-muted); font-size: 0.84rem;">@(item.NhanVien?.HoTen ?? item.MaNhanVien)</span>
+                </td>
+                <td>
+                    <strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</strong><br />
+                    <span style="font-size: 0.84rem; color: var(--sd-ink-muted);">@(item.KhoHang?.TenKho ?? item.MaKhoHang)</span>
+                </td>
+                <td>
+                    <span class="badge @resBadge">@item.KetQua</span>
+                    <span class="sd-mono sd-tabular" style="margin-left: 0.3rem;"><strong>@item.SoKien</strong> kiện / <strong>@item.KhoiLuong.ToString("0.##")</strong> kg</span><br />
+                    <span style="font-size: 0.85rem; color: var(--sd-ink-muted);">Bao bì: @item.BaoBi · Tình trạng: @item.TinhTrang · Kho giữ: <strong>@(item.DaGiuHang ? "Có" : "Không")</strong></span>
+                </td>
+                <td>
+                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                    {
+                        <div>@item.GhiChu</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.LuuYXuLy))
+                    {
+                        <div style="color: var(--sd-ink-muted); font-size: 0.85rem;">@item.LuuYXuLy</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.CanCuTinhPhi))
+                    {
+                        var basis = TryParseFeeBasis(item.CanCuTinhPhi);
+                        <details class="sd-details" style="margin-top: 0.5rem; margin-bottom: 0;">
+                            <summary>Căn cứ phí phiên bản @item.PhienBan</summary>
+                            @if (basis != null)
+                            {
+                                <div style="display: grid; gap: 0.4rem; font-size: 0.84rem; color: var(--sd-ink);">
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                        <span><strong>Khối lượng khai báo:</strong> <span class="sd-mono sd-tabular">@(basis.DeclaredKg?.ToString("0.##") ?? "—") kg</span></span>
+                                        <span><strong>Thực tế:</strong> <span class="sd-mono sd-tabular">@(basis.ActualKg?.ToString("0.##") ?? "—") kg</span></span>
+                                        <span><strong>Tính phí:</strong> <span class="sd-mono sd-tabular">@(basis.ChargeableKg?.ToString("0.##") ?? "—") kg</span></span>
+                                    </div>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                        <span><strong>Phí ước tính:</strong> <span class="sd-mono sd-tabular">@FormatVnd(basis.Estimated)</span></span>
+                                        <span><strong>Phí chính thức:</strong> <strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@FormatVnd(basis.Official)</strong></span>
+                                        <span><strong>Phụ phí phân loại:</strong> <span class="sd-mono sd-tabular">@FormatVnd(basis.Surcharge)</span></span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(basis.Sender))
+                                    {
+                                        <div style="color: var(--sd-ink-muted);"><strong>Gửi từ:</strong> @basis.Sender</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(basis.Receiver))
+                                    {
+                                        <div style="color: var(--sd-ink-muted);"><strong>Giao đến:</strong> @basis.Receiver</div>
+                                    }
+                                    <div style="color: var(--sd-ink-subtle); font-size: 0.78rem; display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                                        @if (!string.IsNullOrWhiteSpace(basis.Policy))
+                                        {
+                                            <span>Biểu phí: <span class="sd-mono">@basis.Policy</span></span>
+                                        }
+                                        @if (basis.ClosedAt.HasValue)
+                                        {
+                                            <span>Chốt lúc: <span class="sd-mono sd-tabular">@basis.ClosedAt.Value.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span></span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <p style="margin: 0; font-size: 0.86rem;">@item.CanCuTinhPhi</p>
+                            }
+                        </details>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!inspections.Any())
+        {
+            <tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--sd-ink-muted);">Chưa có bản ghi kiểm định phù hợp.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="sd-section-title">Nhập và hoàn kho (@receipts.Count)</h2>
+<div class="warehouse-table-wrap">
+    <table class="premium-table">
+        <thead>
+            <tr>
+                <th>Phiếu / Đơn</th>
+                <th>Người lập / Kho</th>
+                <th>Thời gian / Số kiện</th>
+                <th>Nội dung</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in receipts)
+        {
+            <tr>
+                <td>
+                    <strong class="sd-mono sd-tabular">@item.MaNhapKho</strong><br />
+                    <span class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</span>
+                </td>
+                <td>
+                    <div>@(item.NhanVien?.HoTen ?? item.MaNhanVien)</div>
+                    <span style="font-size: 0.84rem; color: var(--sd-ink-muted);">@(item.KhoHang?.TenKho ?? item.MaKhoHang)</span>
+                </td>
+                <td class="sd-mono sd-tabular">
+                    <div>@item.ThoiGianNhap.ToString("dd/MM/yyyy HH:mm")</div>
+                    <span style="font-size: 0.84rem; color: var(--sd-ink-muted);">@item.SoLuongKienHang kiện</span>
+                </td>
+                <td>
+                    <span class="badge badge-neutral">@item.TrangThaiKho</span>
+                    @if (!string.IsNullOrWhiteSpace(item.TinhTrangDonHang))
+                    {
+                        <div style="margin-top: 0.25rem;">@item.TinhTrangDonHang</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.MaHanhTrinhThuHoi))
+                    {
+                        <div style="font-size: 0.83rem; color: var(--sd-ink-muted);">Thu hồi: <span class="sd-mono">@item.MaHanhTrinhThuHoi</span></div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.MaBanGiaoNhiemVu))
+                    {
+                        <div style="font-size: 0.83rem; color: var(--sd-ink-muted);">Biên bản bàn giao: <span class="sd-mono">@item.MaBanGiaoNhiemVu</span></div>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!receipts.Any())
+        {
+            <tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--sd-ink-muted);">Chưa có phiếu nhập hoặc hoàn kho phù hợp.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="sd-section-title">Xuất kho (@exports.Count)</h2>
+<div class="warehouse-table-wrap">
+    <table class="premium-table">
+        <thead>
+            <tr>
+                <th>Phiếu / Đơn</th>
+                <th>Người lập / Kho</th>
+                <th>Thời gian / Số kiện</th>
+                <th>Nội dung</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in exports)
+        {
+            <tr>
+                <td>
+                    <strong class="sd-mono sd-tabular">@item.MaXuatKho</strong><br />
+                    <span class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</span>
+                </td>
+                <td>
+                    <div>@(item.NhanVien?.HoTen ?? item.MaNhanVien)</div>
+                    <span style="font-size: 0.84rem; color: var(--sd-ink-muted);">@(item.KhoHang?.TenKho ?? item.MaKhoHang)</span>
+                </td>
+                <td class="sd-mono sd-tabular">
+                    <div>@item.ThoiGianXuat.ToString("dd/MM/yyyy HH:mm")</div>
+                    <span style="font-size: 0.84rem; color: var(--sd-ink-muted);">@item.SoLuongKienHang kiện</span>
+                </td>
+                <td>
+                    <span class="badge badge-neutral">@item.TrangThai</span>
+                    @if (!string.IsNullOrWhiteSpace(item.GhiChu))
+                    {
+                        <div style="margin-top: 0.25rem; color: var(--sd-ink-muted); font-size: 0.85rem;">@item.GhiChu</div>
+                    }
+                </td>
+            </tr>
+        }
+        @if (!exports.Any())
+        {
+            <tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--sd-ink-muted);">Chưa có phiếu xuất kho phù hợp.</td></tr>
+        }
+        </tbody>
+    </table>
+</div>

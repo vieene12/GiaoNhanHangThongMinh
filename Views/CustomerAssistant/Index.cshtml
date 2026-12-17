@@ -1,0 +1,77 @@
+@model SDMS.Models.CustomerAssistantViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Trợ lý AI tra cứu";
+    var suggestionsJson = JsonSerializer.Serialize(Model.SuggestedQuestions);
+    string? initialTurnJson = null;
+    if (Model.Answer is { } ans && !string.IsNullOrWhiteSpace(Model.Question))
+    {
+        initialTurnJson = JsonSerializer.Serialize(new
+        {
+            question = Model.Question,
+            answer = new
+            {
+                intentLabel = ans.IntentLabel,
+                summary = ans.Summary,
+                highlights = ans.Highlights,
+                isClarification = ans.IsClarification,
+                isMutationRefused = ans.IsMutationRefused,
+                generatedAt = ans.GeneratedAt.ToString("HH:mm:ss dd/MM/yyyy"),
+                actionLinks = ans.ActionLinks.Select(l => new
+                {
+                    label = l.Label,
+                    url = Url.Action(l.Action, l.Controller)
+                }),
+                evidence = ans.Evidence.Select(e => new
+                {
+                    source = e.Source,
+                    metric = e.Item,
+                    value = e.Value,
+                    timeWindow = e.Timestamp
+                }),
+                followUpQuestions = ans.FollowUpQuestions
+            }
+        });
+    }
+}
+
+<div class="sd-chat-page-wrap">
+    <section class="sd-chat-shell"
+             data-sd-chatbox
+             data-endpoint="@Url.Action("Ask", "CustomerAssistant")"
+             data-storage-key="sdms_chat_customer_v1"
+             data-greeting="@($"Xin chào {Model.CustomerName}! Tôi là trợ lý tra cứu đơn hàng của bạn. Hãy nhập mã đơn hoặc hỏi về tiến độ giao, phí vận chuyển, tiền COD:")"
+             data-suggestions="@suggestionsJson"
+             data-initial-turn="@initialTurnJson">
+        <header class="sd-chat-header">
+            <div class="sd-chat-header-info">
+                <span class="sd-chat-header-avatar" aria-hidden="true"><i class="fas fa-robot"></i></span>
+                <div>
+                    <h1 class="sd-chat-title">Trợ lý AI tra cứu đơn hàng</h1>
+                    <div class="sd-chat-subtitle">
+                        <span class="sd-chat-online-dot" aria-hidden="true"></span>
+                        Trực tuyến · Chỉ hiển thị dữ liệu thuộc tài khoản của bạn
+                    </div>
+                </div>
+            </div>
+            <div class="sd-chat-header-controls">
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-chat-clear title="Bắt đầu cuộc trò chuyện mới">
+                    <i class="fas fa-rotate-right" aria-hidden="true"></i> Làm mới
+                </button>
+            </div>
+        </header>
+
+        <div class="sd-chat-messages" data-chat-messages aria-live="polite" aria-label="Lịch sử trò chuyện với trợ lý tra cứu"></div>
+
+        <form method="post" asp-action="Ask" class="sd-chat-composer" data-chat-form>
+            @Html.AntiForgeryToken()
+            <label for="chat-customer-input" class="visually-hidden">Nhập câu hỏi hoặc mã đơn hàng</label>
+            <input id="chat-customer-input" name="question" type="text" class="form-control sd-chat-input" data-chat-input
+                   maxlength="300" autocomplete="off" required
+                   placeholder="VD: Đơn gần nhất của tôi ở đâu? hoặc Kiểm tra đơn DMODH0001..." />
+            <button type="submit" class="sd-btn sd-btn-primary sd-chat-send-btn" data-chat-send aria-label="Gửi câu hỏi">
+                <i class="fas fa-paper-plane" aria-hidden="true"></i> <span>Gửi</span>
+            </button>
+        </form>
+    </section>
+</div>

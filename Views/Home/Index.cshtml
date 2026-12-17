@@ -258,6 +258,9 @@
 }
 else
 {
+    <!-- Scroll Progress Indicator -->
+    <div id="sd-scroll-progress" class="sd-scroll-progress" aria-hidden="true"></div>
+
     <!-- 1. BRIGHT SPLIT HERO (MOCKUP 1: ROYAL NAVY + SOFT ICE + SKY BLUE) -->
     <section class="sd-fullbleed sd-bm-hero" aria-label="Giải pháp giao nhận hàng hóa toàn quốc">
         <div class="sd-container">
@@ -293,6 +296,9 @@ else
                             <div id="bm-pane-track" role="tabpanel" aria-labelledby="bm-tab-track" class="sd-bm-console-pane active">
                                 <div class="sd-bm-track-row">
                                     <input id="input-track" type="text" class="sd-bm-track-input" placeholder="Nhập mã vận đơn (VD: DH123456)..." aria-label="Nhập mã vận đơn" autocomplete="off" />
+                                    <button type="button" class="sd-btn sd-btn-outline sd-scan-btn" data-scan-target="#input-track" data-scan-click="#btn-track" title="Quét mã QR / mã vạch vận đơn" aria-label="Quét mã vận đơn">
+                                        <i class="fas fa-qrcode" aria-hidden="true"></i>
+                                    </button>
                                     <button id="btn-track" type="button" class="sd-btn sd-btn-accent sd-bm-track-btn">
                                         Tra cứu
                                     </button>
@@ -329,27 +335,31 @@ else
                     </div>
                 </div>
 
-                <!-- Right Column: Seamless Studio Fleet + 2 Floating White Stat Pills -->
+                <!-- Right Column: Vietnam Logistics Network Map Card -->
                 <div class="sd-bm-hero-visual">
-                    <div class="sd-bm-stat-pill sd-bm-stat-pill--top">
-                        <span class="sd-bm-stat-ico" aria-hidden="true">
-                            <i class="fas fa-location-dot"></i>
-                        </span>
-                        <div>
-                            <span class="sd-bm-stat-val">63</span>
-                            <span class="sd-bm-stat-label">Tỉnh / Thành phố</span>
+                    <div class="sd-vn-map-card" aria-label="Bản đồ mạng lưới vận chuyển 63 tỉnh thành Việt Nam">
+                        <div class="sd-vn-map-head">
+                            <span class="sd-vn-live-dot" aria-hidden="true"></span>
+                            <span>Mạng lưới trung chuyển Bắc – Trung – Nam</span>
                         </div>
-                    </div>
 
-                    <img src="~/images/hero-fleet.jpg" asp-append-version="true" alt="Đội xe vận chuyển SmartDelivery giao nhận hàng hóa toàn quốc" class="sd-bm-fleet-img" />
+                        <div class="sd-vn-map-stage">
+                            <img src="~/images/vietnam-network-map.jpg" asp-append-version="true" alt="Bản đồ mạng lưới vận chuyển 63 tỉnh thành Việt Nam kết nối Hà Nội, Đà Nẵng và TP. Hồ Chí Minh" class="sd-vn-map-img" />
+                            <span class="sd-vn-pin-tag sd-vn-pin-hn">Hà Nội</span>
+                            <span class="sd-vn-pin-tag sd-vn-pin-dn">Đà Nẵng</span>
+                            <span class="sd-vn-pin-tag sd-vn-pin-hcm">TP. HCM</span>
+                        </div>
 
-                    <div class="sd-bm-stat-pill sd-bm-stat-pill--bottom">
-                        <span class="sd-bm-stat-ico" aria-hidden="true">
-                            <i class="fas fa-tag"></i>
-                        </span>
-                        <div>
-                            <span class="sd-bm-stat-label">Cước chỉ từ</span>
-                            <span class="sd-bm-stat-val">8.000đ</span>
+                        <div class="sd-vn-map-metrics">
+                            <div class="sd-vn-metric">
+                                <span class="sd-vn-metric-val" data-count-up="63">63</span>
+                                <span class="sd-vn-metric-label">Tỉnh / Thành phố</span>
+                            </div>
+                            <div class="sd-vn-metric-sep" aria-hidden="true"></div>
+                            <div class="sd-vn-metric">
+                                <span class="sd-vn-metric-val" data-count-up="8000" data-count-suffix="đ">8.000đ</span>
+                                <span class="sd-vn-metric-label">Cước chỉ từ</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -411,7 +421,7 @@ else
             </div>
 
             <div class="sd-bm-services-grid">
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-bm-service-card">
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="sd-bm-service-card sd-reveal" style="--sd-delay: 0ms;">
                     <div>
                         <span class="sd-bm-service-ico" aria-hidden="true">
                             <i class="fas fa-box-open"></i>
@@ -422,7 +432,7 @@ else
                     <span class="sd-bm-service-link">Xem biểu phí cơ bản <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                 </a>
 
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-bm-service-card">
+                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-bm-service-card sd-reveal" style="--sd-delay: 90ms;">
                     <div>
                         <span class="sd-bm-service-ico" aria-hidden="true">
                             <i class="fas fa-truck"></i>
@@ -433,7 +443,7 @@ else
                     <span class="sd-bm-service-link">Xem phụ phí vượt cân <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
                 </a>
 
-                <a asp-controller="Customer" asp-action="CreateOrder" class="sd-bm-service-card">
+                <a asp-controller="Customer" asp-action="CreateOrder" class="sd-bm-service-card sd-reveal" style="--sd-delay: 180ms;">
                     <div>
                         <span class="sd-bm-service-ico" aria-hidden="true">
                             <i class="fas fa-warehouse"></i>
@@ -456,12 +466,12 @@ else
             </div>
 
             <div class="sd-bm-ops-grid">
-                <div class="sd-bm-ops-photo">
+                <div class="sd-bm-ops-photo sd-reveal" style="--sd-delay: 0ms;">
                     <img src="~/images/about-warehouse.jpg" asp-append-version="true" alt="Nhân viên kho SmartDelivery quét mã vạch phân loại bưu kiện" />
                 </div>
 
                 <div class="sd-bm-ops-steps" aria-label="Quy trình xử lý vận đơn 4 chặng">
-                    <div class="sd-bm-ops-step">
+                    <div class="sd-bm-ops-step sd-reveal" style="--sd-delay: 60ms;">
                         <span class="sd-bm-step-num">01</span>
                         <div>
                             <h3>Tiếp nhận &amp; in nhãn vận đơn</h3>
@@ -469,7 +479,7 @@ else
                         </div>
                     </div>
 
-                    <div class="sd-bm-ops-step">
+                    <div class="sd-bm-ops-step sd-reveal" style="--sd-delay: 140ms;">
                         <span class="sd-bm-step-num">02</span>
                         <div>
                             <h3>Nhập kho 3 miền</h3>
@@ -477,7 +487,7 @@ else
                         </div>
                     </div>
 
-                    <div class="sd-bm-ops-step">
+                    <div class="sd-bm-ops-step sd-reveal" style="--sd-delay: 220ms;">
                         <span class="sd-bm-step-num">03</span>
                         <div>
                             <h3>Trung chuyển liên kho</h3>
@@ -485,7 +495,7 @@ else
                         </div>
                     </div>
 
-                    <div class="sd-bm-ops-step">
+                    <div class="sd-bm-ops-step sd-reveal" style="--sd-delay: 300ms;">
                         <span class="sd-bm-step-num">04</span>
                         <div>
                             <h3>Giao hàng &amp; đối soát COD</h3>
@@ -505,7 +515,7 @@ else
                 <p>Chọn tỉnh gửi, tỉnh nhận và khối lượng thực tế để kiểm tra tuyến phân loại cùng báo giá chi tiết theo biểu phí niêm yết.</p>
             </div>
 
-            <div class="sd-calc-split" style="margin-bottom: 0;">
+            <div class="sd-calc-split sd-reveal" style="margin-bottom: 0;">
                 <div>
                     <div class="sd-route-inputs">
                         <div>
@@ -825,6 +835,76 @@ else
                 });
                 weightNum.addEventListener('change', function () {
                     syncPresetActive(this.value);
+                });
+            }
+
+            // Landing Page Animations: Scroll progress, IntersectionObserver reveal, Count-up & Result Pop
+            const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            // Scroll progress bar
+            const progressEl = document.getElementById('sd-scroll-progress');
+            if (progressEl && !reducedMotion) {
+                let ticking = false;
+                const updateProgress = () => {
+                    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+                    const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+                    progressEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
+                    ticking = false;
+                };
+                window.addEventListener('scroll', () => {
+                    if (!ticking) { ticking = true; requestAnimationFrame(updateProgress); }
+                }, { passive: true });
+                updateProgress();
+            }
+
+            // Scroll reveal
+            const revealEls = document.querySelectorAll('.sd-reveal');
+            if (revealEls.length > 0) {
+                if (reducedMotion || !('IntersectionObserver' in window)) {
+                    revealEls.forEach(el => el.classList.add('sd-revealed'));
+                } else {
+                    const io = new IntersectionObserver(entries => {
+                        entries.forEach(entry => {
+                            if (entry.isIntersecting) {
+                                entry.target.classList.add('sd-revealed');
+                                io.unobserve(entry.target);
+                            }
+                        });
+                    }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+                    revealEls.forEach(el => io.observe(el));
+                }
+            }
+
+            // Count-up for Hero stat pills
+            if (!reducedMotion) {
+                document.querySelectorAll('[data-count-up]').forEach(el => {
+                    const target = parseInt(el.getAttribute('data-count-up'), 10);
+                    const suffix = el.getAttribute('data-count-suffix') || '';
+                    if (isNaN(target) || target <= 0) return;
+                    const duration = 900;
+                    const start = performance.now();
+                    const step = now => {
+                        const p = Math.min(1, (now - start) / duration);
+                        const eased = 1 - Math.pow(1 - p, 3);
+                        const cur = Math.round(target * eased);
+                        el.textContent = cur.toLocaleString('vi-VN') + suffix;
+                        if (p < 1) requestAnimationFrame(step);
+                    };
+                    requestAnimationFrame(step);
+                });
+            }
+
+            // Subtle pop animation when estimated fee or tracking results update
+            if (!reducedMotion && 'MutationObserver' in window) {
+                const triggerPop = el => {
+                    el.classList.remove('sd-value-pop');
+                    void el.offsetWidth;
+                    el.classList.add('sd-value-pop');
+                };
+                ['home-total-fee', 'tracking-result-box'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    new MutationObserver(() => triggerPop(el)).observe(el, { childList: true, characterData: true, subtree: true });
                 });
             }
         });

@@ -1,176 +1,251 @@
 @model IEnumerable<SDMS.Models.KhoHang>
 @{
     ViewData["Title"] = "Quản lý Kho bãi";
+    var list = Model.OrderBy(w => w.MaKhoHang).ToList();
+    var activeCount = list.Count(w => w.TrangThai == "Hoạt động");
+    var maintenanceCount = list.Count(w => w.TrangThai == "Bảo trì");
+    var closedCount = list.Count(w => w.TrangThai == "Tạm đóng");
+    var totalCapacity = list.Sum(w => w.SucChuaKho);
+    var totalArea = list.Sum(w => w.DienTichKho);
 }
 
-<!-- Alert Notifications -->
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success" role="status">
-        <i class="fas fa-check-circle" aria-hidden="true" style="margin-top: 2px;"></i>
-        <span>@TempData["Success"]</span>
-    </div>
-}
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger" role="alert">
-        <i class="fas fa-exclamation-circle" aria-hidden="true" style="margin-top: 2px;"></i>
-        <span>@TempData["Error"]</span>
-    </div>
-}
+<div class="sd-adm-v2">
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success" role="status" style="margin-bottom: 0;">
+            <i class="fas fa-check-circle" aria-hidden="true"></i>
+            <span>@TempData["Success"]</span>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger" role="alert" style="margin-bottom: 0;">
+            <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+            <span>@TempData["Error"]</span>
+        </div>
+    }
 
-<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
-    <div>
-        <h1 style="font-size: 1.6rem; margin: 0;">Danh sách Kho bãi</h1>
-        <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Quản lý toàn bộ vị trí lưu kho và thông số vận hành</p>
+    <!-- Page Header -->
+    <div class="sd-page-header" style="margin-bottom: 0;">
+        <div>
+            <h1>Danh mục Kho bãi</h1>
+            <p>Quản lý hệ thống @list.Count kho hàng, diện tích lưu trữ, sức chứa và trạng thái vận hành.</p>
+        </div>
+        <div class="sd-page-header-actions">
+            <button type="button" class="sd-btn sd-btn-primary" onclick="openAddWarehouseModal()">
+                <i class="fas fa-plus" aria-hidden="true"></i> Thêm kho mới
+            </button>
+        </div>
     </div>
-    <button type="button" class="btn-premium" onclick="document.getElementById('add-warehouse-modal').style.display='flex'">
-        <i class="fas fa-plus" aria-hidden="true"></i> Thêm Kho hàng mới
-    </button>
-</div>
 
-<div class="glass" style="padding: 1.5rem;">
-    <div style="overflow-x: auto;">
-        <table class="premium-table">
-            <thead>
-                <tr>
-                    <th>Mã Kho</th>
-                    <th>Tên Kho</th>
-                    <th>Địa chỉ</th>
-                    <th>Diện tích</th>
-                    <th>Sức chứa tối đa</th>
-                    <th>Trạng thái hoạt động</th>
-                    <th>Hành động</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (!Model.Any())
-                {
+    <!-- 4 Balanced KPI Cards -->
+    <section class="sd-cod-kpis" aria-label="Tổng quan hệ thống kho bãi">
+        <div class="sd-cod-kpi">
+            <div class="sd-cod-kpi-label">Tổng số kho</div>
+            <div class="sd-cod-kpi-val sd-mono">@list.Count</div>
+            <div class="sd-cod-kpi-sub">Phủ sóng toàn quốc</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-success">
+            <div class="sd-cod-kpi-label">Đang hoạt động</div>
+            <div class="sd-cod-kpi-val sd-mono">@activeCount</div>
+            <div class="sd-cod-kpi-sub">Sẵn sàng tiếp nhận &amp; xuất kho</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-warn">
+            <div class="sd-cod-kpi-label">Bảo trì / Tạm đóng</div>
+            <div class="sd-cod-kpi-val sd-mono">@(maintenanceCount + closedCount)</div>
+            <div class="sd-cod-kpi-sub">@maintenanceCount bảo trì · @closedCount tạm đóng</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-accent">
+            <div class="sd-cod-kpi-label">Tổng sức chứa</div>
+            <div class="sd-cod-kpi-val sd-mono">@totalCapacity.ToString("N0") kiện</div>
+            <div class="sd-cod-kpi-sub">Tổng diện tích: <span class="sd-mono">@totalArea.ToString("N0") m²</span></div>
+        </div>
+    </section>
+
+    <!-- Main Table Card -->
+    <section class="sd-adm-v2-card">
+        <div class="sd-cust-orders-toolbar">
+            <div class="sd-cod-subfilters" style="margin-bottom: 0;">
+                <button type="button" class="sd-cod-pill active" data-wh-cat="all">Tất cả (@list.Count)</button>
+                <button type="button" class="sd-cod-pill" data-wh-cat="Hoạt động">Hoạt động (@activeCount)</button>
+                <button type="button" class="sd-cod-pill" data-wh-cat="Bảo trì">Bảo trì (@maintenanceCount)</button>
+                <button type="button" class="sd-cod-pill" data-wh-cat="Tạm đóng">Tạm đóng (@closedCount)</button>
+            </div>
+            <div class="sd-cust-search-box">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <label for="admin-wh-search" class="visually-hidden">Tìm mã kho, tên kho hoặc địa chỉ</label>
+                <input id="admin-wh-search" type="search" class="form-control form-control-sm" placeholder="Tìm mã kho, tên kho, địa chỉ..." />
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="premium-table sd-cod-table" id="admin-warehouses-table">
+                <thead>
                     <tr>
-                        <td colspan="7" style="text-align: center; color: var(--sd-ink-muted); padding: 3rem 1rem;">
-                            <i class="fas fa-box-open" aria-hidden="true" style="font-size: 2rem; color: var(--sd-ink-subtle); margin-bottom: 0.75rem; display: block;"></i>
-                            Chưa có kho hàng nào được đăng ký.
-                        </td>
+                        <th style="min-width: 210px;">Kho hàng</th>
+                        <th style="min-width: 260px;">Địa chỉ</th>
+                        <th style="text-align: right; white-space: nowrap;">Diện tích</th>
+                        <th style="text-align: right; white-space: nowrap;">Sức chứa</th>
+                        <th style="white-space: nowrap;">Trạng thái</th>
+                        <th style="text-align: right; white-space: nowrap;">Thao tác</th>
                     </tr>
-                }
-                else
-                {
-                    @foreach (var warehouse in Model)
+                </thead>
+                <tbody>
+                    @foreach (var warehouse in list)
                     {
-                        var statusBadgeClass = "badge-success";
-                        if (warehouse.TrangThai == "Bảo trì")
-                        {
-                            statusBadgeClass = "badge-warning";
-                        }
-                        else if (warehouse.TrangThai == "Tạm đóng")
-                        {
-                            statusBadgeClass = "badge-error";
-                        }
-                        <tr>
-                            <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@warehouse.MaKhoHang</td>
-                            <td style="font-weight: 700;">@warehouse.TenKho</td>
-                            <td style="color: var(--sd-ink-muted); font-size: 0.9rem;">@warehouse.DiaChiKho</td>
-                            <td class="sd-mono sd-tabular" style="font-weight: 600;">@string.Format("{0:N1} m²", warehouse.DienTichKho)</td>
-                            <td class="sd-mono sd-tabular" style="font-weight: 600;">@string.Format("{0:N0} kiện", warehouse.SucChuaKho)</td>
+                        var statusBadgeClass = warehouse.TrangThai == "Bảo trì" ? "badge-warning"
+                            : warehouse.TrangThai == "Tạm đóng" ? "badge-danger"
+                            : "badge-success";
+                        var searchRaw = $"{warehouse.MaKhoHang} {warehouse.TenKho} {warehouse.DiaChiKho}";
+                        <tr data-wh-item data-wh-status="@warehouse.TrangThai" data-wh-raw="@searchRaw">
                             <td>
+                                <div style="font-weight: 700; color: var(--sd-ink);">@warehouse.TenKho</div>
+                                <div class="sd-mono sd-cod-muted">@warehouse.MaKhoHang</div>
+                            </td>
+                            <td style="color: var(--sd-ink-muted); font-size: 0.84rem; line-height: 1.4;">
+                                @(string.IsNullOrWhiteSpace(warehouse.DiaChiKho) ? "—" : warehouse.DiaChiKho)
+                            </td>
+                            <td class="sd-mono" style="text-align: right; white-space: nowrap; font-weight: 600;">
+                                @warehouse.DienTichKho.ToString("N1") m²
+                            </td>
+                            <td class="sd-mono" style="text-align: right; white-space: nowrap; font-weight: 700; color: var(--sd-primary);">
+                                @warehouse.SucChuaKho.ToString("N0") kiện
+                            </td>
+                            <td style="white-space: nowrap;">
                                 <span class="badge @statusBadgeClass">@warehouse.TrangThai</span>
                             </td>
-                            <td>
-                                <button type="button" class="glass" onclick="openEditWarehouseModal(@System.Text.Json.JsonSerializer.Serialize(warehouse.MaKhoHang), @System.Text.Json.JsonSerializer.Serialize(warehouse.TenKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DiaChiKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DienTichKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.SucChuaKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.TrangThai))" style="color: var(--sd-primary);" title="Sửa thông tin" aria-label="Sửa kho @warehouse.TenKho">
-                                    <i class="fas fa-edit" aria-hidden="true"></i>
+                            <td style="text-align: right; white-space: nowrap;">
+                                <button type="button"
+                                        class="sd-btn sd-btn-outline sd-btn-sm"
+                                        onclick="openEditWarehouseModal(@System.Text.Json.JsonSerializer.Serialize(warehouse.MaKhoHang), @System.Text.Json.JsonSerializer.Serialize(warehouse.TenKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DiaChiKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.DienTichKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.SucChuaKho), @System.Text.Json.JsonSerializer.Serialize(warehouse.TrangThai))"
+                                        title="Chỉnh sửa thông tin kho"
+                                        aria-label="Sửa kho @warehouse.TenKho">
+                                    <i class="fas fa-pen" aria-hidden="true"></i> Sửa
                                 </button>
                             </td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
-    </div>
+                    <tr id="admin-wh-empty" style="@(list.Any() ? "display: none;" : "")">
+                        <td colspan="6" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">
+                            <i class="fas fa-warehouse" aria-hidden="true" style="font-size: 1.85rem; opacity: 0.25; margin-bottom: 0.5rem; display: block;"></i>
+                            Không tìm thấy kho hàng nào phù hợp.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
 
 <!-- Modal Thêm Kho Hàng -->
-<div id="add-warehouse-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
-    <div class="glass" style="width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; padding: 1.75rem; position: relative;">
-        <button type="button" class="pricing-modal-close" onclick="document.getElementById('add-warehouse-modal').style.display='none'" aria-label="Đóng hộp thoại">&times;</button>
-        <h3 style="margin: 0 0 1.25rem; font-size: 1.3rem;">Thêm Kho hàng mới</h3>
-        <form asp-action="CreateWarehouse" method="post">
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Mã Kho hàng (Ví dụ: KHO_QN)</label>
-                <input name="maKhoHang" placeholder="Nhập mã định danh kho duy nhất" class="form-control sd-mono" required maxlength="20" />
+<div id="add-warehouse-modal" class="sd-scan-overlay" style="display: none;">
+    <div class="sd-scan-dialog" style="width: min(520px, 100%);" role="dialog" aria-modal="true" aria-labelledby="add-wh-title">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-warehouse" aria-hidden="true"></i>
+                <h3 id="add-wh-title">Thêm kho hàng mới</h3>
             </div>
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Tên Kho hàng</label>
-                <input name="tenKho" placeholder="Nhập tên kho hàng" class="form-control" required maxlength="100" />
+            <button type="button" class="sd-scan-close" onclick="closeWarehouseModals()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form asp-action="CreateWarehouse" method="post" class="sd-scan-body">
+            <div>
+                <label for="add-wh-id" class="sd-field-label">Mã kho hàng (VD: KHO_QN)</label>
+                <input id="add-wh-id" name="maKhoHang" placeholder="Nhập mã định danh kho duy nhất" class="form-control sd-mono" required maxlength="20" />
             </div>
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Địa chỉ Kho hàng</label>
-                <input name="diaChiKho" placeholder="Nhập số nhà, đường, quận, thành phố" class="form-control" required maxlength="255" />
+            <div>
+                <label for="add-wh-name" class="sd-field-label">Tên kho hàng</label>
+                <input id="add-wh-name" name="tenKho" placeholder="Nhập tên kho hàng" class="form-control" required maxlength="100" />
             </div>
-            <div class="responsive-grid-2" style="gap: 0.85rem; margin-bottom: 1rem;">
+            <div>
+                <label for="add-wh-addr" class="sd-field-label">Địa chỉ kho hàng</label>
+                <input id="add-wh-addr" name="diaChiKho" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố" class="form-control" required maxlength="255" />
+            </div>
+            <div class="responsive-grid-2" style="gap: 0.75rem;">
                 <div>
-                    <label class="sd-field-label">Diện tích (m²)</label>
-                    <input name="dienTichKho" type="number" step="0.01" min="1" placeholder="100.00" class="form-control sd-mono" required />
+                    <label for="add-wh-area" class="sd-field-label">Diện tích (m²)</label>
+                    <input id="add-wh-area" name="dienTichKho" type="number" step="0.01" min="0" placeholder="200" class="form-control sd-mono" required />
                 </div>
                 <div>
-                    <label class="sd-field-label">Sức chứa (kiện hàng)</label>
-                    <input name="sucChuaKho" type="number" min="1" placeholder="1000" class="form-control sd-mono" required />
+                    <label for="add-wh-cap" class="sd-field-label">Sức chứa (kiện)</label>
+                    <input id="add-wh-cap" name="sucChuaKho" type="number" min="1" placeholder="1000" class="form-control sd-mono" required />
                 </div>
             </div>
-            <div style="margin-bottom: 1.5rem;">
-                <label class="sd-field-label">Trạng thái hoạt động</label>
-                <select name="trangThai" class="form-select">
+            <div>
+                <label for="add-wh-status" class="sd-field-label">Trạng thái hoạt động</label>
+                <select id="add-wh-status" name="trangThai" class="form-select">
                     <option value="Hoạt động">Hoạt động</option>
                     <option value="Bảo trì">Bảo trì</option>
                     <option value="Tạm đóng">Tạm đóng</option>
                 </select>
             </div>
-            <button type="submit" class="btn-premium" style="width: 100%; min-height: 44px;">Lưu thông tin kho</button>
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.25rem;">
+                <button type="button" class="sd-btn sd-btn-outline" onclick="closeWarehouseModals()">Hủy</button>
+                <button type="submit" class="sd-btn sd-btn-primary"><i class="fas fa-save" aria-hidden="true"></i> Lưu kho mới</button>
+            </div>
         </form>
     </div>
 </div>
 
 <!-- Modal Sửa Kho Hàng -->
-<div id="edit-warehouse-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
-    <div class="glass" style="width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; padding: 1.75rem; position: relative;">
-        <button type="button" class="pricing-modal-close" onclick="document.getElementById('edit-warehouse-modal').style.display='none'" aria-label="Đóng hộp thoại">&times;</button>
-        <h3 style="margin: 0 0 1.25rem; font-size: 1.3rem;">Sửa Kho hàng</h3>
-        <form asp-action="EditWarehouse" method="post">
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Mã Kho hàng (Không thể sửa)</label>
+<div id="edit-warehouse-modal" class="sd-scan-overlay" style="display: none;">
+    <div class="sd-scan-dialog" style="width: min(520px, 100%);" role="dialog" aria-modal="true" aria-labelledby="edit-wh-title">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-pen-to-square" aria-hidden="true"></i>
+                <h3 id="edit-wh-title">Cập nhật thông tin kho</h3>
+            </div>
+            <button type="button" class="sd-scan-close" onclick="closeWarehouseModals()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <form asp-action="EditWarehouse" method="post" class="sd-scan-body">
+            <div>
+                <label for="edit-warehouse-id" class="sd-field-label">Mã kho hàng (không thể thay đổi)</label>
                 <input name="maKhoHang" id="edit-warehouse-id" readonly class="form-control sd-mono" style="background: var(--sd-surface-muted); cursor: not-allowed;" />
             </div>
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Tên Kho hàng</label>
+            <div>
+                <label for="edit-warehouse-name" class="sd-field-label">Tên kho hàng</label>
                 <input name="tenKho" id="edit-warehouse-name" placeholder="Nhập tên kho hàng" class="form-control" required maxlength="100" />
             </div>
-            <div style="margin-bottom: 1rem;">
-                <label class="sd-field-label">Địa chỉ Kho hàng</label>
-                <input name="diaChiKho" id="edit-warehouse-address" placeholder="Nhập số nhà, đường, quận, thành phố" class="form-control" required maxlength="255" />
+            <div>
+                <label for="edit-warehouse-address" class="sd-field-label">Địa chỉ kho hàng</label>
+                <input name="diaChiKho" id="edit-warehouse-address" placeholder="Số nhà, đường, phường/xã, tỉnh/thành phố" class="form-control" required maxlength="255" />
             </div>
-            <div class="responsive-grid-2" style="gap: 0.85rem; margin-bottom: 1rem;">
+            <div class="responsive-grid-2" style="gap: 0.75rem;">
                 <div>
-                    <label class="sd-field-label">Diện tích (m²)</label>
-                    <input name="dienTichKho" id="edit-warehouse-area" type="number" step="0.01" min="1" placeholder="100.00" class="form-control sd-mono" required />
+                    <label for="edit-warehouse-area" class="sd-field-label">Diện tích (m²)</label>
+                    <input name="dienTichKho" id="edit-warehouse-area" type="number" step="0.01" min="0" placeholder="200" class="form-control sd-mono" required />
                 </div>
                 <div>
-                    <label class="sd-field-label">Sức chứa (kiện hàng)</label>
+                    <label for="edit-warehouse-capacity" class="sd-field-label">Sức chứa (kiện)</label>
                     <input name="sucChuaKho" id="edit-warehouse-capacity" type="number" min="1" placeholder="1000" class="form-control sd-mono" required />
                 </div>
             </div>
-            <div style="margin-bottom: 1.5rem;">
-                <label class="sd-field-label">Trạng thái hoạt động</label>
+            <div>
+                <label for="edit-warehouse-status" class="sd-field-label">Trạng thái hoạt động</label>
                 <select name="trangThai" id="edit-warehouse-status" class="form-select">
                     <option value="Hoạt động">Hoạt động</option>
                     <option value="Bảo trì">Bảo trì</option>
                     <option value="Tạm đóng">Tạm đóng</option>
                 </select>
             </div>
-            <button type="submit" class="btn-premium" style="width: 100%; min-height: 44px;">Cập nhật kho hàng</button>
+            <div style="display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.25rem;">
+                <button type="button" class="sd-btn sd-btn-outline" onclick="closeWarehouseModals()">Hủy</button>
+                <button type="submit" class="sd-btn sd-btn-primary"><i class="fas fa-check" aria-hidden="true"></i> Cập nhật kho</button>
+            </div>
         </form>
     </div>
 </div>
 
+@section Scripts {
 <script>
+    function openAddWarehouseModal() {
+        document.getElementById('add-warehouse-modal').style.display = 'flex';
+        setTimeout(() => document.getElementById('add-wh-id')?.focus(), 40);
+    }
+
     function openEditWarehouseModal(id, name, address, area, capacity, status) {
         document.getElementById('edit-warehouse-id').value = id;
         document.getElementById('edit-warehouse-name').value = name;
@@ -180,4 +255,55 @@
         document.getElementById('edit-warehouse-status').value = status || 'Hoạt động';
         document.getElementById('edit-warehouse-modal').style.display = 'flex';
     }
+
+    function closeWarehouseModals() {
+        document.getElementById('add-warehouse-modal').style.display = 'none';
+        document.getElementById('edit-warehouse-modal').style.display = 'none';
+    }
+
+    (function () {
+        ['add-warehouse-modal', 'edit-warehouse-modal'].forEach(id => {
+            const modal = document.getElementById(id);
+            if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeWarehouseModals(); });
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWarehouseModals(); });
+
+        const normalizeVi = s => (s || '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase().trim();
+
+        let activeCat = 'all';
+        const searchInput = document.getElementById('admin-wh-search');
+        const rows = Array.from(document.querySelectorAll('tr[data-wh-item]'));
+        const emptyRow = document.getElementById('admin-wh-empty');
+        rows.forEach(tr => { tr.dataset.whNorm = normalizeVi(tr.dataset.whRaw || ''); });
+
+        function filterList() {
+            const q = normalizeVi(searchInput?.value || '');
+            let visible = 0;
+            rows.forEach(tr => {
+                const matchCat = activeCat === 'all' || tr.dataset.whStatus === activeCat;
+                const matchText = !q || (tr.dataset.whNorm || '').includes(q);
+                const show = matchCat && matchText;
+                tr.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        }
+
+        document.querySelectorAll('[data-wh-cat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeCat = btn.dataset.whCat;
+                document.querySelectorAll('[data-wh-cat]').forEach(b => b.classList.toggle('active', b === btn));
+                filterList();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener('input', filterList);
+            searchInput.addEventListener('search', filterList);
+        }
+    })();
 </script>
+}

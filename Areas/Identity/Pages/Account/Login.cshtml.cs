@@ -15,6 +15,7 @@ using SDMS.Models;
 namespace SDMS.Areas.Identity.Pages.Account
 {
     [AllowAnonymous]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public class LoginModel : PageModel
     {
         private readonly UserManager<ApplicationUser> _userManager;

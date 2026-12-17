@@ -1,0 +1,86 @@
+@model SDMS.Models.OperationsAssistantViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Trợ lý AI vận hành";
+    var suggestionsJson = JsonSerializer.Serialize(Model.SuggestedQuestions);
+    string? initialTurnJson = null;
+    if (Model.Answer is { } ans && !string.IsNullOrWhiteSpace(Model.Question))
+    {
+        initialTurnJson = JsonSerializer.Serialize(new
+        {
+            question = Model.Question,
+            answer = new
+            {
+                intentLabel = ans.IntentLabel,
+                summary = ans.Summary,
+                highlights = ans.Highlights,
+                isClarification = ans.IsClarification,
+                isMutationRefused = ans.IsMutationRefused,
+                fromDate = ans.FromDate.ToString("dd/MM/yyyy"),
+                toDate = ans.ToDate.ToString("dd/MM/yyyy"),
+                generatedAt = ans.GeneratedAt.ToString("HH:mm:ss dd/MM/yyyy"),
+                actionLinks = ans.ActionLinks.Select(l => new
+                {
+                    label = l.Label,
+                    url = string.IsNullOrEmpty(l.WarehouseId)
+                        ? Url.Action(l.Action, l.Controller)
+                        : Url.Action(l.Action, l.Controller, new { warehouseId = l.WarehouseId })
+                }),
+                evidence = ans.Evidence.Select(e => new
+                {
+                    source = e.Source,
+                    metric = e.Metric,
+                    value = e.Value,
+                    timeWindow = e.TimeWindow
+                }),
+                followUpQuestions = ans.FollowUpQuestions
+            }
+        });
+    }
+}
+
+<section class="sd-chat-shell"
+         data-sd-chatbox
+         data-endpoint="@Url.Action("Ask", "OperationsAssistant")"
+         data-storage-key="sdms_chat_admin_v1"
+         data-greeting="Xin chào Admin! Tôi là trợ lý AI vận hành (chỉ đọc), truy xuất trực tiếp từ dữ liệu 63 kho, dự báo quá tải và hiệu suất Shipper. Hãy nhập câu hỏi hoặc chọn nhanh bên dưới:"
+         data-suggestions="@suggestionsJson"
+         data-initial-turn="@initialTurnJson">
+    <header class="sd-chat-header">
+        <div class="sd-chat-header-info">
+            <span class="sd-chat-header-avatar" aria-hidden="true"><i class="fas fa-robot"></i></span>
+            <div>
+                <h1 class="sd-chat-title">Trợ lý AI vận hành</h1>
+                <div class="sd-chat-subtitle">
+                    <span class="sd-chat-online-dot" aria-hidden="true"></span>
+                    Trực tuyến · Dữ liệu thời gian thực (Read-only)
+                </div>
+            </div>
+        </div>
+        <div class="sd-chat-header-controls">
+            <label for="chat-range-days" class="visually-hidden">Khoảng thời gian thống kê</label>
+            <select id="chat-range-days" name="rangeDays" class="form-select form-select-sm sd-chat-range" data-chat-range aria-label="Khoảng thời gian thống kê">
+                <option value="7" selected="@(Model.RangeDays == 7)">7 ngày qua</option>
+                <option value="30" selected="@(Model.RangeDays == 30)">30 ngày qua</option>
+                <option value="90" selected="@(Model.RangeDays == 90)">90 ngày qua</option>
+                <option value="365" selected="@(Model.RangeDays == 365)">365 ngày qua</option>
+            </select>
+            <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-chat-clear title="Bắt đầu cuộc trò chuyện mới">
+                <i class="fas fa-rotate-right" aria-hidden="true"></i> Làm mới
+            </button>
+        </div>
+    </header>
+
+    <div class="sd-chat-messages" data-chat-messages aria-live="polite" aria-label="Lịch sử trò chuyện với trợ lý AI"></div>
+
+    <form method="post" asp-action="Ask" class="sd-chat-composer" data-chat-form>
+        @Html.AntiForgeryToken()
+        <label for="chat-admin-input" class="visually-hidden">Nhập câu hỏi vận hành</label>
+        <input id="chat-admin-input" name="question" type="text" class="form-control sd-chat-input" data-chat-input
+               maxlength="300" autocomplete="off" required
+               placeholder="Hỏi về 63 kho, quá tải, hiệu suất Shipper hoặc mã kho (VD: DMOK01)..." />
+        <button type="submit" class="sd-btn sd-btn-primary sd-chat-send-btn" data-chat-send aria-label="Gửi câu hỏi">
+            <i class="fas fa-paper-plane" aria-hidden="true"></i> <span>Gửi</span>
+        </button>
+    </form>
+</section>

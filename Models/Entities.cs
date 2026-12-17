@@ -251,6 +251,7 @@ public class KhoHang
     public ICollection<TonKho> TonKhos { get; set; } = new List<TonKho>();
     public ICollection<XuatKho> XuatKhos { get; set; } = new List<XuatKho>();
     public ICollection<PhanCongKho> PhanCongKhos { get; set; } = new List<PhanCongKho>();
+    public ICollection<TuyenGiao> TuyenGiaos { get; set; } = new List<TuyenGiao>();
 }
 
 [Table("NhapKho")]
@@ -750,6 +751,12 @@ public class TuyenGiao
 
     [StringLength(255)]
     public string? MoTa { get; set; }
+
+    [StringLength(20)]
+    public string? MaKhoHang { get; set; }
+
+    [ForeignKey("MaKhoHang")]
+    public KhoHang? KhoHang { get; set; }
 
     public ICollection<PhanCongTuyen> PhanCongTuyens { get; set; } = new List<PhanCongTuyen>();
 }

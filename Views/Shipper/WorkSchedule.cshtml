@@ -52,14 +52,17 @@
     .sd-ws-warehouse-chip {
         display: inline-flex;
         align-items: center;
+        flex-wrap: wrap;
         gap: 0.5rem;
-        padding: 0.5rem 0.85rem;
+        max-width: 100%;
+        padding: 0.55rem 0.9rem;
         background: var(--sd-primary-soft);
         border: 1px solid var(--sd-primary-border);
         border-radius: var(--sd-radius-sm);
         color: var(--sd-primary);
         font-weight: 600;
         font-size: 0.9rem;
+        overflow-wrap: anywhere;
     }
     .sd-ws-shift-item {
         padding: 1rem 1.15rem;
@@ -123,14 +126,20 @@
     .sd-ws-cod-amount {
         font-size: 1.5rem;
         font-weight: 700;
-        color: var(--sd-accent);
+        color: var(--sd-primary);
     }
 </style>
 
-<div class="sd-ws-head">
-    <h1>Ca làm việc và COD của tôi</h1>
-    <p>Mỗi đợt tối đa 20 đơn. Hoàn tất giao hàng, bàn giao đơn thất bại về kho và liên hệ Admin đóng đợt trước khi nhận đợt mới.</p>
-    <p style="margin: 0.35rem 0 0;"><a asp-action="Operations" style="color: var(--sd-primary); font-weight: 600;">Check-in/check-out, bàn giao hàng và xem kết quả chốt ca</a></p>
+<div class="sd-page-header">
+    <div>
+        <h1>Ca làm việc và COD của tôi</h1>
+        <p>Mỗi đợt tối đa 20 đơn. Hoàn tất giao hàng, bàn giao đơn thất bại về kho và liên hệ Admin đóng đợt trước khi nhận đợt mới.</p>
+    </div>
+    <div class="sd-page-header-actions">
+        <a asp-action="Operations" class="btn-secondary-premium" style="min-height: 44px;">
+            <i class="fas fa-calendar-check" aria-hidden="true"></i> Điểm danh &amp; bàn giao ca
+        </a>
+    </div>
 </div>
 
 <div class="glass sd-ws-card">
@@ -231,11 +240,11 @@
     <h2><i class="fas fa-money-bill-wave" style="color: var(--sd-accent);"></i> COD của tôi</h2>
     <div class="sd-ws-cod-summary">
         <div>
-            <div class="sd-field-label" style="color: #9A3412; margin-bottom: 0.2rem;">Tiền đang giữ đã xác minh</div>
+            <div class="sd-field-label" style="color: var(--sd-primary); margin-bottom: 0.2rem;">Tiền đang giữ đã xác minh</div>
             <div class="sd-ws-cod-amount sd-mono sd-tabular">@ViewBag.CodHeld đ</div>
         </div>
-        <p style="margin: 0; font-size: 0.875rem;">
-            <a asp-controller="Cod" asp-action="Index" class="btn-premium" style="min-height: 40px;">Xem số dư chi tiết, kê khai bàn giao và lịch sử COD</a>
-        </p>
+        <a asp-controller="Cod" asp-action="Index" class="btn-premium" style="min-height: 44px;">
+            <i class="fas fa-wallet" aria-hidden="true"></i> Xem số dư chi tiết, kê khai bàn giao và lịch sử COD
+        </a>
     </div>
 </div>

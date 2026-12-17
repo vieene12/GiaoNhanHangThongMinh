@@ -1,26 +1,67 @@
 @model IEnumerable<SDMS.Models.TaskHandover>
 @using SDMS.Services
 @{ ViewData["Title"] = "Kiểm đếm bàn giao và hoàn nhập"; }
-<h1>Kiểm đếm bàn giao và hoàn nhập</h1>
-<p>Admin chỉ nhận khi Shipper đã xác nhận giao lại. Chưa nhận thì trách nhiệm hàng vẫn thuộc Shipper.</p>
-@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
-@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
-<nav class="warehouse-actions"><a asp-action="Operations">Tồn kho và tạm giữ</a><a asp-action="History">Chứng từ hoàn nhập</a><a asp-controller="Admin" asp-action="ShiftOperations">Phê duyệt và chốt ca</a></nav>
+
+<div class="sd-page-header">
+    <div>
+        <h1>Kiểm đếm bàn giao và hoàn nhập</h1>
+        <p>Admin chỉ nhận khi Shipper đã xác nhận giao lại. Chưa nhận thì trách nhiệm hàng vẫn thuộc Shipper.</p>
+    </div>
+</div>
+
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>@error</span>
+    </div>
+}
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span>@success</span>
+    </div>
+}
+
+<nav class="warehouse-actions" aria-label="Điều hướng hoàn nhập">
+    <a asp-action="Operations"><i class="fas fa-boxes" aria-hidden="true"></i> Tồn kho và tạm giữ</a>
+    <a asp-action="History"><i class="fas fa-history" aria-hidden="true"></i> Chứng từ hoàn nhập</a>
+    <a asp-controller="Admin" asp-action="ShiftOperations"><i class="fas fa-calendar-check" aria-hidden="true"></i> Phê duyệt và chốt ca</a>
+</nav>
+
 @foreach (var item in Model)
 {
-    <section class="warehouse-section"><h2>@item.HanhTrinhNguon?.MaDonHang — @item.MaBanGiao</h2>
-    <p>@item.TrangThai; Shipper giữ: @item.MaShipperGiao; @item.SoKienDuKien kiện dự kiến.<br />@item.LyDo</p>
-    @if (item.TrangThai == TaskHandoverState.Requested || item.TrangThai == TaskHandoverState.Sent)
-    {
-        <form asp-action="ReceiveTaskReturn" method="post" class="warehouse-form"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
-            <label>Số kiện thực nhận<input name="soKien" type="number" min="0" max="100000" required /></label>
-            <label>Vị trí kho<input name="viTri" maxlength="100" required /></label>
-            <label>Biên bản kiểm đếm / ngoại lệ<textarea name="ghiChu" maxlength="500" required></textarea></label>
-            <label><input type="checkbox" name="chapNhanSaiLech" value="true" /> Admin chấp nhận sai lệch theo biên bản, đưa hàng vào tạm giữ để xử lý; không xác nhận đã nhận đủ.</label>
-            <button type="submit" class="btn-premium">Xác nhận nhận kho và lập phiếu hoàn nhập</button>
-        </form>
-    }
-    else if (item.TrangThai == TaskHandoverState.Completed || item.TrangThai == TaskHandoverState.ExceptionAccepted) { <p>Đã nhận: @item.SoKienThucNhan; Admin: @item.MaNguoiNhanKho; lúc @item.ThoiGianNhan<br />@item.GhiChuKiemDem</p> }
+    <section class="warehouse-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <h2 class="sd-mono" style="margin: 0;">@item.HanhTrinhNguon?.MaDonHang — @item.MaBanGiao</h2>
+            <span class="badge badge-info">@item.TrangThai</span>
+        </div>
+        <p>Shipper giữ: <strong class="sd-mono">@item.MaShipperGiao</strong>; <strong class="sd-mono">@item.SoKienDuKien</strong> kiện dự kiến.<br />@item.LyDo</p>
+        @if (item.TrangThai == TaskHandoverState.Requested || item.TrangThai == TaskHandoverState.Sent)
+        {
+            <form asp-action="ReceiveTaskReturn" method="post" class="warehouse-form" style="margin-top: 1rem;">
+                <input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
+                <div class="warehouse-form-grid">
+                    <label>Số kiện thực nhận <input name="soKien" type="number" min="0" max="100000" required /></label>
+                    <label>Vị trí kho <input name="viTri" maxlength="100" required /></label>
+                </div>
+                <label>Biên bản kiểm đếm / ngoại lệ <textarea name="ghiChu" maxlength="500" required></textarea></label>
+                <label><input type="checkbox" name="chapNhanSaiLech" value="true" /> Admin chấp nhận sai lệch theo biên bản, đưa hàng vào tạm giữ để xử lý; không xác nhận đã nhận đủ.</label>
+                <button type="submit" class="btn-premium"><i class="fas fa-check-double" aria-hidden="true"></i> Xác nhận nhận kho và lập phiếu hoàn nhập</button>
+            </form>
+        }
+        else if (item.TrangThai == TaskHandoverState.Completed || item.TrangThai == TaskHandoverState.ExceptionAccepted)
+        {
+            <p style="color: var(--sd-ink-muted); font-size: 0.88rem;">Đã nhận: <strong class="sd-mono">@item.SoKienThucNhan</strong>; Admin: <span class="sd-mono">@item.MaNguoiNhanKho</span>; lúc <span class="sd-mono">@item.ThoiGianNhan</span><br />@item.GhiChuKiemDem</p>
+        }
     </section>
 }
-@if (!Model.Any()) { <p>Chưa có yêu cầu bàn giao kho. Shipper cần xác nhận giao lại hàng hoặc Admin duyệt bàn giao nhiệm vụ đang giao.</p> }
+
+@if (!Model.Any())
+{
+    <div class="sd-empty-state">
+        <i class="fas fa-inbox" aria-hidden="true"></i>
+        <p>Chưa có yêu cầu bàn giao kho. Shipper cần xác nhận giao lại hàng hoặc Admin duyệt bàn giao nhiệm vụ đang giao.</p>
+    </div>
+}

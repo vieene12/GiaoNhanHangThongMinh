@@ -1,192 +1,377 @@
 @model SDMS.Models.AdminDashboardViewModel
+@using System.Text.Json
 @{
-    ViewData["Title"] = "Bảng Điều Khiển Quản Trị";
+    ViewData["Title"] = "Tổng quan Quản trị";
 }
 
 @functions {
     public string GetActionBadgeClass(string action)
     {
         if (string.IsNullOrEmpty(action)) return "badge-neutral";
-        if (action.Contains("Thêm") || action.Contains("Tạo") || action.Contains("Nhập"))
+        if (action.Contains("Thêm") || action.Contains("Tạo") || action.Contains("Nhập") || action.Contains("chấp thuận") || action.Contains("thành công"))
             return "badge-success";
-        if (action.Contains("Sửa") || action.Contains("Cập nhật") || action.Contains("Thay đổi"))
+        if (action.Contains("Sửa") || action.Contains("Cập nhật") || action.Contains("Thay đổi") || action.Contains("Kiểm định"))
             return "badge-info";
-        if (action.Contains("Xóa") || action.Contains("Hủy") || action.Contains("Bảo trì"))
-            return "badge-error";
+        if (action.Contains("Xóa") || action.Contains("Hủy") || action.Contains("Khóa") || action.Contains("Từ chối") || action.Contains("thất bại"))
+            return "badge-danger";
         return "badge-neutral";
     }
 
-    public string GetActionIcon(string action)
+    public string GetInitial(string? name)
     {
-        if (string.IsNullOrEmpty(action)) return "fa-cog";
-        if (action.Contains("Thêm") || action.Contains("Tạo") || action.Contains("Nhập"))
-            return "fa-plus-circle";
-        if (action.Contains("Sửa") || action.Contains("Cập nhật") || action.Contains("Thay đổi"))
-            return "fa-edit";
-        if (action.Contains("Xóa") || action.Contains("Hủy") || action.Contains("Bảo trì"))
-            return "fa-trash-alt";
-        return "fa-cog";
+        if (string.IsNullOrWhiteSpace(name)) return "S";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[^1][0].ToString().ToUpperInvariant() : "S";
     }
 }
 
-<!-- 1. Precision Dispatch Teal Command Header -->
-<section class="sd-adm-hero" aria-label="Trung tâm điều hành quản trị">
-    <div>
-        <div class="sd-adm-status-pill">
-            <span class="sd-adm-status-dot" aria-hidden="true"></span>
-            Hệ thống vận hành ổn định · <span class="sd-mono sd-tabular">@DateTime.Now.ToString("dd/MM/yyyy")</span>
-        </div>
-        <h1>Bảng Điều Khiển Quản Trị</h1>
-        <p>Theo dõi tổng quan doanh thu COD, hiệu suất giao nhận và điều phối kho bãi toàn quốc theo thời gian thực.</p>
-    </div>
-
-    <div class="sd-adm-hero-actions">
-        <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-btn sd-btn-accent">
-            <i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công giao
-        </a>
-        <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-btn sd-btn-ghost-dark">
-            <i class="fas fa-exchange-alt" aria-hidden="true"></i> Chuyển kho
-        </a>
-        <a asp-controller="Admin" asp-action="OrderReport" class="sd-btn sd-btn-ghost-dark">
-            <i class="fas fa-chart-line" aria-hidden="true"></i> Báo cáo
-        </a>
-    </div>
-</section>
-
-<!-- 2. Balanced 4-Column KPI Grid -->
-<section class="sd-adm-kpi-grid" aria-label="Chỉ số vận hành chính">
-    <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-success);">
-        <div class="sd-adm-kpi-top">
-            <span class="sd-adm-kpi-label">Doanh thu thu hộ (COD)</span>
-            <span class="sd-adm-kpi-icon" style="background: var(--sd-success-soft); color: var(--sd-success); border: 1px solid var(--sd-success-border);" aria-hidden="true">
-                <i class="fas fa-wallet"></i>
-            </span>
-        </div>
-        <div class="sd-adm-kpi-val sd-mono sd-tabular">@string.Format("{0:N0} đ", Model.TotalRevenue)</div>
-        <div class="sd-adm-kpi-sub" style="color: var(--sd-success);">
-            <i class="fas fa-check-circle" aria-hidden="true"></i> Tổng tiền mặt đã thu
-        </div>
-    </div>
-
-    <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-primary);">
-        <div class="sd-adm-kpi-top">
-            <span class="sd-adm-kpi-label">Tỷ lệ lần giao khách thành công</span>
-            <span class="sd-adm-kpi-icon" style="background: var(--sd-primary-soft); color: var(--sd-primary); border: 1px solid var(--sd-primary-border);" aria-hidden="true">
-                <i class="fas fa-percent"></i>
-            </span>
-        </div>
-        <div class="sd-adm-kpi-val sd-mono sd-tabular">@Model.SuccessRate%</div>
-        <div style="width: 100%; height: 6px; background: var(--sd-surface-muted); border-radius: var(--sd-radius-pill); overflow: hidden; margin-top: 0.25rem;">
-            <div style="width: @Model.SuccessRate%; height: 100%; background: var(--sd-primary); border-radius: var(--sd-radius-pill);"></div>
-        </div>
-    </div>
-
-    <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-info);">
-        <div class="sd-adm-kpi-top">
-            <span class="sd-adm-kpi-label">Shipper hoạt động</span>
-            <span class="sd-adm-kpi-icon" style="background: var(--sd-info-soft); color: var(--sd-info); border: 1px solid var(--sd-info-border);" aria-hidden="true">
-                <i class="fas fa-user-check"></i>
-            </span>
-        </div>
-        <div class="sd-adm-kpi-val sd-mono sd-tabular">@Model.ActiveShippers</div>
-        <div class="sd-adm-kpi-sub">
-            <i class="fas fa-shipping-fast" aria-hidden="true"></i> Đang trong ca làm việc
-        </div>
-    </div>
-
-    <div class="sd-adm-kpi" style="--kpi-accent: var(--sd-danger);">
-        <div class="sd-adm-kpi-top">
-            <span class="sd-adm-kpi-label">Đơn hàng tồn kho</span>
-            <span class="sd-adm-kpi-icon" style="background: var(--sd-danger-soft); color: var(--sd-danger); border: 1px solid var(--sd-danger-border);" aria-hidden="true">
-                <i class="fas fa-exclamation-triangle"></i>
-            </span>
-        </div>
-        <div class="sd-adm-kpi-val sd-mono sd-tabular">@Model.PendingBacklog</div>
-        <div class="sd-adm-kpi-sub" style="color: var(--sd-danger);">
-            <i class="fas fa-exclamation-circle" aria-hidden="true"></i> Cần xử lý điều phối
-        </div>
-    </div>
-</section>
-
-<!-- 3. Portal 3-Group Navigation Hub (Khớp 100% cây thư mục Sidebar) -->
-<section class="sd-portal-hub-grid" aria-label="Điều hướng theo nhóm nghiệp vụ">
-    <div class="sd-portal-hub-card">
-        <div class="sd-portal-hub-head">
-            <span class="sd-adm-quick-ico" aria-hidden="true"><i class="fas fa-folder-tree"></i></span>
-            <h3>Quản lý Danh mục</h3>
-        </div>
-        <div class="sd-portal-hub-links">
-            <a asp-controller="Admin" asp-action="Staff" class="sd-portal-hub-link"><i class="fas fa-users-cog" aria-hidden="true"></i> Nhân sự</a>
-            <a asp-controller="Admin" asp-action="Customers" class="sd-portal-hub-link"><i class="fas fa-user-friends" aria-hidden="true"></i> Khách hàng</a>
-            <a asp-controller="Admin" asp-action="Warehouses" class="sd-portal-hub-link"><i class="fas fa-warehouse" aria-hidden="true"></i> Kho bãi</a>
-            <a asp-controller="Admin" asp-action="Categories" class="sd-portal-hub-link"><i class="fas fa-tags" aria-hidden="true"></i> Nhóm hàng</a>
-            <a asp-controller="Admin" asp-action="Routes" class="sd-portal-hub-link"><i class="fas fa-route" aria-hidden="true"></i> Tuyến đường</a>
-            <a asp-controller="Admin" asp-action="Shifts" class="sd-portal-hub-link"><i class="fas fa-clock" aria-hidden="true"></i> Ca làm việc</a>
-        </div>
-    </div>
-
-    <div class="sd-portal-hub-card">
-        <div class="sd-portal-hub-head">
-            <span class="sd-adm-quick-ico" style="background: var(--sd-accent-soft); color: var(--sd-accent); border: 1px solid var(--sd-accent-border);" aria-hidden="true"><i class="fas fa-diagram-project"></i></span>
-            <h3>Điều phối &amp; Vận hành</h3>
-        </div>
-        <div class="sd-portal-hub-links" style="grid-template-columns: 1fr;">
-            <a asp-controller="Admin" asp-action="WarehouseAssignments" class="sd-portal-hub-link"><i class="fas fa-user-tag" style="color: var(--sd-accent);" aria-hidden="true"></i> Phân công kho</a>
-            <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-portal-hub-link"><i class="fas fa-truck-loading" style="color: var(--sd-accent);" aria-hidden="true"></i> Phân công giao hàng</a>
-            <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-portal-hub-link"><i class="fas fa-exchange-alt" style="color: var(--sd-accent);" aria-hidden="true"></i> Điều chuyển liên kho</a>
-        </div>
-    </div>
-
-    <div class="sd-portal-hub-card">
-        <div class="sd-portal-hub-head">
-            <span class="sd-adm-quick-ico" style="background: var(--sd-success-soft); color: var(--sd-success); border: 1px solid var(--sd-success-border);" aria-hidden="true"><i class="fas fa-chart-pie"></i></span>
-            <h3>Báo cáo &amp; Hệ thống</h3>
-        </div>
-        <div class="sd-portal-hub-links" style="grid-template-columns: 1fr;">
-            <a asp-controller="Admin" asp-action="OrderReport" class="sd-portal-hub-link"><i class="fas fa-chart-line" style="color: var(--sd-success);" aria-hidden="true"></i> Báo cáo &amp; Thống kê COD</a>
-            <a asp-controller="Admin" asp-action="AuditLogs" class="sd-portal-hub-link"><i class="fas fa-clipboard-list" style="color: var(--sd-success);" aria-hidden="true"></i> Nhật ký hoạt động</a>
-            <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link"><i class="fas fa-user-circle" style="color: var(--sd-success);" aria-hidden="true"></i> Thông tin cá nhân</a>
-        </div>
-    </div>
-</section>
-
-<!-- 4. Recent Activity Log Panel -->
-<section class="glass" style="padding: 1.5rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 1rem;">
+<div class="sd-adm-v2">
+    <!-- 1. Flat Command Header -->
+    <section class="sd-adm-v2-hero" aria-label="Trung tâm điều hành quản trị">
         <div>
-            <h2 style="font-size: 1.25rem; margin: 0;">Nhật ký Hoạt động Hệ thống</h2>
-            <p style="font-size: 0.875rem; color: var(--sd-ink-muted); margin: 0.25rem 0 0;">Ghi nhận các tác vụ quản trị và điều phối cốt lõi gần đây</p>
+            <div class="sd-adm-v2-pill">
+                <span class="sd-adm-v2-dot" aria-hidden="true"></span>
+                <span>Hệ thống vận hành ổn định · <span class="sd-mono">@DateTime.Now.ToString("dd/MM/yyyy")</span></span>
+            </div>
+            <h1>Tổng quan Điều hành</h1>
+            <p>Theo dõi hiệu suất giao nhận, tồn kho cần điều phối và hoạt động hệ thống theo thời gian thực.</p>
         </div>
-        <a asp-action="AuditLogs" class="sd-btn sd-btn-outline">
-            Xem toàn bộ lịch sử <i class="fas fa-arrow-right" aria-hidden="true"></i>
-        </a>
-    </div>
+        <div class="sd-adm-v2-hero-actions">
+            <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-btn sd-btn-accent">
+                <i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công giao
+            </a>
+            <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-adm-v2-ghost">
+                <i class="fas fa-exchange-alt" aria-hidden="true"></i> Chuyển kho
+            </a>
+            <a asp-controller="Admin" asp-action="OrderReport" class="sd-adm-v2-ghost">
+                <i class="fas fa-chart-bar" aria-hidden="true"></i> Báo cáo
+            </a>
+        </div>
+    </section>
 
-    <div style="overflow-x: auto;">
-        <table class="premium-table">
-            <thead>
-                <tr>
-                    <th>Thời gian</th>
-                    <th>Người thực hiện</th>
-                    <th>Hành động</th>
-                    <th>Chi tiết tác động</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var log in Model.RecentLogs)
-                {
-                    <tr>
-                        <td class="sd-mono sd-tabular" style="font-size: 0.825rem; color: var(--sd-ink-muted); white-space: nowrap;">@log.ThoiGian.ToString("dd/MM/yyyy HH:mm:ss")</td>
-                        <td style="font-weight: 700;">@log.NhanVien?.HoTen</td>
-                        <td>
-                            <span class="badge @GetActionBadgeClass(log.HanhDong)">
-                                <i class="fas @GetActionIcon(log.HanhDong)" aria-hidden="true"></i> @log.HanhDong
-                            </span>
-                        </td>
-                        <td style="color: var(--sd-ink-muted); font-size: 0.9rem;">@log.DuLieuTacDong</td>
-                    </tr>
+    <!-- 2. Clean 4-Column KPI Row -->
+    <section class="sd-adm-v2-kpis" aria-label="Chỉ số vận hành chính">
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--success">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Doanh thu cước vận chuyển</span>
+                <span class="sd-adm-v2-ico sd-ico-success" aria-hidden="true"><i class="fas fa-coins"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@string.Format("{0:N0} đ", Model.TotalRevenue)</div>
+            <div class="sd-adm-v2-kpi-foot">Tổng phí ship các đơn giao thành công</div>
+        </div>
+
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--primary">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Tỷ lệ giao thành công</span>
+                <span class="sd-adm-v2-ico sd-ico-primary" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.SuccessRate%</div>
+            <div class="sd-adm-v2-progress" aria-hidden="true">
+                <div style="width: @Math.Clamp(Model.SuccessRate, 0, 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%;"></div>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--info">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Shipper hoạt động</span>
+                <span class="sd-adm-v2-ico sd-ico-info" aria-hidden="true"><i class="fas fa-user-check"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.ActiveShippers</div>
+            <div class="sd-adm-v2-kpi-foot">Nhân sự giao hàng đang làm việc</div>
+        </div>
+
+        <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-adm-v2-kpi sd-adm-v2-kpi--warn sd-adm-v2-kpi-link">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Đơn tồn kho chờ xử lý</span>
+                <span class="sd-adm-v2-ico sd-ico-warn" aria-hidden="true"><i class="fas fa-boxes-stacked"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.PendingBacklog</div>
+            <div class="sd-adm-v2-kpi-foot" style="color: #B45309; font-weight: 600;">
+                Mở điều phối ngay <i class="fas fa-arrow-right" aria-hidden="true"></i>
+            </div>
+        </a>
+    </section>
+
+    <!-- 2.5 Action Queue Strip (Việc cần xử lý ngay) -->
+    <section class="sd-adm-v2-queue" aria-label="Hàng đợi việc cần xử lý ngay">
+        <a asp-controller="Warehouse" asp-action="Operations" asp-route-filter="pending" class="sd-adm-v2-qitem @(Model.PendingInspectionCount > 0 ? "is-alert" : "")">
+            <span class="sd-adm-v2-qico"><i class="fas fa-clipboard-check" aria-hidden="true"></i></span>
+            <span class="sd-adm-v2-qtext">
+                <strong>Chờ kiểm định / tạm giữ</strong>
+                <small>Nghiệp vụ kho đầu vào</small>
+            </span>
+            <span class="sd-adm-v2-qcount sd-mono">@Model.PendingInspectionCount</span>
+        </a>
+        <a asp-controller="Admin" asp-action="DeliveryAssignments" class="sd-adm-v2-qitem @(Model.PendingDispatchCount > 0 ? "is-warn" : "")">
+            <span class="sd-adm-v2-qico"><i class="fas fa-truck-fast" aria-hidden="true"></i></span>
+            <span class="sd-adm-v2-qtext">
+                <strong>Chờ phân công giao</strong>
+                <small>Đơn đã nhập kho sẵn sàng</small>
+            </span>
+            <span class="sd-adm-v2-qcount sd-mono">@Model.PendingDispatchCount</span>
+        </a>
+        <a asp-controller="Cod" asp-action="Index" class="sd-adm-v2-qitem @(Model.PendingCodConfirmCount > 0 ? "is-alert" : "")">
+            <span class="sd-adm-v2-qico"><i class="fas fa-money-bill-transfer" aria-hidden="true"></i></span>
+            <span class="sd-adm-v2-qtext">
+                <strong>Phiếu COD chờ kiểm đếm</strong>
+                <small>Shipper kê khai nộp tiền</small>
+            </span>
+            <span class="sd-adm-v2-qcount sd-mono">@Model.PendingCodConfirmCount</span>
+        </a>
+        <a asp-controller="Admin" asp-action="WarehouseTransfers" class="sd-adm-v2-qitem @(Model.PendingTransferIssueCount > 0 ? "is-alert" : "")">
+            <span class="sd-adm-v2-qico"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></span>
+            <span class="sd-adm-v2-qtext">
+                <strong>Sự cố chuyển kho</strong>
+                <small>Sai lệch chờ Admin xử lý</small>
+            </span>
+            <span class="sd-adm-v2-qcount sd-mono">@Model.PendingTransferIssueCount</span>
+        </a>
+    </section>
+
+    <!-- 2.8 Visual Charts Row: 14-Day Order Trend + Status Distribution -->
+    <section class="sd-adm-v2-charts" aria-label="Biểu đồ xu hướng và phân bổ trạng thái">
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head" style="margin-bottom: 0.75rem;">
+                <div>
+                    <h2>Lưu lượng đơn hàng (14 ngày)</h2>
+                    <p>Giai đoạn <span class="sd-mono">@Model.TrendRangeLabel</span></p>
+                </div>
+                <a asp-controller="DemandForecast" asp-action="Index" class="sd-btn sd-btn-outline sd-btn-sm">
+                    Dự báo AI <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+            <div class="sd-adm-v2-chart-box">
+                <canvas id="admTrendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head" style="margin-bottom: 0.75rem;">
+                <div>
+                    <h2>Phân bổ trạng thái</h2>
+                    <p>Tổng cộng <strong class="sd-mono">@Model.TotalOrders.ToString("N0")</strong> vận đơn</p>
+                </div>
+                <a asp-controller="Admin" asp-action="OrderReport" class="sd-btn sd-btn-outline sd-btn-sm">
+                    Chi tiết
+                </a>
+            </div>
+            <div class="sd-adm-v2-donut-wrap">
+                <div class="sd-adm-v2-donut-box">
+                    <canvas id="admStatusChart"></canvas>
+                    <div class="sd-adm-v2-donut-center" aria-hidden="true">
+                        <strong class="sd-mono">@Model.TotalOrders.ToString("N0")</strong>
+                        <span>Tổng đơn</span>
+                    </div>
+                </div>
+                <div class="sd-adm-v2-donut-legend">
+                    @foreach (var g in Model.StatusGroups)
+                    {
+                        var pct = Model.TotalOrders > 0 ? (double)g.Count / Model.TotalOrders * 100 : 0;
+                        <div class="sd-adm-v2-legend-row">
+                            <span class="sd-adm-v2-legend-dot" style="background: @g.Color;"></span>
+                            <span class="sd-adm-v2-legend-label">@g.Label</span>
+                            <strong class="sd-mono">@g.Count</strong>
+                            <span class="sd-mono sd-cod-muted">@pct.ToString("0.0")%</span>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Balanced 2-Column Workspace: Activity Feed + AI & Quick Ops -->
+    <section class="sd-adm-v2-grid">
+        <!-- Left: Recent Activity Log -->
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head">
+                <div>
+                    <h2>Nhật ký hoạt động gần đây</h2>
+                    <p>10 tác vụ quản trị và vận hành mới nhất trên toàn hệ thống</p>
+                </div>
+                <a asp-action="AuditLogs" class="sd-btn sd-btn-outline sd-btn-sm">
+                    Xem tất cả <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <div style="overflow-x: auto;">
+                <table class="premium-table sd-cod-table">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người thực hiện</th>
+                            <th>Hành động</th>
+                            <th>Đối tượng</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var log in Model.RecentLogs)
+                        {
+                            var actorName = log.NhanVien?.HoTen ?? "Hệ thống";
+                            <tr>
+                                <td class="sd-mono sd-cod-muted" style="white-space: nowrap;">@log.ThoiGian.ToString("HH:mm · dd/MM")</td>
+                                <td>
+                                    <div class="sd-adm-v2-actor">
+                                        <span class="sd-adm-v2-avatar" aria-hidden="true">@GetInitial(actorName)</span>
+                                        <span>@actorName</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="badge @GetActionBadgeClass(log.HanhDong)">@log.HanhDong</span>
+                                </td>
+                                <td class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="@log.DuLieuTacDong">
+                                    @log.DuLieuTacDong
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.RecentLogs.Any())
+                        {
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 2.5rem 1rem; color: var(--sd-ink-muted);">
+                                    Chưa có nhật ký hoạt động nào được ghi nhận.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Right: AI Center + Quick Daily Operations -->
+        <div class="sd-adm-v2-side">
+            <div class="sd-adm-v2-card">
+                <div class="sd-adm-v2-card-head" style="margin-bottom: 0.85rem;">
+                    <div>
+                        <h2>Trung tâm AI &amp; Phân tích</h2>
+                        <p>Dự báo quá tải, hiệu suất 63 kho và hỏi đáp tức thì</p>
+                    </div>
+                </div>
+                <div class="sd-adm-v2-ai-list">
+                    <a asp-controller="DemandForecast" asp-action="Index" class="sd-adm-v2-ai-item">
+                        <span class="sd-adm-v2-ico sd-ico-primary" aria-hidden="true"><i class="fas fa-chart-area"></i></span>
+                        <div>
+                            <strong>Dự báo nhu cầu &amp; quá tải kho</strong>
+                            <small>Dự báo 7/30 ngày và đề xuất điều chuyển</small>
+                        </div>
+                        <i class="fas fa-chevron-right sd-adm-v2-chevron" aria-hidden="true"></i>
+                    </a>
+                    <a asp-controller="OperationsAnalytics" asp-action="Index" class="sd-adm-v2-ai-item">
+                        <span class="sd-adm-v2-ico sd-ico-success" aria-hidden="true"><i class="fas fa-chart-pie"></i></span>
+                        <div>
+                            <strong>Phân tích hiệu suất vận hành</strong>
+                            <small>So sánh 63 kho &amp; năng suất Shipper</small>
+                        </div>
+                        <i class="fas fa-chevron-right sd-adm-v2-chevron" aria-hidden="true"></i>
+                    </a>
+                    <a asp-controller="OperationsAssistant" asp-action="Index" class="sd-adm-v2-ai-item">
+                        <span class="sd-adm-v2-ico sd-ico-info" aria-hidden="true"><i class="fas fa-robot"></i></span>
+                        <div>
+                            <strong>Trợ lý AI vận hành</strong>
+                            <small>Chatbox tra cứu nhanh số liệu thực tế</small>
+                        </div>
+                        <i class="fas fa-chevron-right sd-adm-v2-chevron" aria-hidden="true"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="sd-adm-v2-card">
+                <div class="sd-adm-v2-card-head" style="margin-bottom: 0.85rem;">
+                    <div>
+                        <h2>Tác nghiệp nhanh</h2>
+                        <p>Các màn hình xử lý thường xuyên trong ca</p>
+                    </div>
+                </div>
+                <div class="sd-adm-v2-quick-grid">
+                    <a asp-controller="Warehouse" asp-action="Operations" class="sd-adm-v2-quick">
+                        <i class="fas fa-clipboard-check" aria-hidden="true"></i>
+                        <span>Kiểm định &amp; phí</span>
+                    </a>
+                    <a asp-controller="Warehouse" asp-action="DeliveryHandover" class="sd-adm-v2-quick">
+                        <i class="fas fa-box-open" aria-hidden="true"></i>
+                        <span>Xuất kho giao</span>
+                    </a>
+                    <a asp-controller="Admin" asp-action="ShiftOperations" class="sd-adm-v2-quick">
+                        <i class="fas fa-calendar-check" aria-hidden="true"></i>
+                        <span>Quản lý ca</span>
+                    </a>
+                    <a asp-controller="Cod" asp-action="Index" class="sd-adm-v2-quick">
+                        <i class="fas fa-wallet" aria-hidden="true"></i>
+                        <span>COD &amp; đối soát</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        if (typeof Chart === 'undefined') return;
+
+        const trend = @Html.Raw(JsonSerializer.Serialize(Model.DailyTrend.Select(p => new { label = p.Label, count = p.Count })));
+        const trendCanvas = document.getElementById('admTrendChart');
+        if (trendCanvas && trend.length > 0) {
+            new Chart(trendCanvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: trend.map(x => x.label),
+                    datasets: [{
+                        label: 'Số đơn hàng',
+                        data: trend.map(x => x.count),
+                        backgroundColor: '#0F4C5C',
+                        hoverBackgroundColor: '#0284C7',
+                        borderRadius: 6,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+                        y: { beginAtZero: true, grid: { color: '#EAF0F2' }, ticks: { precision: 0, font: { size: 11 } } }
+                    }
                 }
-            </tbody>
-        </table>
-    </div>
-</section>
+            });
+        }
+
+        const groups = @Html.Raw(JsonSerializer.Serialize(Model.StatusGroups.Select(g => new { label = g.Label, count = g.Count, color = g.Color })));
+        const statusCanvas = document.getElementById('admStatusChart');
+        if (statusCanvas && groups.length > 0) {
+            const total = groups.reduce((s, g) => s + g.count, 0);
+            new Chart(statusCanvas.getContext('2d'), {
+                type: 'doughnut',
+                data: {
+                    labels: groups.map(g => g.label),
+                    datasets: [{
+                        data: groups.map(g => g.count),
+                        backgroundColor: groups.map(g => g.color),
+                        borderWidth: 2,
+                        borderColor: '#FFFFFF',
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => {
+                                    const v = ctx.parsed || 0;
+                                    const pct = total > 0 ? ((v / total) * 100).toFixed(1) : '0.0';
+                                    return ` ${ctx.label}: ${v} đơn (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    })();
+</script>
+}

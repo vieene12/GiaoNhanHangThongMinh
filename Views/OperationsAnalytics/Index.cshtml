@@ -1,0 +1,587 @@
+@model SDMS.Models.OperationsAnalyticsDto
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Phân tích hiệu suất vận hành";
+    string FormatDelta(decimal delta, string suffix = "%") => delta > 0 ? $"+{delta:N1}{suffix}" : $"{delta:N1}{suffix}";
+    string DeltaClass(decimal delta, bool higherIsBetter) =>
+        delta == 0 ? "sd-oa-delta-flat"
+        : (delta > 0 == higherIsBetter) ? "sd-oa-delta-good" : "sd-oa-delta-bad";
+
+    var abnormalCount = Model.Warehouses.Count(w => w.HealthStatus == "Bất thường");
+    var watchCount = Model.Warehouses.Count(w => w.HealthStatus == "Cần theo dõi");
+    var healthyCount = Model.Warehouses.Count - abnormalCount - watchCount;
+
+    var topLoadWarehouses = Model.Warehouses
+        .OrderByDescending(w => w.UtilizationPercent)
+        .ThenByDescending(w => w.CurrentStockPackages)
+        .Take(8)
+        .Select(w => new { name = w.WarehouseName.Replace("Kho ", ""), id = w.WarehouseId, util = w.UtilizationPercent, status = w.HealthStatus })
+        .ToList();
+
+    var shipperChartData = Model.Shippers
+        .OrderByDescending(s => s.TotalJourneys)
+        .Take(10)
+        .Select(s => new { name = s.ShipperName, rate = s.SuccessRate, total = s.TotalJourneys, tier = s.ProductivityTier })
+        .ToList();
+
+    string GetInitial(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "S";
+        var parts = name.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length > 0 ? parts[^1][0].ToString().ToUpperInvariant() : "S";
+    }
+}
+
+<div class="sd-adm-v2">
+    <!-- 1. Flat Command Header -->
+    <section class="sd-adm-v2-hero" aria-label="Phân tích hiệu suất vận hành">
+        <div>
+            <div class="sd-adm-v2-pill">
+                <span class="sd-adm-v2-dot" aria-hidden="true"></span>
+                <span>Kỳ thống kê: <span class="sd-mono">@Model.FromDate.ToString("dd/MM/yyyy") – @Model.ToDate.ToString("dd/MM/yyyy")</span></span>
+            </div>
+            <h1>Phân tích Hiệu suất Vận hành</h1>
+            <p>Đánh giá hiệu suất @Model.Warehouses.Count kho, tỷ lệ giao/hoàn hàng, năng suất Shipper và cảnh báo bất thường theo dữ liệu thực tế.</p>
+        </div>
+        <div class="sd-adm-v2-hero-actions">
+            <a asp-controller="DemandForecast" asp-action="Index" class="sd-adm-v2-ghost">
+                <i class="fas fa-chart-area" aria-hidden="true"></i> Dự báo quá tải
+            </a>
+            <a asp-controller="OperationsAssistant" asp-action="Index" class="sd-btn sd-btn-accent">
+                <i class="fas fa-robot" aria-hidden="true"></i> Hỏi Trợ lý AI
+            </a>
+        </div>
+    </section>
+
+    <!-- 2. Compact Filter Bar -->
+    <section class="sd-adm-v2-card sd-oa-filter-card" aria-label="Bộ lọc phân tích">
+        <form method="get" asp-action="Index" class="sd-oa-filter-grid">
+            <div>
+                <label for="rangeDays" class="sd-field-label">Chu kỳ nhanh</label>
+                <select id="rangeDays" name="rangeDays" class="form-select form-select-sm">
+                    <option value="7" selected="@(Model.RangeDays == 7)">7 ngày qua</option>
+                    <option value="30" selected="@(Model.RangeDays == 30)">30 ngày qua</option>
+                    <option value="90" selected="@(Model.RangeDays == 90)">90 ngày qua</option>
+                    <option value="365" selected="@(Model.RangeDays == 365)">365 ngày qua</option>
+                </select>
+            </div>
+            <div>
+                <label for="fromDate" class="sd-field-label">Từ ngày</label>
+                <input id="fromDate" type="date" name="fromDate" class="form-control form-control-sm sd-mono" value="@Model.FromDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label for="toDate" class="sd-field-label">Đến ngày</label>
+                <input id="toDate" type="date" name="toDate" class="form-control form-control-sm sd-mono" value="@Model.ToDate.ToString("yyyy-MM-dd")" />
+            </div>
+            <div>
+                <label for="warehouseId" class="sd-field-label">Kho chính</label>
+                <select id="warehouseId" name="warehouseId" class="form-select form-select-sm">
+                    <option value="">Tất cả @Model.AllWarehouses.Count kho</option>
+                    @foreach (var wh in Model.AllWarehouses)
+                    {
+                        <option value="@wh.MaKhoHang" selected="@(wh.MaKhoHang == Model.WarehouseId)">@wh.TenKho</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="compareWarehouseId" class="sd-field-label">So sánh kho</label>
+                <select id="compareWarehouseId" name="compareWarehouseId" class="form-select form-select-sm">
+                    <option value="">Không so sánh</option>
+                    @foreach (var wh in Model.AllWarehouses)
+                    {
+                        <option value="@wh.MaKhoHang" selected="@(wh.MaKhoHang == Model.CompareWarehouseId)">@wh.TenKho</option>
+                    }
+                </select>
+            </div>
+            <div class="sd-oa-filter-submit">
+                <button type="submit" class="sd-btn sd-btn-primary sd-btn-sm" style="width: 100%;">
+                    <i class="fas fa-filter" aria-hidden="true"></i> Phân tích
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <!-- 3. Executive 4-Column KPI Row -->
+    <section class="sd-adm-v2-kpis" aria-label="Tổng quan tỷ lệ giao hàng">
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--success">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Giao thành công</span>
+                <span class="sd-adm-v2-ico sd-ico-success" aria-hidden="true"><i class="fas fa-circle-check"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.Summary.SuccessRate.ToString("N1")%</div>
+            <div class="sd-oa-kpi-foot">
+                <span>@Model.Summary.SucceededCount.ToString("N0") đơn</span>
+                <span class="sd-oa-delta @DeltaClass(Model.Comparison.SuccessRateDelta, true)">@FormatDelta(Model.Comparison.SuccessRateDelta)</span>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--danger">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Giao thất bại</span>
+                <span class="sd-adm-v2-ico sd-ico-danger" aria-hidden="true"><i class="fas fa-circle-xmark"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.Summary.FailureRate.ToString("N1")%</div>
+            <div class="sd-oa-kpi-foot">
+                <span>@Model.Summary.FailedCount.ToString("N0") đơn</span>
+                <span class="sd-oa-delta @DeltaClass(Model.Comparison.FailureRateDelta, false)">@FormatDelta(Model.Comparison.FailureRateDelta)</span>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--warn">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Giao lại (lần ≥ 2)</span>
+                <span class="sd-adm-v2-ico sd-ico-warn" aria-hidden="true"><i class="fas fa-rotate-left"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.Summary.RedeliveryRate.ToString("N1")%</div>
+            <div class="sd-oa-kpi-foot">
+                <span>@Model.Summary.RedeliveryCount.ToString("N0")/@Model.Summary.TotalCustomerJourneys.ToString("N0") lượt</span>
+                <span class="sd-oa-delta @DeltaClass(Model.Comparison.RedeliveryRateDelta, false)">@FormatDelta(Model.Comparison.RedeliveryRateDelta)</span>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-kpi sd-adm-v2-kpi--info">
+            <div class="sd-adm-v2-kpi-head">
+                <span>Hoàn người gửi</span>
+                <span class="sd-adm-v2-ico sd-ico-info" aria-hidden="true"><i class="fas fa-undo"></i></span>
+            </div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.Summary.ReturnRate.ToString("N1")%</div>
+            <div class="sd-oa-kpi-foot">
+                <span>@((Model.Summary.ReturnSucceededCount + Model.Summary.ReturnFailedCount).ToString("N0")) đơn hoàn</span>
+                <span class="sd-oa-delta @DeltaClass(Model.Comparison.ReturnRateDelta, false)">@FormatDelta(Model.Comparison.ReturnRateDelta)</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Visual Charts Row -->
+    <section class="sd-oa-charts-grid" aria-label="Biểu đồ trực quan hiệu suất">
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head" style="margin-bottom: 0.75rem;">
+                <div>
+                    <h2>Top kho có tỷ lệ tải cao nhất</h2>
+                    <p>Mức sử dụng sức chứa hiện tại (%)</p>
+                </div>
+                <span class="badge @(abnormalCount > 0 ? "badge-danger" : "badge-success")">@abnormalCount bất thường · @watchCount theo dõi</span>
+            </div>
+            <div class="sd-oa-chart-box">
+                <canvas id="oaWarehouseLoadChart"></canvas>
+            </div>
+        </div>
+
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head" style="margin-bottom: 0.75rem;">
+                <div>
+                    <h2>Tỷ lệ giao thành công theo Shipper</h2>
+                    <p>Top @shipperChartData.Count nhân sự có sản lượng cao nhất kỳ</p>
+                </div>
+                <span class="sd-cod-muted">So với kỳ @Model.Comparison.PreviousFrom.ToString("dd/MM")–@Model.Comparison.PreviousTo.ToString("dd/MM")</span>
+            </div>
+            <div class="sd-oa-chart-box">
+                <canvas id="oaShipperRateChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Optional 2-Warehouse Comparison -->
+    @if (Model.SelectedWarehouse is { } whA && Model.ComparedWarehouse is { } whB)
+    {
+        <section class="sd-adm-v2-card" aria-label="So sánh trực tiếp hai kho">
+            <div class="sd-adm-v2-card-head">
+                <div>
+                    <h2>So sánh trực tiếp 2 kho</h2>
+                    <p>Đối chiếu sức chứa, lưu lượng và tỷ lệ giao giữa 2 kho được chọn</p>
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="premium-table sd-cod-table">
+                    <thead>
+                        <tr>
+                            <th>Chỉ số</th>
+                            <th style="text-align: right;">@whA.WarehouseName <span class="sd-mono sd-cod-muted">(@whA.WarehouseId)</span></th>
+                            <th style="text-align: right;">@whB.WarehouseName <span class="sd-mono sd-cod-muted">(@whB.WarehouseId)</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Tồn kho / Sức chứa</td><td class="sd-mono" style="text-align: right;"><strong>@whA.CurrentStockPackages / @whA.Capacity</strong> (@whA.UtilizationPercent%)</td><td class="sd-mono" style="text-align: right;"><strong>@whB.CurrentStockPackages / @whB.Capacity</strong> (@whB.UtilizationPercent%)</td></tr>
+                        <tr><td>Nhập / Xuất trong kỳ</td><td class="sd-mono" style="text-align: right;">@whA.ReceiptsCount / @whA.ExportsCount</td><td class="sd-mono" style="text-align: right;">@whB.ReceiptsCount / @whB.ExportsCount</td></tr>
+                        <tr><td>Tỷ lệ giao thành công</td><td class="sd-mono" style="text-align: right; color: #059669; font-weight: 700;">@whA.SuccessRate.ToString("N1")% (@whA.SucceededJourneys)</td><td class="sd-mono" style="text-align: right; color: #059669; font-weight: 700;">@whB.SuccessRate.ToString("N1")% (@whB.SucceededJourneys)</td></tr>
+                        <tr><td>Tỷ lệ giao thất bại</td><td class="sd-mono" style="text-align: right; color: #DC2626;">@whA.FailureRate.ToString("N1")% (@whA.FailedJourneys)</td><td class="sd-mono" style="text-align: right; color: #DC2626;">@whB.FailureRate.ToString("N1")% (@whB.FailedJourneys)</td></tr>
+                        <tr><td>Giao lại / Hoàn hàng</td><td class="sd-mono" style="text-align: right;">@whA.RedeliveryRate.ToString("N1")% / @whA.ReturnRate.ToString("N1")%</td><td class="sd-mono" style="text-align: right;">@whB.RedeliveryRate.ToString("N1")% / @whB.ReturnRate.ToString("N1")%</td></tr>
+                        <tr><td>Sai lệch chuyển kho</td><td class="sd-mono" style="text-align: right;">@whA.DiscrepancyCount (chờ: @whA.PendingDiscrepancyCount)</td><td class="sd-mono" style="text-align: right;">@whB.DiscrepancyCount (chờ: @whB.PendingDiscrepancyCount)</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
+    <!-- 6. Clean Tabbed Deep-Dive -->
+    <div class="sd-cod-tabs" role="tablist" aria-label="Chi tiết phân tích vận hành">
+        <button type="button" class="sd-cod-tab active" role="tab" aria-selected="true" data-oa-tab="alerts">
+            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+            Bất thường &amp; Khuyến nghị
+            <span class="sd-cod-tab-count @(Model.Anomalies.Count > 0 ? "sd-cod-tab-count-alert" : "")">@Model.Anomalies.Count</span>
+        </button>
+        <button type="button" class="sd-cod-tab" role="tab" aria-selected="false" data-oa-tab="warehouses">
+            <i class="fas fa-warehouse" aria-hidden="true"></i>
+            Hiệu suất kho
+            <span class="sd-cod-tab-count">@Model.Warehouses.Count</span>
+        </button>
+        <button type="button" class="sd-cod-tab" role="tab" aria-selected="false" data-oa-tab="shippers">
+            <i class="fas fa-shipping-fast" aria-hidden="true"></i>
+            Năng suất Shipper
+            <span class="sd-cod-tab-count">@Model.Shippers.Count</span>
+        </button>
+        <button type="button" class="sd-cod-tab" role="tab" aria-selected="false" data-oa-tab="method">
+            <i class="fas fa-book-open" aria-hidden="true"></i>
+            Phương pháp tính
+        </button>
+    </div>
+
+    <!-- TAB 1: ANOMALIES & RECOMMENDATIONS -->
+    <div class="sd-cod-pane active" data-oa-pane="alerts">
+        <div class="sd-cust-two-col">
+            <div class="sd-adm-v2-card">
+                <div class="sd-adm-v2-card-head">
+                    <div>
+                        <h2>Phát hiện bất thường</h2>
+                        <p>Cảnh báo tự động theo ngưỡng tải kho, lỗi giao và sai lệch</p>
+                    </div>
+                    <span class="badge @(Model.Anomalies.Count > 0 ? "badge-danger" : "badge-success")">@Model.Anomalies.Count cảnh báo</span>
+                </div>
+                @if (Model.Anomalies.Count == 0)
+                {
+                    <div class="sd-empty-state" style="padding: 1.75rem 1rem;">
+                        <i class="fas fa-circle-check" style="color: #059669; opacity: 0.8;" aria-hidden="true"></i>
+                        <p>Không phát hiện dấu hiệu bất thường trong khoảng thời gian đã chọn.</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="sd-cust-risk-list" style="max-height: 400px;">
+                        @foreach (var a in Model.Anomalies)
+                        {
+                            var isHigh = a.Severity == "Cao";
+                            <div class="sd-cust-risk-card @(isHigh ? "sd-cust-risk-card-high" : "sd-cust-risk-card-med")">
+                                <div class="sd-cust-risk-card-top">
+                                    <strong style="font-size: 0.88rem;">@a.Title</strong>
+                                    <span class="badge @(isHigh ? "badge-danger" : "badge-warning")">@a.Category · @a.Severity</span>
+                                </div>
+                                <div style="font-size: 0.8rem; font-weight: 600; margin-top: 0.3rem;">
+                                    @a.EntityName <span class="sd-mono sd-cod-muted">(@a.EntityId)</span> — <span class="sd-mono" style="color: var(--sd-primary);">@a.MetricEvidence</span>
+                                </div>
+                                <div class="sd-cod-muted" style="margin-top: 0.2rem;">@a.Explanation</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <div class="sd-adm-v2-card">
+                <div class="sd-adm-v2-card-head">
+                    <div>
+                        <h2>Khuyến nghị cải thiện</h2>
+                        <p>Hành động ưu tiên kèm lối tắt mở màn hình xử lý</p>
+                    </div>
+                    <span class="badge badge-info">@Model.Recommendations.Count đề xuất</span>
+                </div>
+                <div class="sd-cust-risk-list" style="max-height: 400px;">
+                    @foreach (var r in Model.Recommendations)
+                    {
+                        var isHigh = r.Priority == "Ưu tiên cao";
+                        <div class="sd-oa-rec-card @(isHigh ? "sd-oa-rec-high" : "")">
+                            <div class="sd-cust-risk-card-top">
+                                <strong style="font-size: 0.88rem;">@r.Action</strong>
+                                <span class="badge @(isHigh ? "badge-danger" : "badge-info")">@r.Priority</span>
+                            </div>
+                            <div style="font-size: 0.8rem; margin-top: 0.3rem;"><strong>Phạm vi:</strong> @r.Target</div>
+                            <div class="sd-cod-muted" style="margin-top: 0.15rem;">@r.Reason</div>
+                            <div style="font-size: 0.78rem; color: #059669; font-weight: 600; margin-top: 0.25rem;">
+                                <i class="fas fa-arrow-trend-up" aria-hidden="true"></i> Kỳ vọng: @r.ExpectedImpact
+                            </div>
+                            @if (!string.IsNullOrEmpty(r.ActionController) && !string.IsNullOrEmpty(r.ActionName))
+                            {
+                                <div style="margin-top: 0.5rem;">
+                                    <a asp-controller="@r.ActionController" asp-action="@r.ActionName" class="sd-btn sd-btn-outline sd-btn-sm">
+                                        Mở màn hình xử lý <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: 63 WAREHOUSES TABLE -->
+    <div class="sd-cod-pane" data-oa-pane="warehouses">
+        <div class="sd-adm-v2-card">
+            <div class="sd-cust-orders-toolbar">
+                <div class="sd-cod-subfilters" style="margin-bottom: 0;">
+                    <button type="button" class="sd-cod-pill active" data-wh-filter="all">Tất cả (@Model.Warehouses.Count)</button>
+                    <button type="button" class="sd-cod-pill" data-wh-filter="Bất thường">Bất thường (@abnormalCount)</button>
+                    <button type="button" class="sd-cod-pill" data-wh-filter="Cần theo dõi">Cần theo dõi (@watchCount)</button>
+                    <button type="button" class="sd-cod-pill" data-wh-filter="Ổn định">Ổn định (@healthyCount)</button>
+                </div>
+                <div class="sd-cust-search-box">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label for="oa-wh-search" class="visually-hidden">Tìm tên hoặc mã kho</label>
+                    <input id="oa-wh-search" type="search" class="form-control form-control-sm" placeholder="Tìm tên hoặc mã kho..." />
+                </div>
+            </div>
+            <div style="overflow-x: auto; max-height: 500px;">
+                <table class="premium-table sd-cod-table">
+                    <thead>
+                        <tr>
+                            <th>Kho hàng</th>
+                            <th style="min-width: 170px;">Tồn / Sức chứa</th>
+                            <th style="text-align: right;">Nhập / Xuất</th>
+                            <th style="text-align: right;">Giao TC (TC/TB)</th>
+                            <th style="text-align: right;">Giao lại / Hoàn</th>
+                            <th style="text-align: right;">Chuyển kho · SL</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var w in Model.Warehouses)
+                        {
+                            var hBadge = w.HealthStatus == "Bất thường" ? "badge-danger" : w.HealthStatus == "Cần theo dõi" ? "badge-warning" : "badge-success";
+                            var barColor = w.UtilizationPercent >= 90 ? "#DC2626" : w.UtilizationPercent >= 70 ? "#D97706" : "#059669";
+                            var sKey = $"{w.WarehouseName} {w.WarehouseId}".ToLowerInvariant();
+                            <tr data-wh-row data-wh-status="@w.HealthStatus" data-wh-search="@sKey">
+                                <td>
+                                    <div style="font-weight: 600;">@w.WarehouseName</div>
+                                    <div class="sd-cod-muted sd-mono">@w.WarehouseId</div>
+                                </td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <div class="sd-cust-bar-track">
+                                            <div class="sd-cust-bar-fill" style="width: @Math.Min(100, w.UtilizationPercent).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%; background: @barColor;"></div>
+                                        </div>
+                                        <span class="sd-mono" style="font-size: 0.78rem; font-weight: 700; white-space: nowrap;">@w.CurrentStockPackages/@w.Capacity (@w.UtilizationPercent%)</span>
+                                    </div>
+                                </td>
+                                <td class="sd-mono" style="text-align: right;">@w.ReceiptsCount / @w.ExportsCount</td>
+                                <td class="sd-mono" style="text-align: right;"><strong>@w.SuccessRate.ToString("N1")%</strong> <span class="sd-cod-muted">(@w.SucceededJourneys/@w.FailedJourneys)</span></td>
+                                <td class="sd-mono" style="text-align: right;">@w.RedeliveryRate.ToString("N1")% / @w.ReturnRate.ToString("N1")%</td>
+                                <td class="sd-mono" style="text-align: right;">@w.TransfersOut→@w.TransfersIn · SL:@w.DiscrepancyCount</td>
+                                <td><span class="badge @hBadge">@w.HealthStatus</span></td>
+                            </tr>
+                        }
+                        <tr id="oa-wh-empty" style="display: none;">
+                            <td colspan="7" style="text-align: center; padding: 2rem 1rem; color: var(--sd-ink-muted);">
+                                Không tìm thấy kho hàng nào phù hợp với từ khóa hoặc bộ lọc hiện tại.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: SHIPPER PRODUCTIVITY -->
+    <div class="sd-cod-pane" data-oa-pane="shippers">
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head">
+                <div>
+                    <h2>Năng suất Shipper (@Model.Shippers.Count nhân sự)</h2>
+                    <p>Tổng hợp số ca, hành trình giao nhận, tỷ lệ thành công và xếp loại năng suất</p>
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="premium-table sd-cod-table">
+                    <thead>
+                        <tr>
+                            <th>Shipper</th>
+                            <th style="text-align: right;">Ca làm</th>
+                            <th style="text-align: right;">Hành trình</th>
+                            <th style="text-align: right;">TC / TB</th>
+                            <th style="text-align: right;">Giao lại / Hoàn</th>
+                            <th style="text-align: right;">Chuyển kho</th>
+                            <th style="text-align: right;">TB/ca</th>
+                            <th style="min-width: 155px;">Tỷ lệ thành công</th>
+                            <th>Xếp loại</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in Model.Shippers)
+                        {
+                            var tierClass = s.ProductivityTier == "Cao" ? "badge-success" : s.ProductivityTier == "Cần hỗ trợ" ? "badge-danger" : s.ProductivityTier == "Trung bình" ? "badge-info" : "badge-neutral";
+                            var barColor = s.SuccessRate >= 85 ? "#059669" : s.SuccessRate >= 70 ? "#D97706" : "#DC2626";
+                            <tr>
+                                <td>
+                                    <div class="sd-adm-v2-actor">
+                                        <span class="sd-adm-v2-avatar" aria-hidden="true">@GetInitial(s.ShipperName)</span>
+                                        <div>
+                                            <div style="font-weight: 600;">@s.ShipperName</div>
+                                            <div class="sd-cod-muted sd-mono">@s.ShipperId</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="sd-mono" style="text-align: right;">@s.ShiftsWorked</td>
+                                <td class="sd-mono" style="text-align: right; font-weight: 700;">@s.TotalJourneys</td>
+                                <td class="sd-mono" style="text-align: right;">@s.SucceededJourneys / @s.FailedJourneys</td>
+                                <td class="sd-mono" style="text-align: right;">@s.RedeliveryJourneys / @s.ReturnJourneys</td>
+                                <td class="sd-mono" style="text-align: right;">@s.TransfersHandled</td>
+                                <td class="sd-mono" style="text-align: right;">@s.AvgJourneysPerShift.ToString("N1")</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <div class="sd-cust-bar-track">
+                                            <div class="sd-cust-bar-fill" style="width: @s.SuccessRate.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%; background: @barColor;"></div>
+                                        </div>
+                                        <span class="sd-mono" style="font-size: 0.78rem; font-weight: 700; min-width: 44px; text-align: right;">@s.SuccessRate.ToString("N1")%</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge @tierClass">@s.ProductivityTier</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: METHODOLOGY -->
+    <div class="sd-cod-pane" data-oa-pane="method">
+        <div class="sd-adm-v2-card">
+            <div class="sd-adm-v2-card-head">
+                <div>
+                    <h2>Phương pháp &amp; nguồn dữ liệu tính toán</h2>
+                    <p>Toàn bộ số liệu được tổng hợp trực tiếp từ cơ sở dữ liệu vận hành SDMS</p>
+                </div>
+            </div>
+            <ul class="sd-cust-tips" style="margin-bottom: 0;">
+                @foreach (var note in Model.MethodologyNotes)
+                {
+                    <li>@note</li>
+                }
+            </ul>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    (function () {
+        // Tabs
+        const tabs = document.querySelectorAll('[data-oa-tab]');
+        const panes = document.querySelectorAll('[data-oa-pane]');
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.oaTab;
+                tabs.forEach(t => {
+                    const active = t === tab;
+                    t.classList.toggle('active', active);
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                panes.forEach(p => p.classList.toggle('active', p.dataset.oaPane === target));
+            });
+        });
+
+        // Warehouse search (supports Vietnamese with/without diacritics) + status filter
+        const normalizeVi = s => (s || '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase().trim();
+
+        let activeWhStatus = 'all';
+        const whSearch = document.getElementById('oa-wh-search');
+        const whRows = Array.from(document.querySelectorAll('tr[data-wh-row]'));
+        const whEmpty = document.getElementById('oa-wh-empty');
+        whRows.forEach(tr => {
+            tr.dataset.whNorm = normalizeVi(tr.dataset.whSearch || '');
+        });
+        function filterWarehouses() {
+            const q = normalizeVi(whSearch?.value || '');
+            let visible = 0;
+            whRows.forEach(tr => {
+                const matchStatus = activeWhStatus === 'all' || tr.dataset.whStatus === activeWhStatus;
+                const matchText = !q || (tr.dataset.whNorm || '').includes(q);
+                const show = matchStatus && matchText;
+                tr.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (whEmpty) whEmpty.style.display = visible === 0 ? '' : 'none';
+        }
+        document.querySelectorAll('[data-wh-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeWhStatus = btn.dataset.whFilter;
+                document.querySelectorAll('[data-wh-filter]').forEach(b => b.classList.toggle('active', b === btn));
+                filterWarehouses();
+            });
+        });
+        if (whSearch) {
+            whSearch.addEventListener('input', filterWarehouses);
+            whSearch.addEventListener('search', filterWarehouses);
+        }
+
+        // Charts
+        if (typeof Chart !== 'undefined') {
+            const whData = @Html.Raw(JsonSerializer.Serialize(topLoadWarehouses));
+            const whCanvas = document.getElementById('oaWarehouseLoadChart');
+            if (whCanvas && whData.length > 0) {
+                new Chart(whCanvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: whData.map(w => w.name),
+                        datasets: [{
+                            label: 'Tỷ lệ tải (%)',
+                            data: whData.map(w => w.util),
+                            backgroundColor: whData.map(w => w.util >= 90 ? '#DC2626' : w.util >= 70 ? '#D97706' : '#0F4C5C'),
+                            borderRadius: 6,
+                            barThickness: 18
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { beginAtZero: true, max: Math.max(100, ...whData.map(w => Math.ceil(w.util / 10) * 10)), grid: { color: '#EAF0F2' }, ticks: { callback: v => v + '%', font: { size: 11 } } },
+                            y: { grid: { display: false }, ticks: { font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+
+            const spData = @Html.Raw(JsonSerializer.Serialize(shipperChartData));
+            const spCanvas = document.getElementById('oaShipperRateChart');
+            if (spCanvas && spData.length > 0) {
+                new Chart(spCanvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: spData.map(s => s.name),
+                        datasets: [{
+                            label: 'Tỷ lệ thành công (%)',
+                            data: spData.map(s => s.rate),
+                            backgroundColor: spData.map(s => s.rate >= 85 ? '#059669' : s.rate >= 70 ? '#0284C7' : '#DC2626'),
+                            borderRadius: 6,
+                            maxBarThickness: 28
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx => {
+                                        const item = spData[ctx.dataIndex];
+                                        return ` Thành công: ${item.rate}% (${item.total} hành trình)`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 30, minRotation: 0 } },
+                            y: { beginAtZero: true, max: 100, grid: { color: '#EAF0F2' }, ticks: { callback: v => v + '%', font: { size: 11 } } }
+                        }
+                    }
+                });
+            }
+        }
+    })();
+</script>
+}

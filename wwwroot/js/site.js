@@ -7,6 +7,61 @@ window.escapeHtml = function(value) {
     return String(value ?? '').replace(/[&<>"']/g, character => entities[character]);
 };
 
+// --- GLOBAL TOAST NOTIFICATION HELPER ---
+window.sdShowToast = function(type, message, durationMs) {
+    if (!message || typeof document === 'undefined' || !document.body) return;
+    let stack = document.getElementById('sd-toast-stack');
+    if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'sd-toast-stack';
+        stack.className = 'sd-toast-stack no-print';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
+    }
+
+    const kind = ['success', 'error', 'warning', 'info'].includes(type) ? type : 'info';
+    const iconMap = {
+        success: 'fa-circle-check',
+        error: 'fa-circle-exclamation',
+        warning: 'fa-triangle-exclamation',
+        info: 'fa-circle-info'
+    };
+
+    const toast = document.createElement('div');
+    toast.className = `sd-toast sd-toast-${kind}`;
+    toast.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+
+    const icon = document.createElement('i');
+    icon.className = `fas ${iconMap[kind]} sd-toast-icon`;
+    icon.setAttribute('aria-hidden', 'true');
+
+    const body = document.createElement('span');
+    body.className = 'sd-toast-msg';
+    body.textContent = String(message);
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'sd-toast-close';
+    closeBtn.setAttribute('aria-label', 'Đóng thông báo');
+    closeBtn.innerHTML = '<i class="fas fa-xmark" aria-hidden="true"></i>';
+
+    const dismiss = () => {
+        if (toast.dataset.closing) return;
+        toast.dataset.closing = '1';
+        toast.classList.add('sd-toast-leaving');
+        setTimeout(() => toast.remove(), 220);
+    };
+    closeBtn.addEventListener('click', dismiss);
+
+    toast.appendChild(icon);
+    toast.appendChild(body);
+    toast.appendChild(closeBtn);
+    stack.appendChild(toast);
+
+    const ttl = typeof durationMs === 'number' ? durationMs : (kind === 'error' ? 6500 : 4500);
+    if (ttl > 0) setTimeout(dismiss, ttl);
+};
+
 // --- 1. GLOBAL HELPER FUNCTIONS FOR SHIPPING FEE CALCULATION ---
 window.getProvinceRegion = function(province) {
     if (!province) return "South";

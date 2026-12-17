@@ -1,105 +1,313 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
-    ViewData["Title"] = "Điều hành Kho hàng";
-    var pendingReturns = ViewBag.PendingReturns as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>();
+    ViewData["Title"] = "Nhập hàng / Hoàn kho";
+    var pendingReturns = (ViewBag.PendingReturns as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>()).ToList();
     var pendingInbound = Model.Where(m => m.TrangThaiDonHang == "Mới tạo").ToList();
+    var defaultTab = pendingInbound.Count == 0 && pendingReturns.Count > 0 ? "returns" : "inbound";
 }
 
 <style>
-    .sd-ops-header {
+    .wh-page-head {
         display: flex;
         justify-content: space-between;
-        align-items: flex-start;
+        align-items: flex-end;
         flex-wrap: wrap;
         gap: 1rem;
-        margin-bottom: 1.5rem;
-    }
-    .sd-ops-header h1 {
-        font-size: 1.65rem;
-        margin: 0 0 0.25rem;
-        color: var(--sd-ink);
-    }
-    .sd-ops-header p {
-        margin: 0;
-        color: var(--sd-ink-muted);
-        font-size: 0.925rem;
-    }
-    .sd-ops-kpi-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1.15rem;
-        margin-bottom: 1.5rem;
-    }
-    .sd-ops-kpi-card {
-        border-top: 3px solid var(--sd-primary);
-    }
-    .sd-ops-kpi-card.is-accent {
-        border-top-color: var(--sd-accent);
-    }
-    .sd-ops-kpi-card.is-danger {
-        border-top-color: var(--sd-danger);
-    }
-    .sd-ops-kpi-note {
-        font-size: 0.85rem;
-        color: var(--sd-ink-muted);
-        margin-top: 0.25rem;
-    }
-    .sd-ops-kpi-note.is-success { color: var(--sd-success); font-weight: 600; }
-    .sd-ops-kpi-note.is-danger { color: var(--sd-danger); font-weight: 600; }
-    .sd-ops-section {
-        padding: 1.5rem;
-        margin-bottom: 1.5rem;
-    }
-    .sd-ops-section-head {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 1rem;
-        margin-bottom: 1.15rem;
-        padding-bottom: 0.85rem;
-        border-bottom: 1px solid var(--sd-border);
-    }
-    .sd-ops-section-head h2 {
-        font-size: 1.2rem;
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: 0.55rem;
-        color: var(--sd-ink);
-    }
-    .sd-ops-section-head p {
-        margin: 0.25rem 0 0;
-        font-size: 0.875rem;
-        color: var(--sd-ink-muted);
-    }
-    .sd-ops-return-form {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-        gap: 0.85rem;
-        align-items: end;
         margin-bottom: 1.25rem;
-        padding: 1rem;
-        background: var(--sd-bg);
-        border: 1px solid var(--sd-border);
-        border-radius: var(--sd-radius-sm);
     }
-    .sd-ops-table-wrap {
-        overflow-x: auto;
+    .wh-page-head h1 {
+        margin: 0 0 0.25rem;
+        font-size: 1.55rem;
+        font-weight: 700;
+        color: var(--sd-ink);
+        letter-spacing: -0.015em;
     }
-    .sd-ops-empty {
-        text-align: center;
-        padding: 2.75rem 1rem;
+    .wh-page-head p {
+        margin: 0;
+        font-size: 0.9rem;
         color: var(--sd-ink-muted);
     }
-    .sd-ops-empty i {
-        font-size: 2.25rem;
-        display: block;
-        margin-bottom: 0.65rem;
-        color: var(--sd-border-strong);
+    .wh-head-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.65rem;
     }
 
-    /* Warehouse Scanner Modal (Option C) */
+    /* 3 Compact Flat KPI Cards */
+    .wh-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.25rem;
+    }
+    .wh-kpi-card {
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-md);
+        padding: 1rem 1.15rem;
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        text-decoration: none;
+        color: inherit;
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        transition: border-color var(--sd-transition), background-color var(--sd-transition);
+    }
+    .wh-kpi-card:hover {
+        border-color: var(--sd-border-strong);
+        background: var(--sd-bg);
+    }
+    .wh-kpi-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--sd-radius-sm);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+    .wh-kpi-icon.is-accent {
+        background: var(--sd-accent-soft);
+        color: var(--sd-accent);
+        border: 1px solid var(--sd-accent-border);
+    }
+    .wh-kpi-icon.is-primary {
+        background: var(--sd-primary-soft);
+        color: var(--sd-primary);
+        border: 1px solid var(--sd-primary-border);
+    }
+    .wh-kpi-icon.is-danger {
+        background: var(--sd-danger-soft);
+        color: var(--sd-danger);
+        border: 1px solid var(--sd-danger-border);
+    }
+    .wh-kpi-body {
+        min-width: 0;
+        flex: 1;
+    }
+    .wh-kpi-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--sd-ink-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        margin-bottom: 0.15rem;
+    }
+    .wh-kpi-value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--sd-ink);
+    }
+    .wh-kpi-note {
+        font-size: 0.78rem;
+        color: var(--sd-ink-muted);
+        margin-top: 0.2rem;
+    }
+    .wh-kpi-note.is-link { color: var(--sd-primary); font-weight: 600; }
+    .wh-kpi-note.is-danger { color: var(--sd-danger); font-weight: 600; }
+
+    /* Unified Tabbed Workspace Panel */
+    .wh-panel {
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-md);
+        overflow: hidden;
+    }
+    .wh-panel-bar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.85rem;
+        padding: 0.9rem 1.15rem;
+        border-bottom: 1px solid var(--sd-border);
+        background: var(--sd-bg);
+    }
+    .wh-tabs {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        background: var(--sd-surface);
+        border: 1px solid var(--sd-border);
+        border-radius: var(--sd-radius-sm);
+        padding: 0.22rem;
+    }
+    .wh-tab-btn {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--sd-ink-muted);
+        font-size: 0.86rem;
+        font-weight: 600;
+        padding: 0.45rem 0.85rem;
+        border-radius: calc(var(--sd-radius-sm) - 2px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        cursor: pointer;
+        transition: background-color var(--sd-transition), color var(--sd-transition), border-color var(--sd-transition);
+    }
+    .wh-tab-btn:hover {
+        color: var(--sd-ink);
+    }
+    .wh-tab-btn.active {
+        background: var(--sd-primary);
+        color: #FFFFFF;
+    }
+    .wh-tab-count {
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.1rem 0.45rem;
+        border-radius: var(--sd-radius-pill);
+        background: var(--sd-bg);
+        color: var(--sd-ink);
+    }
+    .wh-tab-btn.active .wh-tab-count {
+        background: rgba(255, 255, 255, 0.2);
+        color: #FFFFFF;
+    }
+    .wh-tab-count.is-alert {
+        background: var(--sd-danger-soft);
+        color: var(--sd-danger);
+    }
+    .wh-tab-btn.active .wh-tab-count.is-alert {
+        background: rgba(255, 255, 255, 0.22);
+        color: #FFFFFF;
+    }
+
+    .wh-toolbar-right {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+    }
+    .wh-search-box {
+        position: relative;
+        width: 280px;
+        max-width: 100%;
+    }
+    .wh-search-box i {
+        position: absolute;
+        left: 0.8rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--sd-ink-muted);
+        font-size: 0.85rem;
+        pointer-events: none;
+    }
+    .wh-search-box input {
+        width: 100%;
+        height: 38px;
+        padding: 0 0.8rem 0 2.25rem;
+        font-size: 0.86rem;
+        border: 1px solid var(--sd-border-strong);
+        border-radius: var(--sd-radius-sm);
+        background: var(--sd-surface);
+        color: var(--sd-ink);
+    }
+    .wh-search-box input:focus {
+        outline: none;
+        border-color: var(--sd-primary);
+    }
+    .wh-count-label {
+        font-size: 0.82rem;
+        color: var(--sd-ink-muted);
+        white-space: nowrap;
+    }
+
+    .wh-subbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        padding: 0.75rem 1.15rem;
+        border-bottom: 1px solid var(--sd-border);
+        background: var(--sd-surface);
+        font-size: 0.84rem;
+        color: var(--sd-ink-muted);
+    }
+
+    .wh-table-wrap {
+        overflow-x: auto;
+    }
+    .wh-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+    }
+    .wh-table thead th {
+        padding: 0.75rem 1.15rem;
+        text-align: left;
+        font-size: 0.76rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--sd-ink-muted);
+        background: var(--sd-bg);
+        border-bottom: 1px solid var(--sd-border);
+        white-space: nowrap;
+    }
+    .wh-table tbody td {
+        padding: 0.85rem 1.15rem;
+        border-bottom: 1px solid var(--sd-border);
+        color: var(--sd-ink);
+        vertical-align: middle;
+    }
+    .wh-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+    .wh-table tbody tr:hover {
+        background: var(--sd-bg);
+    }
+    .wh-num {
+        text-align: right;
+        white-space: nowrap;
+    }
+    .wh-order-code {
+        font-weight: 700;
+        color: var(--sd-primary);
+        display: block;
+    }
+    .wh-order-time {
+        font-size: 0.76rem;
+        color: var(--sd-ink-muted);
+        margin-top: 0.1rem;
+        display: block;
+    }
+    .wh-addr {
+        max-width: 340px;
+        color: var(--sd-ink-muted);
+        font-size: 0.85rem;
+        line-height: 1.4;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .wh-empty {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: var(--sd-ink-muted);
+    }
+    .wh-empty i {
+        font-size: 1.85rem;
+        display: block;
+        margin-bottom: 0.5rem;
+        color: var(--sd-border-strong);
+    }
+    .wh-tab-pane {
+        display: none;
+    }
+    .wh-tab-pane.active {
+        display: block;
+    }
+
+    /* Warehouse Scanner Modal */
     .sd-scanner-overlay {
         display: none;
         position: fixed;
@@ -116,7 +324,7 @@
         border-radius: var(--sd-radius-md);
         color: var(--sd-ink);
         width: 100%;
-        max-width: 880px;
+        max-width: 860px;
         max-height: 92vh;
         display: grid;
         grid-template-rows: auto 1fr;
@@ -127,27 +335,25 @@
         justify-content: space-between;
         align-items: center;
         gap: 1rem;
-        padding: 1.1rem 1.5rem;
+        padding: 1rem 1.35rem;
         background: var(--sd-primary);
         color: #FFFFFF;
     }
     .sd-scanner-head h3 {
         margin: 0;
-        font-size: 1.15rem;
+        font-size: 1.08rem;
         color: #FFFFFF;
         display: flex;
         align-items: center;
-        gap: 0.6rem;
+        gap: 0.55rem;
     }
     .sd-scanner-close {
         background: rgba(255, 255, 255, 0.14);
         border: 1px solid rgba(255, 255, 255, 0.28);
         color: #FFFFFF;
-        font-size: 1.05rem;
-        min-width: 44px;
-        min-height: 44px;
-        width: 44px;
-        height: 44px;
+        font-size: 1rem;
+        width: 38px;
+        height: 38px;
         border-radius: var(--sd-radius-sm);
         display: inline-flex;
         align-items: center;
@@ -159,30 +365,30 @@
         background: rgba(255, 255, 255, 0.24);
     }
     .sd-scanner-body {
-        padding: 1.5rem;
+        padding: 1.25rem;
         overflow-y: auto;
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 1.25rem;
+        gap: 1.15rem;
     }
     .sd-scanner-col {
         display: flex;
         flex-direction: column;
-        gap: 1rem;
+        gap: 0.9rem;
     }
     .sd-scanner-panel {
         background: var(--sd-bg);
         border: 1px solid var(--sd-border);
         border-radius: var(--sd-radius-sm);
-        padding: 1rem;
+        padding: 0.95rem;
     }
     .sd-scanner-kicker {
         font-weight: 700;
-        font-size: 0.78rem;
+        font-size: 0.76rem;
         text-transform: uppercase;
         letter-spacing: 0.04em;
         color: var(--sd-ink-muted);
-        margin-bottom: 0.7rem;
+        margin-bottom: 0.65rem;
         display: flex;
         align-items: center;
         gap: 0.45rem;
@@ -190,7 +396,7 @@
     .scanner-viewport-container {
         position: relative;
         width: 100%;
-        height: 210px;
+        height: 205px;
         border: 2px dashed var(--sd-primary-border);
         border-radius: var(--sd-radius-sm);
         overflow: hidden;
@@ -198,28 +404,28 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        margin-bottom: 0.85rem;
+        margin-bottom: 0.8rem;
     }
     .demo-code-badge {
         cursor: pointer;
-        padding: 0.45rem 0.75rem;
-        min-height: 36px;
+        padding: 0.4rem 0.7rem;
+        min-height: 34px;
         background: var(--sd-surface);
         border: 1px solid var(--sd-border-strong);
         border-radius: var(--sd-radius-pill);
         font-family: var(--sd-font-mono);
         font-variant-numeric: tabular-nums;
-        font-size: 0.825rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: var(--sd-primary);
         display: inline-flex;
         align-items: center;
-        gap: 0.4rem;
+        gap: 0.35rem;
         transition: background-color var(--sd-transition), color var(--sd-transition), border-color var(--sd-transition);
     }
     .demo-code-badge:hover {
-        background: var(--sd-accent);
-        border-color: var(--sd-accent);
+        background: var(--sd-primary);
+        border-color: var(--sd-primary);
         color: #FFFFFF;
     }
     .laser-line {
@@ -272,7 +478,7 @@
     }
     #scanner-result-panel {
         flex: 1;
-        padding: 1.25rem;
+        padding: 1.15rem;
         background: var(--sd-surface);
         border: 1px solid var(--sd-border);
         border-radius: var(--sd-radius-sm);
@@ -281,15 +487,12 @@
         justify-content: center;
         align-items: center;
         text-align: center;
-        min-height: 220px;
+        min-height: 210px;
     }
 
     @@media (max-width: 991px) {
-        .sd-ops-kpi-grid {
+        .wh-kpi-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-        .sd-ops-return-form {
-            grid-template-columns: 1fr;
         }
         .sd-scanner-body {
             grid-template-columns: 1fr;
@@ -297,184 +500,249 @@
         }
     }
     @@media (max-width: 640px) {
-        .sd-ops-kpi-grid {
+        .wh-kpi-grid {
             grid-template-columns: 1fr;
         }
-        .sd-ops-section {
-            padding: 1.15rem;
+        .wh-search-box {
+            width: 100%;
+        }
+        .wh-tabs {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        .wh-tab-btn {
+            justify-content: center;
         }
     }
 </style>
 
 @if (TempData["SuccessMessage"] != null)
 {
-    <div class="alert alert-success">
-        <i class="fas fa-check-circle" style="margin-top: 2px;"></i>
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
         <span>@TempData["SuccessMessage"]</span>
     </div>
 }
 @if (TempData["ErrorMessage"] != null)
 {
-    <div class="alert alert-danger">
-        <i class="fas fa-exclamation-circle" style="margin-top: 2px;"></i>
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
         <span>@TempData["ErrorMessage"]</span>
     </div>
 }
 
-<div class="sd-ops-header">
+<div class="wh-page-head">
     <div>
-        <h1>Điều hành Kho hàng</h1>
-        <p>Tiếp nhận bưu gửi mới, quét mã nhập kho và xử lý đơn hoàn kho giao thất bại.</p>
+        <h1>Nhập hàng / Hoàn kho</h1>
+        <p>Tiếp nhận bưu gửi mới vào kho và xử lý hoàn nhập các đơn giao thất bại.</p>
     </div>
-    <button id="btn-open-scanner" class="btn-premium btn-speed" style="min-height: 44px;">
-        <i class="fas fa-barcode"></i> Quét mã đơn hàng
+    <div class="wh-head-actions">
+        <a asp-action="TaskReturns" class="sd-btn sd-btn-outline">
+            <i class="fas fa-clipboard-check" aria-hidden="true"></i> Kiểm đếm hoàn nhập ca
+        </a>
+        <button id="btn-open-scanner" type="button" class="btn-premium">
+            <i class="fas fa-barcode" aria-hidden="true"></i> Quét mã đơn hàng
+        </button>
+    </div>
+</div>
+
+<div class="wh-kpi-grid">
+    <button type="button" class="wh-kpi-card" data-switch-tab="inbound">
+        <span class="wh-kpi-icon is-accent">
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i>
+        </span>
+        <span class="wh-kpi-body">
+            <span class="wh-kpi-label" style="display: block;">Chờ tiếp nhận</span>
+            <span class="wh-kpi-value sd-mono sd-tabular" style="display: block;">@ViewBag.Stats.PendingOrders</span>
+            <span class="wh-kpi-note" style="display: block;">Đơn hàng mới tạo chờ nhập kho</span>
+        </span>
+    </button>
+
+    <a asp-action="Inventory" class="wh-kpi-card">
+        <span class="wh-kpi-icon is-primary">
+            <i class="fas fa-warehouse" aria-hidden="true"></i>
+        </span>
+        <span class="wh-kpi-body">
+            <span class="wh-kpi-label" style="display: block;">Đang trong kho</span>
+            <span class="wh-kpi-value sd-mono sd-tabular" style="display: block;">@ViewBag.Stats.InStock</span>
+            <span class="wh-kpi-note is-link" style="display: block;">Xem danh sách tồn kho &rarr;</span>
+        </span>
+    </a>
+
+    <button type="button" class="wh-kpi-card" data-switch-tab="returns">
+        <span class="wh-kpi-icon is-danger">
+            <i class="fas fa-undo-alt" aria-hidden="true"></i>
+        </span>
+        <span class="wh-kpi-body">
+            <span class="wh-kpi-label" style="display: block;">Chờ hoàn kho</span>
+            <span class="wh-kpi-value sd-mono sd-tabular" style="display: block;">@ViewBag.Stats.Returns</span>
+            <span class="wh-kpi-note @(pendingReturns.Count > 0 ? "is-danger" : "")" style="display: block;">
+                @(pendingReturns.Count > 0 ? "Cần kiểm kê và hoàn nhập" : "Không có đơn tồn đọng")
+            </span>
+        </span>
     </button>
 </div>
 
-<div class="sd-ops-kpi-grid">
-    <div class="glass stat-card sd-ops-kpi-card is-accent">
-        <div class="stat-card-icon" style="color: var(--sd-accent); background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
-            <i class="fas fa-sign-in-alt"></i>
+<div class="wh-panel">
+    <div class="wh-panel-bar">
+        <div class="wh-tabs" role="tablist" aria-label="Danh sách xử lý kho">
+            <button type="button"
+                    id="tab-btn-inbound"
+                    class="wh-tab-btn @(defaultTab == "inbound" ? "active" : "")"
+                    role="tab"
+                    aria-selected="@(defaultTab == "inbound" ? "true" : "false")"
+                    data-tab="inbound">
+                <i class="fas fa-dolly-flatbed" aria-hidden="true"></i>
+                <span>Hàng chờ nhập kho</span>
+                <span class="wh-tab-count sd-mono sd-tabular">@pendingInbound.Count</span>
+            </button>
+            <button type="button"
+                    id="tab-btn-returns"
+                    class="wh-tab-btn @(defaultTab == "returns" ? "active" : "")"
+                    role="tab"
+                    aria-selected="@(defaultTab == "returns" ? "true" : "false")"
+                    data-tab="returns">
+                <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                <span>Hoàn kho giao thất bại</span>
+                <span class="wh-tab-count sd-mono sd-tabular @(pendingReturns.Count > 0 ? "is-alert" : "")">@pendingReturns.Count</span>
+            </button>
         </div>
-        <span class="stat-label">Chờ tiếp nhận</span>
-        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.PendingOrders</span>
-        <div class="sd-ops-kpi-note">Đơn hàng mới từ khách</div>
-    </div>
-    <div class="glass stat-card sd-ops-kpi-card">
-        <div class="stat-card-icon" style="color: var(--sd-primary); background: var(--sd-primary-soft); border-color: var(--sd-primary-border);">
-            <i class="fas fa-warehouse"></i>
-        </div>
-        <span class="stat-label">Đang trong kho</span>
-        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.InStock</span>
-        <div class="sd-ops-kpi-note is-success">Đã xử lý xong nhập kho</div>
-    </div>
-    <div class="glass stat-card sd-ops-kpi-card is-danger">
-        <div class="stat-card-icon" style="color: var(--sd-danger); background: var(--sd-danger-soft); border-color: var(--sd-danger-border);">
-            <i class="fas fa-times-circle"></i>
-        </div>
-        <span class="stat-label">Hàng hoàn / Lỗi</span>
-        <span class="stat-value sd-mono sd-tabular">@ViewBag.Stats.Returns</span>
-        <div class="sd-ops-kpi-note is-danger">Cần xử lý kiểm kê lại</div>
-    </div>
-</div>
 
-<div class="glass sd-ops-section">
-    <div class="sd-ops-section-head">
-        <div>
-            <h2><i class="fas fa-undo-alt" style="color: var(--sd-accent);"></i> Hoàn kho đơn giao thất bại</h2>
-            <p>Quét hoặc nhập mã đơn hàng, sau đó xác nhận vị trí lưu tại đúng kho đã xuất giao khách.</p>
+        <div class="wh-toolbar-right">
+            <div class="wh-search-box">
+                <i class="fas fa-search" aria-hidden="true"></i>
+                <input id="wh-quick-search" type="search" placeholder="Tìm mã đơn, người gửi, địa chỉ..." aria-label="Tìm nhanh đơn hàng" />
+            </div>
+            <span id="wh-visible-count" class="wh-count-label sd-tabular"></span>
         </div>
-        <span class="badge badge-warning sd-mono sd-tabular">@pendingReturns.Count() chờ hoàn kho</span>
     </div>
 
-    <div style="margin-bottom: 1.25rem;">
-        <a asp-action="TaskReturns" class="btn-premium" style="min-height: 44px;">
-            <i class="fas fa-undo"></i> Kiểm đếm bàn giao ca và hoàn nhập giao thất bại
-        </a>
-    </div>
-
-    <div class="sd-ops-table-wrap">
-        <table class="premium-table">
-            <thead>
-                <tr>
-                    <th>Mã đơn</th>
-                    <th>Thời gian thất bại</th>
-                    <th>Lý do</th>
-                    <th>Trạng thái xử lý</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var journey in pendingReturns)
-                {
+    <!-- Tab 1: Pending Inbound -->
+    <div id="panel-inbound" class="wh-tab-pane @(defaultTab == "inbound" ? "active" : "")" role="tabpanel" aria-labelledby="tab-btn-inbound">
+        <div class="wh-subbar">
+            <span>Đơn hàng mới tạo đang chờ cân đo, xác nhận phân loại và gán vị trí kệ.</span>
+            <a asp-action="Operations" asp-route-filter="pending" style="color: var(--sd-primary); font-weight: 600; text-decoration: none;">
+                Mở tra cứu nâng cao &rarr;
+            </a>
+        </div>
+        <div class="wh-table-wrap">
+            <table class="wh-table">
+                <thead>
                     <tr>
-                        <td><strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@journey.MaDonHang</strong></td>
-                        <td class="sd-mono sd-tabular">@journey.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@journey.LyDoThatBai</td>
-                        <td><span class="badge badge-warning">@journey.TrangThaiXuLyThatBai</span></td>
+                        <th>Đơn hàng</th>
+                        <th>Người gửi</th>
+                        <th>Địa chỉ nhận</th>
+                        <th class="wh-num">Khối lượng</th>
+                        <th class="wh-num">Thao tác</th>
                     </tr>
-                }
-                @if (!pendingReturns.Any())
-                {
-                    <tr>
-                        <td colspan="4" class="sd-ops-empty">Không có đơn chờ hoàn kho.</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="glass sd-ops-section">
-    <div class="sd-ops-section-head">
-        <div>
-            <h2><i class="fas fa-dolly-flatbed" style="color: var(--sd-primary);"></i> Hàng chờ nhập kho</h2>
-            <p>Các đơn hàng mới tạo đang chờ cân đo, gán vị trí kệ và điều phối giao nhận.</p>
+                </thead>
+                <tbody id="tbody-inbound">
+                    @foreach (var item in pendingInbound)
+                    {
+                        var searchBlob = $"{item.MaDonHang} {item.KhachHang?.HoTen} {item.DiaChiNguoiNhan}";
+                        <tr class="wh-data-row" data-tab-row="inbound" data-search="@searchBlob">
+                            <td>
+                                <span class="wh-order-code sd-mono sd-tabular">@item.MaDonHang</span>
+                                <span class="wh-order-time sd-tabular">@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</span>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600;">@(item.KhachHang?.HoTen ?? "Khách hàng")</div>
+                            </td>
+                            <td>
+                                <div class="wh-addr" title="@item.DiaChiNguoiNhan">@item.DiaChiNguoiNhan</div>
+                            </td>
+                            <td class="wh-num sd-mono sd-tabular" style="font-weight: 600;">
+                                @item.TongKhoiLuong.ToString("0.##") kg
+                            </td>
+                            <td class="wh-num">
+                                <a asp-action="ReceiveOrder" asp-route-id="@item.MaDonHang" class="btn-premium sd-btn-sm">
+                                    <i class="fas fa-sign-in-alt" aria-hidden="true"></i> Xử lý nhập
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                    @if (!pendingInbound.Any())
+                    {
+                        <tr class="wh-empty-static">
+                            <td colspan="5" class="wh-empty">
+                                <i class="fas fa-check-double" aria-hidden="true"></i>
+                                Hiện không có đơn hàng mới nào đang chờ nhập kho.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
         </div>
-        <span class="badge badge-info sd-mono sd-tabular">@pendingInbound.Count đơn chờ</span>
     </div>
 
-    <div class="sd-ops-table-wrap">
-        <table class="premium-table">
-            <thead>
-                <tr>
-                    <th>Mã đơn hàng</th>
-                    <th>Người gửi</th>
-                    <th>Địa chỉ nhận</th>
-                    <th>Khối lượng</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in pendingInbound)
-                {
+    <!-- Tab 2: Pending Returns -->
+    <div id="panel-returns" class="wh-tab-pane @(defaultTab == "returns" ? "active" : "")" role="tabpanel" aria-labelledby="tab-btn-returns">
+        <div class="wh-subbar">
+            <span>Đơn giao thất bại cần kiểm đếm và xác nhận vị trí lưu tại đúng kho đã xuất giao.</span>
+            <a asp-action="TaskReturns" style="color: var(--sd-primary); font-weight: 600; text-decoration: none;">
+                Đi tới kiểm đếm hoàn nhập ca &rarr;
+            </a>
+        </div>
+        <div class="wh-table-wrap">
+            <table class="wh-table">
+                <thead>
                     <tr>
-                        <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@item.MaDonHang</td>
-                        <td>@item.KhachHang?.HoTen</td>
-                        <td>@item.DiaChiNguoiNhan</td>
-                        <td class="sd-mono sd-tabular">@item.TongKhoiLuong kg</td>
-                        <td><span class="badge badge-warning">@item.TrangThaiDonHang</span></td>
-                        <td>
-                            <a asp-action="ReceiveOrder" asp-route-id="@item.MaDonHang" class="btn-premium" style="min-height: 44px; padding: 0.5rem 1rem; font-size: 0.875rem;">
-                                <i class="fas fa-sign-in-alt"></i> Xử lý nhập
-                            </a>
-                        </td>
+                        <th>Mã đơn</th>
+                        <th>Thời gian thất bại</th>
+                        <th>Lý do thất bại</th>
+                        <th class="wh-num">Trạng thái xử lý</th>
                     </tr>
-                }
-                @if (!pendingInbound.Any())
-                {
-                    <tr>
-                        <td colspan="6" class="sd-ops-empty">
-                            <i class="fas fa-check-double"></i>
-                            Hiện không có đơn hàng nào đang chờ.
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                </thead>
+                <tbody id="tbody-returns">
+                    @foreach (var journey in pendingReturns)
+                    {
+                        var searchBlob = $"{journey.MaDonHang} {journey.LyDoThatBai} {journey.TrangThaiXuLyThatBai}";
+                        <tr class="wh-data-row" data-tab-row="returns" data-search="@searchBlob">
+                            <td>
+                                <span class="wh-order-code sd-mono sd-tabular">@journey.MaDonHang</span>
+                            </td>
+                            <td class="sd-mono sd-tabular" style="white-space: nowrap; color: var(--sd-ink-muted);">
+                                @(journey.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm") ?? "—")
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(journey.LyDoThatBai) ? "Chưa ghi nhận lý do" : journey.LyDoThatBai)</td>
+                            <td class="wh-num">
+                                <span class="badge badge-warning">@journey.TrangThaiXuLyThatBai</span>
+                            </td>
+                        </tr>
+                    }
+                    @if (!pendingReturns.Any())
+                    {
+                        <tr class="wh-empty-static">
+                            <td colspan="4" class="wh-empty">
+                                <i class="fas fa-box-open" aria-hidden="true"></i>
+                                Không có đơn hàng nào đang chờ hoàn kho.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
 <!-- Barcode Scanner Modal -->
-<div id="scanner-modal" class="sd-scanner-overlay">
+<div id="scanner-modal" class="sd-scanner-overlay" role="dialog" aria-modal="true" aria-labelledby="scanner-modal-title">
     <div class="sd-scanner-dialog">
-        <!-- Modal Header -->
         <div class="sd-scanner-head">
-            <h3>
-                <i class="fas fa-barcode" style="color: #FDBA74;"></i> Trình quét mã vạch Đơn hàng
+            <h3 id="scanner-modal-title">
+                <i class="fas fa-barcode" style="color: #FDBA74;" aria-hidden="true"></i> Quét mã đơn hàng nhập kho
             </h3>
             <button id="btn-close-scanner" type="button" class="sd-scanner-close" title="Đóng" aria-label="Đóng trình quét mã">
-                <i class="fas fa-times"></i>
+                <i class="fas fa-times" aria-hidden="true"></i>
             </button>
         </div>
 
-        <!-- Modal Body -->
         <div class="sd-scanner-body">
-            <!-- Left Side: Scanner & Controls -->
             <div class="sd-scanner-col">
                 <div class="sd-scanner-panel">
                     <div class="sd-scanner-kicker" style="color: var(--sd-primary);">
-                        <i class="fas fa-video"></i> Kính ngắm camera quét mã
+                        <i class="fas fa-video" aria-hidden="true"></i> Camera quét mã vạch / QR
                     </div>
 
                     <div class="scanner-viewport-container">
@@ -484,66 +752,59 @@
                         <div class="corner-bracket top-right"></div>
                         <div class="corner-bracket bottom-left"></div>
                         <div class="corner-bracket bottom-right"></div>
-                        <div class="scanning-text"><i class="fas fa-circle-notch fa-spin"></i> Camera đang quét...</div>
+                        <div class="scanning-text"><i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i> Camera đang quét...</div>
 
                         <div id="scanner-placeholder" style="position: absolute; text-align: center; color: #CBD5E1; padding: 1rem;">
-                            <i class="fas fa-camera" style="font-size: 2.25rem; display: block; margin-bottom: 0.65rem; opacity: 0.65;"></i>
-                            <span style="font-size: 0.85rem;">Nhấn "Bắt đầu camera" để quét thực tế bằng Camera / Webcam</span>
+                            <i class="fas fa-camera" style="font-size: 2rem; display: block; margin-bottom: 0.55rem; opacity: 0.7;" aria-hidden="true"></i>
+                            <span style="font-size: 0.84rem;">Nhấn "Bắt đầu camera" để quét bằng Camera / Webcam</span>
                         </div>
                     </div>
 
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem;">
-                        <button id="btn-start-camera" type="button" class="btn-premium" style="min-height: 44px; font-size: 0.875rem;">
-                            <i class="fas fa-video"></i> Bắt đầu camera
+                        <button id="btn-start-camera" type="button" class="btn-premium sd-btn-sm" style="min-height: 40px;">
+                            <i class="fas fa-video" aria-hidden="true"></i> Bắt đầu camera
                         </button>
-                        <button id="btn-stop-camera" type="button" class="btn-secondary-premium" style="min-height: 44px; font-size: 0.875rem; display: none;">
-                            <i class="fas fa-video-slash"></i> Tắt camera
+                        <button id="btn-stop-camera" type="button" class="btn-secondary-premium sd-btn-sm" style="min-height: 40px; display: none;">
+                            <i class="fas fa-video-slash" aria-hidden="true"></i> Tắt camera
                         </button>
                     </div>
                 </div>
 
-                <!-- Manual Input -->
                 <div class="sd-scanner-panel">
-                    <label for="input-manual-code" class="sd-scanner-kicker" style="margin-bottom: 0.55rem;">
-                        <i class="fas fa-keyboard"></i> Hoặc nhập mã thủ công
+                    <label for="input-manual-code" class="sd-scanner-kicker" style="margin-bottom: 0.5rem;">
+                        <i class="fas fa-keyboard" aria-hidden="true"></i> Nhập mã vận đơn thủ công
                     </label>
                     <div style="display: flex; gap: 0.5rem;">
-                        <input id="input-manual-code" type="text" class="form-control sd-mono" style="flex: 1;" placeholder="Nhập mã ví dụ: DH10007" />
-                        <button id="btn-check-manual" type="button" class="btn-premium" style="min-height: 44px; padding: 0 1.25rem;">
+                        <input id="input-manual-code" type="text" class="form-control sd-mono" style="flex: 1;" placeholder="Ví dụ: DH10007" />
+                        <button id="btn-check-manual" type="button" class="btn-premium sd-btn-sm" style="padding: 0 1.1rem;">
                             Kiểm tra
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- Right Side: Live Results -->
             <div class="sd-scanner-col">
-                <!-- Demo Quick-Click section -->
-                <div class="sd-scanner-panel" style="background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
-                    <div class="sd-scanner-kicker" style="color: var(--sd-accent);">
-                        <i class="fas fa-bolt"></i> Giả lập quét nhanh (Chế độ thử nghiệm)
+                <div class="sd-scanner-panel">
+                    <div class="sd-scanner-kicker" style="color: var(--sd-primary);">
+                        <i class="fas fa-bolt" aria-hidden="true"></i> Chọn nhanh đơn chờ nhập
                     </div>
-                    <div style="color: var(--sd-ink-muted); font-size: 0.825rem; margin-bottom: 0.7rem;">
-                        Chọn một mã đơn bên dưới để giả lập thao tác quét mã vạch bưu gửi:
-                    </div>
-                    <div id="demo-codes-container" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
-                        @foreach (var item in pendingInbound.Take(4))
+                    <div id="demo-codes-container" style="display: flex; flex-wrap: wrap; gap: 0.45rem;">
+                        @foreach (var item in pendingInbound.Take(6))
                         {
                             <span class="demo-code-badge" data-code="@item.MaDonHang">
-                                <i class="fas fa-barcode"></i> @item.MaDonHang
+                                <i class="fas fa-barcode" aria-hidden="true"></i> @item.MaDonHang
                             </span>
                         }
                         @if (!pendingInbound.Any())
                         {
-                            <span style="font-size: 0.825rem; color: var(--sd-ink-muted); font-style: italic;">Không có đơn hàng mới nào chờ xử lý.</span>
+                            <span style="font-size: 0.825rem; color: var(--sd-ink-muted);">Hiện không có đơn hàng mới chờ nhập.</span>
                         }
                     </div>
                 </div>
 
-                <!-- Result Card -->
                 <div id="scanner-result-panel">
-                    <i class="fas fa-barcode" style="font-size: 2.5rem; margin-bottom: 0.75rem; color: var(--sd-border-strong);"></i>
-                    <div style="font-size: 0.925rem; font-weight: 600; color: var(--sd-ink-muted);">
+                    <i class="fas fa-barcode" style="font-size: 2.25rem; margin-bottom: 0.65rem; color: var(--sd-border-strong);" aria-hidden="true"></i>
+                    <div style="font-size: 0.9rem; font-weight: 600; color: var(--sd-ink-muted);">
                         Đang đợi quét mã bưu gửi...
                     </div>
                 </div>
@@ -555,6 +816,67 @@
 @section Scripts {
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // --- Tab & Instant Search Logic ---
+            let activeTab = '@defaultTab';
+            const tabButtons = document.querySelectorAll('.wh-tab-btn');
+            const tabPanes = {
+                inbound: document.getElementById('panel-inbound'),
+                returns: document.getElementById('panel-returns')
+            };
+            const searchInput = document.getElementById('wh-quick-search');
+            const countLabel = document.getElementById('wh-visible-count');
+
+            function normalizeText(value) {
+                return (value || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .replace(/đ/g, 'd')
+                    .trim();
+            }
+
+            function applyFilter() {
+                const keyword = normalizeText(searchInput.value);
+                const rows = document.querySelectorAll(`tr[data-tab-row="${activeTab}"]`);
+                let visible = 0;
+
+                rows.forEach(row => {
+                    const hay = normalizeText(row.getAttribute('data-search'));
+                    const match = !keyword || hay.includes(keyword);
+                    row.style.display = match ? '' : 'none';
+                    if (match) visible++;
+                });
+
+                const total = rows.length;
+                countLabel.textContent = total === 0
+                    ? '0 đơn'
+                    : (visible === total ? `${total} đơn` : `Hiển thị ${visible} / ${total} đơn`);
+            }
+
+            function switchTab(tabName) {
+                if (!tabPanes[tabName]) return;
+                activeTab = tabName;
+                tabButtons.forEach(btn => {
+                    const isActive = btn.getAttribute('data-tab') === tabName;
+                    btn.classList.toggle('active', isActive);
+                    btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                });
+                Object.keys(tabPanes).forEach(key => {
+                    tabPanes[key].classList.toggle('active', key === tabName);
+                });
+                applyFilter();
+            }
+
+            tabButtons.forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+            });
+            document.querySelectorAll('[data-switch-tab]').forEach(el => {
+                el.addEventListener('click', () => switchTab(el.getAttribute('data-switch-tab')));
+            });
+            searchInput.addEventListener('input', applyFilter);
+            applyFilter();
+
+            // --- Barcode Scanner Modal Logic ---
             const scannerModal = document.getElementById('scanner-modal');
             const btnOpenScanner = document.getElementById('btn-open-scanner');
             const btnCloseScanner = document.getElementById('btn-close-scanner');
@@ -576,17 +898,13 @@
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     const oscillator = audioCtx.createOscillator();
                     const gainNode = audioCtx.createGain();
-
                     oscillator.connect(gainNode);
                     gainNode.connect(audioCtx.destination);
-
                     oscillator.type = 'sine';
                     oscillator.frequency.value = 1150;
-
                     gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
                     gainNode.gain.linearRampToValueAtTime(0.25, audioCtx.currentTime + 0.015);
                     gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + 0.12);
-
                     oscillator.start(audioCtx.currentTime);
                     oscillator.stop(audioCtx.currentTime + 0.13);
                 } catch (e) {
@@ -597,6 +915,7 @@
             btnOpenScanner.addEventListener('click', function() {
                 scannerModal.style.display = 'flex';
                 document.body.style.overflow = 'hidden';
+                setTimeout(() => inputManualCode.focus(), 60);
             });
 
             function closeModal() {
@@ -604,8 +923,8 @@
                 scannerModal.style.display = 'none';
                 document.body.style.overflow = '';
                 resultPanel.innerHTML = `
-                    <i class="fas fa-barcode" style="font-size: 2.5rem; margin-bottom: 0.75rem; color: var(--sd-border-strong);"></i>
-                    <div style="font-size: 0.925rem; font-weight: 600; color: var(--sd-ink-muted);">
+                    <i class="fas fa-barcode" style="font-size: 2.25rem; margin-bottom: 0.65rem; color: var(--sd-border-strong);" aria-hidden="true"></i>
+                    <div style="font-size: 0.9rem; font-weight: 600; color: var(--sd-ink-muted);">
                         Đang đợi quét mã bưu gửi...
                     </div>
                 `;
@@ -613,23 +932,20 @@
             }
 
             btnCloseScanner.addEventListener('click', closeModal);
-
             scannerModal.addEventListener('click', function(e) {
-                if (e.target === scannerModal) {
-                    closeModal();
-                }
+                if (e.target === scannerModal) closeModal();
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && scannerModal.style.display === 'flex') closeModal();
             });
 
             btnStartCamera.addEventListener('click', function() {
                 if (typeof Html5Qrcode === 'undefined') {
                     scanningText.style.display = 'block';
                     scanningText.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tải thư viện camera...';
-
                     const script = document.createElement('script');
                     script.src = "https://unpkg.com/html5-qrcode";
-                    script.onload = function() {
-                        initCamera();
-                    };
+                    script.onload = initCamera;
                     script.onerror = function() {
                         scanningText.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Lỗi tải thư viện camera.';
                     };
@@ -648,7 +964,6 @@
                 scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Khởi động máy ảnh...';
 
                 html5QrcodeScanner = new Html5Qrcode("interactive-scanner");
-
                 const config = {
                     fps: 15,
                     qrbox: function(width, height) {
@@ -663,8 +978,7 @@
                         playScannerBeep();
                         handleScannedCode(decodedText);
                     },
-                    function(errorMessage) {
-                    }
+                    function() {}
                 ).then(function() {
                     scanningText.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Đang quét. Căn mã vào khung...';
                 }).catch(function(err) {
@@ -679,8 +993,7 @@
                     html5QrcodeScanner.stop().then(function() {
                         html5QrcodeScanner = null;
                         resetCameraUI();
-                    }).catch(function(err) {
-                        console.error("Failed to stop camera:", err);
+                    }).catch(function() {
                         html5QrcodeScanner = null;
                         resetCameraUI();
                     });
@@ -702,17 +1015,13 @@
 
             btnCheckManual.addEventListener('click', function() {
                 const code = inputManualCode.value.trim();
-                if (code) {
-                    handleScannedCode(code);
-                }
+                if (code) handleScannedCode(code);
             });
 
             inputManualCode.addEventListener('keypress', function(e) {
                 if (e.key === 'Enter') {
                     const code = inputManualCode.value.trim();
-                    if (code) {
-                        handleScannedCode(code);
-                    }
+                    if (code) handleScannedCode(code);
                 }
             });
 
@@ -726,10 +1035,9 @@
 
             function handleScannedCode(code) {
                 flashScannerViewport();
-
                 resultPanel.innerHTML = `
                     <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem;">
-                        <i class="fas fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--sd-primary);"></i>
+                        <i class="fas fa-circle-notch fa-spin" style="font-size: 1.85rem; color: var(--sd-primary);"></i>
                         <div style="font-size: 0.875rem; color: var(--sd-ink-muted);">Đang truy vấn đơn hàng: <strong class="sd-mono" style="color: var(--sd-ink);">${window.escapeHtml(code)}</strong></div>
                     </div>
                 `;
@@ -743,8 +1051,7 @@
                             renderError(data.message || "Không xác định được lỗi.");
                         }
                     })
-                    .catch(err => {
-                        console.error("AJAX Lookup failed:", err);
+                    .catch(() => {
                         renderError("Lỗi kết nối máy chủ. Vui lòng thử lại.");
                     });
             }
@@ -758,7 +1065,7 @@
 
             function renderOrderDetails(order) {
                 let itemsHtml = order.items.map(item => `
-                    <div style="display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.35rem 0; border-bottom: 1px solid var(--sd-border);">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.84rem; padding: 0.35rem 0; border-bottom: 1px solid var(--sd-border);">
                         <span style="font-weight: 600; color: var(--sd-ink);">${window.escapeHtml(item.tenHangHoa)}</span>
                         <span class="sd-mono sd-tabular" style="color: var(--sd-ink-muted);">x${item.soLuong} (${item.khoiLuong} kg)</span>
                     </div>
@@ -775,7 +1082,7 @@
                 let actionButtonHtml = '';
                 if (order.trangThai === 'Mới tạo') {
                     actionButtonHtml = `
-                        <a href="/Warehouse/ReceiveOrder/${encodeURIComponent(order.maDonHang)}" class="btn-premium btn-speed" style="width: 100%; min-height: 46px; font-size: 0.975rem;">
+                        <a href="/Warehouse/ReceiveOrder/${encodeURIComponent(order.maDonHang)}" class="btn-premium" style="width: 100%; justify-content: center;">
                             <i class="fas fa-sign-in-alt"></i> Bắt đầu xử lý nhập kho
                         </a>
                     `;
@@ -789,48 +1096,46 @@
                 }
 
                 resultPanel.innerHTML = `
-                    <div style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 1rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--sd-border); padding-bottom: 0.65rem;">
-                            <span class="sd-mono sd-tabular" style="font-size: 1.1rem; font-weight: 700; color: var(--sd-primary);">${window.escapeHtml(order.maDonHang)}</span>
+                    <div style="width: 100%; text-align: left; display: flex; flex-direction: column; gap: 0.85rem;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--sd-border); padding-bottom: 0.6rem;">
+                            <span class="sd-mono sd-tabular" style="font-size: 1.05rem; font-weight: 700; color: var(--sd-primary);">${window.escapeHtml(order.maDonHang)}</span>
                             <span class="badge ${badgeClass}">${window.escapeHtml(order.trangThai)}</span>
                         </div>
 
-                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: var(--sd-bg); padding: 0.75rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; background: var(--sd-bg); padding: 0.7rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
                             <div>
                                 <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Người gửi</div>
-                                <div style="font-size: 0.875rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiGui)}</div>
+                                <div style="font-size: 0.85rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiGui)}</div>
                             </div>
                             <div>
                                 <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Người nhận</div>
-                                <div style="font-size: 0.875rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiNhan)}</div>
+                                <div style="font-size: 0.85rem; font-weight: 600; color: var(--sd-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${window.escapeHtml(order.nguoiNhan)}</div>
                             </div>
                             <div style="grid-column: span 2;">
                                 <div class="sd-field-label" style="margin-bottom: 0.15rem; font-size: 0.7rem;">Địa chỉ giao hàng</div>
-                                <div style="font-size: 0.85rem; color: var(--sd-ink-muted);">${window.escapeHtml(order.diaChiNhan)}</div>
+                                <div style="font-size: 0.83rem; color: var(--sd-ink-muted);">${window.escapeHtml(order.diaChiNhan)}</div>
                             </div>
                         </div>
 
                         <div>
-                            <div class="sd-field-label" style="margin-bottom: 0.35rem; font-size: 0.72rem;">Danh sách hàng hóa</div>
-                            <div style="max-height: 120px; overflow-y: auto; background: var(--sd-bg); padding: 0.45rem 0.75rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
+                            <div class="sd-field-label" style="margin-bottom: 0.3rem; font-size: 0.72rem;">Danh sách hàng hóa</div>
+                            <div style="max-height: 115px; overflow-y: auto; background: var(--sd-bg); padding: 0.4rem 0.7rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border);">
                                 ${itemsHtml}
                             </div>
                         </div>
 
-                        <div>
-                            ${actionButtonHtml}
-                        </div>
+                        <div>${actionButtonHtml}</div>
                     </div>
                 `;
             }
 
             function renderError(message) {
                 resultPanel.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.65rem;">
-                        <i class="fas fa-exclamation-circle" style="font-size: 2.5rem; color: var(--sd-danger);"></i>
-                        <div style="font-size: 0.95rem; font-weight: 700; color: var(--sd-ink);">Quét lỗi / Thất bại</div>
-                        <div style="font-size: 0.85rem; color: var(--sd-ink-muted);">${window.escapeHtml(message)}</div>
-                        <button type="button" onclick="document.getElementById('input-manual-code').focus();" class="btn-secondary-premium" style="margin-top: 0.35rem; min-height: 44px; padding: 0 1rem; font-size: 0.85rem;">
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;">
+                        <i class="fas fa-exclamation-circle" style="font-size: 2.25rem; color: var(--sd-danger);"></i>
+                        <div style="font-size: 0.92rem; font-weight: 700; color: var(--sd-ink);">Không tìm thấy đơn hàng</div>
+                        <div style="font-size: 0.84rem; color: var(--sd-ink-muted);">${window.escapeHtml(message)}</div>
+                        <button type="button" onclick="document.getElementById('input-manual-code').focus();" class="btn-secondary-premium sd-btn-sm" style="margin-top: 0.25rem;">
                             Thử nhập thủ công
                         </button>
                     </div>

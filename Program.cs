@@ -13,8 +13,12 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("Configure ConnectionStrings__DefaultConnection outside the repository.");
 
+var isDemoSeed = args.Contains("--seed-demo", StringComparer.OrdinalIgnoreCase);
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(connectionString));
+    options.UseSqlServer(connectionString, sql =>
+    {
+        if (isDemoSeed) sql.MaxBatchSize(100).CommandTimeout(60);
+    }));
 
 // Configure ASP.NET Core Identity
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
@@ -55,6 +59,13 @@ builder.Services.AddOptions<DeliveryOperationsOptions>().Bind(builder.Configurat
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<DeliveryOperationsService>();
 builder.Services.AddScoped<CodLedgerService>();
+builder.Services.AddScoped<DemandForecastService>();
+builder.Services.AddScoped<OperationsAnalyticsService>();
+builder.Services.AddScoped<OperationsAssistantService>();
+builder.Services.AddScoped<SmartEtaService>();
+builder.Services.AddScoped<SmartFeeAdvisorService>();
+builder.Services.AddScoped<CustomerInsightsService>();
+builder.Services.AddScoped<CustomerAssistantService>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders =

@@ -1,20 +1,64 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @using SDMS.Services
 @{ ViewData["Title"] = "Phí vận chuyển và xác nhận"; }
-<h1>Phí vận chuyển và xác nhận</h1>
-<p>Phí tăng chỉ được dùng để xuất vận chuyển sau khi bạn chấp thuận. Từ chối phí sẽ giữ hàng tại kho để bạn nhận lại.</p>
-@if (TempData["ErrorMessage"] is string error) { <p role="alert">@error</p> }
-@if (TempData["SuccessMessage"] is string success) { <p role="status">@success</p> }
+
+<div class="sd-page-header">
+    <div>
+        <h1>Phí vận chuyển và xác nhận</h1>
+        <p>Phí tăng chỉ được dùng để xuất vận chuyển sau khi bạn chấp thuận. Từ chối phí sẽ giữ hàng tại kho để bạn nhận lại.</p>
+    </div>
+    <div class="sd-page-header-actions">
+        <a asp-action="Orders" class="btn-secondary-premium">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Đơn hàng của tôi
+        </a>
+    </div>
+</div>
+
+@if (TempData["ErrorMessage"] is string error)
+{
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>@error</span>
+    </div>
+}
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span>@success</span>
+    </div>
+}
+
 @foreach (var order in Model)
 {
-    <section class="warehouse-section"><h2>@order.MaDonHang</h2><partial name="_WarehouseOrderInfo" model="order" />
-    @if (order.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval)
-    {
-        <form asp-action="ConfirmFee" method="post" class="warehouse-actions">
-            <input type="hidden" name="id" value="@order.MaDonHang" /><input type="hidden" name="revision" value="@order.PhienBanPhi" />
-            <button type="submit" name="accept" value="true" class="btn-premium">Chấp thuận phí @order.PhiChinhThuc?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ</button>
-            <button type="submit" name="accept" value="false">Từ chối và nhận lại hàng tại kho</button>
-        </form>
-    }<a asp-action="Track" asp-route-id="@order.MaDonHang">Theo dõi đơn</a></section>
+    <section class="warehouse-section">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
+            <h2 class="sd-mono" style="margin: 0; color: var(--sd-primary);">@order.MaDonHang</h2>
+            <a asp-action="Track" asp-route-id="@order.MaDonHang" class="btn-secondary-premium sd-btn-sm">
+                <i class="fas fa-search-location" aria-hidden="true"></i> Theo dõi đơn
+            </a>
+        </div>
+        <partial name="_WarehouseOrderInfo" model="order" />
+        @if (order.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval)
+        {
+            <form asp-action="ConfirmFee" method="post" class="warehouse-actions" style="margin-bottom: 0;">
+                <input type="hidden" name="id" value="@order.MaDonHang" />
+                <input type="hidden" name="revision" value="@order.PhienBanPhi" />
+                <button type="submit" name="accept" value="true" class="btn-premium">
+                    <i class="fas fa-check" aria-hidden="true"></i> Chấp thuận phí @order.PhiChinhThuc?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ
+                </button>
+                <button type="submit" name="accept" value="false" class="sd-btn sd-btn-danger-outline">
+                    <i class="fas fa-times" aria-hidden="true"></i> Từ chối và nhận lại hàng tại kho
+                </button>
+            </form>
+        }
+    </section>
 }
-@if (!Model.Any()) { <p>Chưa có đơn dùng quy trình kiểm định mới. Phí các đơn lịch sử được giữ nguyên.</p> }
+
+@if (!Model.Any())
+{
+    <div class="sd-empty-state">
+        <i class="fas fa-receipt" aria-hidden="true"></i>
+        <p>Chưa có đơn dùng quy trình kiểm định mới. Phí các đơn lịch sử được giữ nguyên.</p>
+    </div>
+}

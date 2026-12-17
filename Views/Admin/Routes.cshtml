@@ -1,6 +1,7 @@
 @model IEnumerable<SDMS.Models.TuyenGiao>
 @{
     ViewData["Title"] = "Quản lý Tuyến đường";
+    var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
 }
 
 <!-- Alert Notifications -->
@@ -36,6 +37,7 @@
                 <tr>
                     <th>Mã Tuyến</th>
                     <th>Tên Tuyến Đường</th>
+                    <th>Kho phụ trách</th>
                     <th>Khu vực vận hành</th>
                     <th>Mô tả chi tiết</th>
                     <th>Độ phức tạp tuyến</th>
@@ -46,7 +48,7 @@
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="6" style="text-align: center; color: var(--sd-ink-muted); padding: 3rem 1rem;">
+                        <td colspan="7" style="text-align: center; color: var(--sd-ink-muted); padding: 3rem 1rem;">
                             <i class="fas fa-map-marked-alt" aria-hidden="true" style="font-size: 2rem; color: var(--sd-ink-subtle); margin-bottom: 0.75rem; display: block;"></i>
                             Chưa có tuyến giao nào được tạo lập.
                         </td>
@@ -71,13 +73,23 @@
                         <tr>
                             <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@route.MaTuyen</td>
                             <td style="font-weight: 700;">@route.TenTuyen</td>
+                            <td>
+                                @if (route.KhoHang != null)
+                                {
+                                    <span class="badge badge-info">@route.KhoHang.TenKho</span>
+                                }
+                                else
+                                {
+                                    <span style="color: var(--sd-ink-muted); font-size: 0.84rem;">Chưa gắn kho</span>
+                                }
+                            </td>
                             <td style="font-weight: 600;">@route.KhuVuc</td>
                             <td style="color: var(--sd-ink-muted); font-size: 0.9rem;">@(string.IsNullOrWhiteSpace(route.MoTa) ? "Không có mô tả" : route.MoTa)</td>
                             <td>
                                 <span class="badge @levelBadgeClass">@levelText</span>
                             </td>
                             <td>
-                                <button type="button" class="glass" onclick="openEditRouteModal(@System.Text.Json.JsonSerializer.Serialize(route.MaTuyen), @System.Text.Json.JsonSerializer.Serialize(route.TenTuyen), @System.Text.Json.JsonSerializer.Serialize(route.KhuVuc), @System.Text.Json.JsonSerializer.Serialize(route.MoTa))" style="color: var(--sd-primary);" title="Sửa thông tin" aria-label="Sửa tuyến @route.TenTuyen">
+                                <button type="button" class="glass" onclick="openEditRouteModal(@System.Text.Json.JsonSerializer.Serialize(route.MaTuyen), @System.Text.Json.JsonSerializer.Serialize(route.TenTuyen), @System.Text.Json.JsonSerializer.Serialize(route.KhuVuc), @System.Text.Json.JsonSerializer.Serialize(route.MoTa), @System.Text.Json.JsonSerializer.Serialize(route.MaKhoHang))" style="color: var(--sd-primary);" title="Sửa thông tin" aria-label="Sửa tuyến @route.TenTuyen">
                                     <i class="fas fa-edit" aria-hidden="true"></i>
                                 </button>
                             </td>
@@ -102,6 +114,16 @@
             <div style="margin-bottom: 1rem;">
                 <label class="sd-field-label">Tên Tuyến đường</label>
                 <input name="tenTuyen" placeholder="Ví dụ: Quận 5 - Chợ Lớn" class="form-control" required maxlength="100" />
+            </div>
+            <div style="margin-bottom: 1rem;">
+                <label class="sd-field-label">Kho phụ trách</label>
+                <select name="maKhoHang" class="form-select">
+                    <option value="">-- Chọn kho phụ trách --</option>
+                    @foreach (var wh in warehouses)
+                    {
+                        <option value="@wh.MaKhoHang">@wh.TenKho (@wh.MaKhoHang)</option>
+                    }
+                </select>
             </div>
             <div style="margin-bottom: 1rem;">
                 <label class="sd-field-label">Khu vực vận hành</label>
@@ -131,6 +153,16 @@
                 <input name="tenTuyen" id="edit-route-name" placeholder="Ví dụ: Quận 5 - Chợ Lớn" class="form-control" required maxlength="100" />
             </div>
             <div style="margin-bottom: 1rem;">
+                <label class="sd-field-label">Kho phụ trách</label>
+                <select name="maKhoHang" id="edit-route-warehouse" class="form-select">
+                    <option value="">-- Chưa gắn kho --</option>
+                    @foreach (var wh in warehouses)
+                    {
+                        <option value="@wh.MaKhoHang">@wh.TenKho (@wh.MaKhoHang)</option>
+                    }
+                </select>
+            </div>
+            <div style="margin-bottom: 1rem;">
                 <label class="sd-field-label">Khu vực vận hành</label>
                 <input name="khuVuc" id="edit-route-area" placeholder="Ví dụ: TP. Hồ Chí Minh" class="form-control" required maxlength="100" />
             </div>
@@ -144,11 +176,12 @@
 </div>
 
 <script>
-    function openEditRouteModal(id, name, area, description) {
+    function openEditRouteModal(id, name, area, description, warehouseId) {
         document.getElementById('edit-route-id').value = id;
         document.getElementById('edit-route-name').value = name;
         document.getElementById('edit-route-area').value = area;
         document.getElementById('edit-route-description').value = description || '';
+        document.getElementById('edit-route-warehouse').value = warehouseId || '';
         document.getElementById('edit-route-modal').style.display = 'flex';
     }
 </script>

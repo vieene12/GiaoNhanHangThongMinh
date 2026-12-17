@@ -463,6 +463,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.Property(r => r.ConcurrencyStamp).HasColumnName("DauDongThoi");
         });
 
+        // Config TuyenGiao -> KhoHang
+        builder.Entity<TuyenGiao>()
+            .HasOne(t => t.KhoHang)
+            .WithMany(k => k.TuyenGiaos)
+            .HasForeignKey(t => t.MaKhoHang)
+            .OnDelete(DeleteBehavior.SetNull);
+
         // Config PhanCongTuyen
         builder.Entity<PhanCongTuyen>()
             .HasOne(p => p.NhanVien)

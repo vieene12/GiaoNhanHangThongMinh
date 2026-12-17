@@ -17,7 +17,7 @@ namespace SDMS.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.8")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -1754,6 +1754,10 @@ namespace SDMS.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("MaKhoHang")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("MoTa")
                         .HasMaxLength(255)
                         .HasColumnType("nvarchar(255)");
@@ -1764,6 +1768,8 @@ namespace SDMS.Data.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.HasKey("MaTuyen");
+
+                    b.HasIndex("MaKhoHang");
 
                     b.ToTable("TuyenGiao");
                 });
@@ -2376,6 +2382,16 @@ namespace SDMS.Data.Migrations
                     b.Navigation("KhoHang");
                 });
 
+            modelBuilder.Entity("SDMS.Models.TuyenGiao", b =>
+                {
+                    b.HasOne("SDMS.Models.KhoHang", "KhoHang")
+                        .WithMany("TuyenGiaos")
+                        .HasForeignKey("MaKhoHang")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("KhoHang");
+                });
+
             modelBuilder.Entity("SDMS.Models.XuatKho", b =>
                 {
                     b.HasOne("SDMS.Models.DonHang", "DonHang")
@@ -2469,6 +2485,8 @@ namespace SDMS.Data.Migrations
                     b.Navigation("PhanCongKhos");
 
                     b.Navigation("TonKhos");
+
+                    b.Navigation("TuyenGiaos");
 
                     b.Navigation("XuatKhos");
                 });

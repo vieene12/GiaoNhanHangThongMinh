@@ -1,10 +1,13 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
     ViewData["Title"] = "Phân công giao hàng";
-    var shippers = ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
-    var routes = ViewBag.Routes as IEnumerable<SDMS.Models.TuyenGiao> ?? Enumerable.Empty<SDMS.Models.TuyenGiao>();
+    var shippers = (ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>()).ToList();
+    var routes = (ViewBag.Routes as IEnumerable<SDMS.Models.TuyenGiao> ?? Enumerable.Empty<SDMS.Models.TuyenGiao>()).ToList();
     var missingRoutes = ViewBag.MissingRouteJourneys as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>();
     var openBatches = ViewBag.OpenBatches as IEnumerable<SDMS.Models.DotGiaoHang> ?? Enumerable.Empty<SDMS.Models.DotGiaoHang>();
+    var shipperWarehouses = ViewBag.ShipperWarehouses as Dictionary<string, List<string>> ?? new Dictionary<string, List<string>>();
+    var shipperWarehouseNames = ViewBag.ShipperWarehouseNames as Dictionary<string, string> ?? new Dictionary<string, string>();
+    var shipperRoutes = ViewBag.ShipperRoutes as Dictionary<string, List<string>> ?? new Dictionary<string, List<string>>();
 }
 
 <div style="margin-bottom: 1.5rem;">
@@ -53,32 +56,40 @@
     </div>
 }
 <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
-    <h2 style="font-size: 1.15rem; margin: 0 0 1rem;">Phân công tuyến cho Shipper</h2>
+    <div style="margin-bottom: 1rem;">
+        <h2 style="font-size: 1.15rem; margin: 0 0 0.25rem;">Phân công tuyến theo kho của Shipper</h2>
+        <p style="margin: 0; font-size: 0.85rem; color: var(--sd-ink-muted);">Chỉ hiển thị các tuyến thuộc đúng kho mà Shipper đang phụ trách. Kho có 1 tuyến sẽ tự động chọn sẵn.</p>
+    </div>
     <form asp-action="AssignDeliveryRoute" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
         <div>
-            <label class="sd-field-label">Shipper</label>
-            <select name="maNhanVien" class="form-select" required aria-label="Shipper">
+            <label for="da-shipper-select" class="sd-field-label">Shipper (kèm kho trực thuộc)</label>
+            <select id="da-shipper-select" name="maNhanVien" class="form-select" required aria-label="Shipper">
                 <option value="">-- Chọn Shipper --</option>
                 @foreach (var shipper in shippers)
                 {
-                    <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+                    var whLabel = shipperWarehouseNames.TryGetValue(shipper.MaNhanVien, out var whName) && !string.IsNullOrWhiteSpace(whName)
+                        ? $" — {whName}"
+                        : " — Chưa phân kho";
+                    <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)@whLabel</option>
                 }
             </select>
         </div>
         <div>
-            <label class="sd-field-label">Tuyến giao</label>
-            <select name="maTuyen" class="form-select" required aria-label="Tuyến">
-                <option value="">-- Chọn tuyến --</option>
+            <label for="da-route-select" class="sd-field-label">Tuyến giao thuộc kho</label>
+            <select id="da-route-select" name="maTuyen" class="form-select" required aria-label="Tuyến">
+                <option value="">-- Chọn Shipper trước --</option>
                 @foreach (var route in routes)
                 {
-                    <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option>
+                    var whSuffix = route.KhoHang != null ? $" · {route.KhoHang.TenKho}" : "";
+                    <option value="@route.MaTuyen" data-warehouse="@(route.MaKhoHang ?? "")">@route.TenTuyen (@route.MaTuyen)@whSuffix</option>
                 }
             </select>
         </div>
-        <button type="submit" class="btn-premium" style="min-height: 44px;">
+        <button id="da-assign-route-btn" type="submit" class="btn-premium" style="min-height: 44px;">
             <i class="fas fa-route" aria-hidden="true"></i> Phân công tuyến
         </button>
     </form>
+    <div id="da-route-hint" style="margin-top: 0.65rem; font-size: 0.825rem; color: var(--sd-ink-muted);"></div>
 </div>
 
 <div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
@@ -163,6 +174,11 @@
                 @foreach (var order in Model)
                 {
                     var stock = order.TonKhos.FirstOrDefault(t => t.TrangThai == "Trong kho");
+                    var orderWhId = stock?.MaKhoHang ?? "";
+                    var matchingRoutes = routes.Where(r => string.IsNullOrEmpty(r.MaKhoHang) || r.MaKhoHang == orderWhId).ToList();
+                    var matchingShippers = shippers.Where(s => shipperWarehouses.TryGetValue(s.MaNhanVien, out var whIds) && whIds.Contains(orderWhId)).ToList();
+                    var routesToRender = matchingRoutes.Any() ? matchingRoutes : routes;
+                    var shippersToRender = matchingShippers.Any() ? matchingShippers : shippers;
                     <tr>
                         <td class="sd-mono sd-tabular" style="font-weight: 700; color: var(--sd-primary);">@order.MaDonHang</td>
                         <td style="font-weight: 600;">@stock?.KhoHang?.TenKho</td>
@@ -172,15 +188,18 @@
                             <form asp-action="@(order.TrangThaiDonHang == SDMS.Services.DeliveryTaskKind.AwaitingSenderReturn ? "AssignSenderReturn" : "AssignDelivery")" method="post" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
                                 <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
                                 <select name="maTuyen" class="form-select" style="flex: 1; min-width: 170px;" required aria-label="Tuyến giao">
-                                    <option value="">-- Chọn tuyến --</option>
-                                    @foreach (var route in routes)
+                                    @if (routesToRender.Count != 1)
                                     {
-                                        <option value="@route.MaTuyen">@route.TenTuyen (@route.MaTuyen)</option>
+                                        <option value="">-- Chọn tuyến --</option>
+                                    }
+                                    @foreach (var route in routesToRender)
+                                    {
+                                        <option value="@route.MaTuyen" selected="@(routesToRender.Count == 1)">@route.TenTuyen (@route.MaTuyen)</option>
                                     }
                                 </select>
                                 <select name="maNhanVien" class="form-select" style="flex: 1; min-width: 180px;" required aria-label="Shipper">
-                                    <option value="">-- Chọn Shipper --</option>
-                                    @foreach (var shipper in shippers)
+                                    <option value="">@(matchingShippers.Any() ? "-- Chọn Shipper thuộc kho --" : "-- Chưa có Shipper tại kho này --")</option>
+                                    @foreach (var shipper in shippersToRender)
                                     {
                                         <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
                                     }
@@ -207,3 +226,67 @@
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const shipperWarehouses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(shipperWarehouses));
+            const shipperWarehouseNames = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(shipperWarehouseNames));
+            const shipperSelect = document.getElementById('da-shipper-select');
+            const routeSelect = document.getElementById('da-route-select');
+            const hintEl = document.getElementById('da-route-hint');
+            const submitBtn = document.getElementById('da-assign-route-btn');
+            if (!shipperSelect || !routeSelect) return;
+
+            const allRouteOptions = Array.from(routeSelect.querySelectorAll('option[value]:not([value=""])')).map(opt => ({
+                value: opt.value,
+                text: opt.textContent,
+                warehouse: opt.getAttribute('data-warehouse') || ''
+            }));
+
+            function syncRouteOptions() {
+                const shipperId = shipperSelect.value;
+                routeSelect.innerHTML = '';
+
+                if (!shipperId) {
+                    routeSelect.add(new Option('-- Chọn Shipper trước --', ''));
+                    hintEl.textContent = '';
+                    submitBtn.disabled = false;
+                    return;
+                }
+
+                const whIds = shipperWarehouses[shipperId] || [];
+                const whName = shipperWarehouseNames[shipperId] || '';
+
+                if (whIds.length === 0) {
+                    routeSelect.add(new Option('-- Shipper chưa thuộc kho nào --', ''));
+                    hintEl.innerHTML = '<span style="color: var(--sd-danger); font-weight: 600;">Shipper này chưa được phân công kho. Vui lòng gán kho tại mục Phân công kho trước.</span>';
+                    submitBtn.disabled = true;
+                    return;
+                }
+
+                const allowed = allRouteOptions.filter(r => !r.warehouse || whIds.includes(r.warehouse));
+                if (allowed.length === 0) {
+                    routeSelect.add(new Option('-- Kho này chưa có tuyến giao --', ''));
+                    hintEl.innerHTML = '<span style="color: var(--sd-warning); font-weight: 600;">Kho ' + window.escapeHtml(whName) + ' chưa có tuyến nào. Hãy gắn kho cho tuyến tại mục Tuyến đường.</span>';
+                    submitBtn.disabled = true;
+                    return;
+                }
+
+                submitBtn.disabled = false;
+                if (allowed.length === 1) {
+                    const opt = new Option(allowed[0].text, allowed[0].value, true, true);
+                    routeSelect.add(opt);
+                    hintEl.innerHTML = '<span style="color: var(--sd-success); font-weight: 600;">Kho ' + window.escapeHtml(whName) + ' có 1 tuyến — hệ thống đã tự động chọn sẵn.</span>';
+                } else {
+                    routeSelect.add(new Option('-- Chọn tuyến thuộc kho --', ''));
+                    allowed.forEach(r => routeSelect.add(new Option(r.text, r.value)));
+                    hintEl.textContent = 'Đang lọc ' + allowed.length + ' tuyến thuộc ' + whName + '.';
+                }
+            }
+
+            shipperSelect.addEventListener('change', syncRouteOptions);
+            syncRouteOptions();
+        })();
+    </script>
+}

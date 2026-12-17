@@ -816,9 +816,12 @@
                                 <option value="primary" data-province="@ViewBag.SenderProvince">@ViewBag.SenderAddress</option>
                             </select>
                         </div>
-                        <div style="font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem;">
-                            Người gửi không được để trống
-                        </div>
+                        @if (string.IsNullOrWhiteSpace(ViewBag.SenderAddress as string))
+                        {
+                            <div style="font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem;">
+                                Người gửi không được để trống
+                            </div>
+                        }
                     </div>
 
                     <!-- Thời gian hẹn lấy -->
@@ -876,6 +879,19 @@
 
                     <!-- Địa chỉ cụ thể & Ghi chú -->
                     <div class="form-group-custom">
+                        <!-- AI SMART ADDRESS PARSER -->
+                        <div id="smart-address-parser" style="margin-bottom: 0.85rem; padding: 0.75rem 0.9rem; border-radius: var(--sd-radius-sm); border: 1px dashed var(--sd-primary); background: var(--sd-bg);">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
+                                <span style="font-size:0.8rem;font-weight:700;color:var(--sd-primary);"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Dán địa chỉ tự động tách (AI)</span>
+                                <span id="addr-parse-badge" class="badge bg-secondary" style="font-size:0.72rem;display:none;"></span>
+                            </div>
+                            <div style="display:flex;gap:0.5rem;align-items:center;">
+                                <input type="text" id="smart-address-input" class="input-field-custom" style="flex:1;padding:0.45rem 0.65rem;border:1px solid var(--sd-border-strong);border-radius:var(--sd-radius-sm);background:var(--sd-surface);font-size:0.84rem;" placeholder="Dán 1 dòng: VD 25 Lê Lợi, P. Bến Nghé, Q1, TP.HCM" />
+                                <button type="button" id="smart-address-btn" onclick="parseSmartAddress()" style="padding:0.45rem 0.85rem;border:none;border-radius:var(--sd-radius-sm);background:var(--sd-primary);color:#fff;font-size:0.82rem;font-weight:600;cursor:pointer;white-space:nowrap;">Tách địa chỉ</button>
+                            </div>
+                            <div id="addr-parse-status" style="font-size:0.76rem;color:var(--sd-ink-muted);margin-top:0.35rem;display:none;" aria-live="polite"></div>
+                        </div>
+
                         <div class="form-label-custom">Địa chỉ cụ thể*</div>
                         <div class="input-wrapper-custom" style="margin-bottom: 0.75rem;">
                             <input type="text" asp-for="AddressDetail" id="addr-house" class="input-field-custom" placeholder="Nhập số nhà, tên đường, thôn, xóm, hẻm, tòa nhà..." required oninvalid="this.setCustomValidity('Vui lòng nhập địa chỉ giao hàng cụ thể.')" oninput="this.setCustomValidity(''); updateCombinedAddress()" />
@@ -1155,6 +1171,17 @@
                     <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; font-weight: 600; margin-top: 0.75rem; cursor: pointer; color: var(--sd-ink-muted);">
                         <input type="checkbox" style="accent-color: var(--sd-primary);" /> Lưu thông tin đơn hàng vào danh mục mẫu
                     </label>
+
+                    <!-- AI SMART FEE & WEIGHT ADVISOR -->
+                    <div id="smart-fee-advisor" style="margin-top: 1rem; padding: 0.9rem 1rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border); background: var(--sd-bg);" aria-live="polite">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
+                            <strong style="font-size:0.85rem;color:var(--sd-ink);"><i class="fas fa-scale-balanced" style="color:var(--sd-primary);margin-right:0.35rem;" aria-hidden="true"></i>Tư vấn cước phí &amp; cảnh báo lệch khối lượng</strong>
+                            <span id="advisor-risk-badge" class="badge bg-secondary" style="font-size:0.75rem;">Chưa đánh giá</span>
+                        </div>
+                        <div id="advisor-summary" style="font-size:0.825rem;color:var(--sd-ink-muted);">Nhập khối lượng và địa chỉ nhận để kiểm tra rủi ro lệch cân nặng trước khi gửi.</div>
+                        <ul id="advisor-warnings" style="margin:0.45rem 0 0;padding-left:1.1rem;font-size:0.8rem;color:#b45309;display:none;"></ul>
+                        <div id="advisor-basis" style="margin-top:0.35rem;font-size:0.75rem;color:var(--sd-ink-muted);"></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1363,7 +1390,7 @@
         renderAddedProducts();
         calculateAllTotals();
         closeCatalogModal();
-        alert(`Đã thêm nhanh mặt hàng "${item.name}" vào danh sách!`);
+        notifyCreateOrder("success", `Đã thêm nhanh mặt hàng "${item.name}" vào danh sách!`);
     }
 
     // Array of manually added items: [{ id, name, weightG, qty, price }]
@@ -1631,6 +1658,7 @@
 
         if (manualItems.length === 0) {
             placeholder.style.display = "block";
+            syncInputsForSubmit();
             return;
         }
 
@@ -1692,7 +1720,7 @@
             const weightInput = document.createElement("input");
             weightInput.type = "hidden";
             weightInput.name = `manualItems[${idx}].KhoiLuong`;
-            weightInput.value = (item.weightG / 1000).toFixed(3);
+            weightInput.value = Math.max(0.01, Math.round((item.weightG / 1000) * 100) / 100).toFixed(2);
             container.appendChild(weightInput);
 
             const qtyInput = document.createElement("input");
@@ -1812,6 +1840,158 @@
             document.getElementById("cod-amount-hidden").value = totalValue > 0 ? totalValue.toString() : "0";
             document.getElementById("sticky-val-cod").innerText = formatted + " đ";
         }
+
+        scheduleSmartFeeAdvice(totalWeightKg, receiverProvince);
+    }
+
+    let feeAdviceTimer = null;
+    function scheduleSmartFeeAdvice(weightKg, receiverProvince) {
+        if (typeof clearTimeout !== "function" || typeof setTimeout !== "function" || typeof fetch !== "function") return;
+        clearTimeout(feeAdviceTimer);
+        const badge = document.getElementById("advisor-risk-badge");
+        const summary = document.getElementById("advisor-summary");
+        const warnList = document.getElementById("advisor-warnings");
+        const basis = document.getElementById("advisor-basis");
+        if (!badge || !summary || !warnList || !basis) return;
+        if (!weightKg || weightKg <= 0) {
+            badge.className = "badge bg-secondary";
+            badge.textContent = "Chưa đánh giá";
+            summary.textContent = "Nhập khối lượng và địa chỉ nhận để kiểm tra rủi ro lệch cân nặng trước khi gửi.";
+            warnList.style.display = "none";
+            warnList.innerHTML = "";
+            basis.textContent = "";
+            return;
+        }
+        feeAdviceTimer = setTimeout(async () => {
+            try {
+                const url = `/Customer/FeeAdvice?declaredWeightKg=${encodeURIComponent(weightKg.toFixed(2))}&receiverAddress=${encodeURIComponent(receiverProvince || "")}`;
+                const res = await fetch(url, { credentials: "same-origin" });
+                if (!res.ok) return;
+                const data = await res.json();
+                const fmt = new Intl.NumberFormat('vi-VN');
+                badge.textContent = "Rủi ro: " + data.riskLevel;
+                badge.className = data.riskLevel === "Cao" ? "badge bg-danger"
+                    : data.riskLevel === "Trung bình" ? "badge bg-warning text-dark" : "badge bg-success";
+                const feeNote = data.potentialFeeDelta > 0
+                    ? `Phí tạm tính ${fmt.format(data.provisionalFee)} đ · Nguy cơ tăng lên ${fmt.format(data.potentialAdjustedFee)} đ (+${fmt.format(data.potentialFeeDelta)} đ).`
+                    : `Phí tạm tính ${fmt.format(data.provisionalFee)} đ · Khối lượng khai báo ổn định.`;
+                summary.textContent = `${feeNote} ${data.recommendation}`;
+                warnList.innerHTML = "";
+                if (Array.isArray(data.warnings) && data.warnings.length > 0) {
+                    data.warnings.forEach(w => {
+                        const li = document.createElement("li");
+                        li.textContent = w;
+                        warnList.appendChild(li);
+                    });
+                    warnList.style.display = "block";
+                } else {
+                    warnList.style.display = "none";
+                }
+                basis.textContent = data.basis || "";
+            } catch { }
+        }, 350);
+    }
+
+    function normalizeViJs(str) {
+        return (str || "").replace(/đ/g, "d").replace(/Đ/g, "D")
+            .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().replace(/\s+/g, " ").trim();
+    }
+
+    function selectMatchingOption(selectEl, targetName, targetCode) {
+        if (!selectEl || (!targetName && !targetCode)) return false;
+        const normTarget = normalizeViJs(targetName).replace(/^(tinh|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/, "");
+        const numTargetCode = targetCode && /^\d+$/.test(String(targetCode).trim()) ? Number(targetCode) : null;
+        for (const opt of selectEl.options) {
+            if (!opt.value) continue;
+            if (targetCode && (String(opt.value) === String(targetCode) || (numTargetCode !== null && /^\d+$/.test(String(opt.value).trim()) && Number(opt.value) === numTargetCode))) {
+                selectEl.value = opt.value;
+                return true;
+            }
+        }
+        const stripPrefix = s => s.replace(/^(tinh|thanh pho|quan|huyen|thi xa|phuong|xa|thi tran)\s+/, "");
+        if (normTarget) {
+            for (const opt of selectEl.options) {
+                if (!opt.value) continue;
+                const normOpt = normalizeViJs(opt.text);
+                if (normOpt === normTarget || stripPrefix(normOpt) === normTarget) {
+                    selectEl.value = opt.value;
+                    return true;
+                }
+            }
+            const escaped = normTarget.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            const boundaryRe = new RegExp(`(?:^|[\\s\\-,])${escaped}(?:$|[\\s\\-,])`);
+            for (const opt of selectEl.options) {
+                if (!opt.value) continue;
+                const normOpt = normalizeViJs(opt.text);
+                if (boundaryRe.test(normOpt)) {
+                    selectEl.value = opt.value;
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    async function parseSmartAddress() {
+        const input = document.getElementById("smart-address-input");
+        const badge = document.getElementById("addr-parse-badge");
+        const status = document.getElementById("addr-parse-status");
+        const raw = input?.value?.trim();
+        if (!raw) return;
+
+        try {
+            const res = await fetch(`/Customer/ParseAddress?rawAddress=${encodeURIComponent(raw)}`, { credentials: "same-origin" });
+            if (!res.ok) return;
+            const data = await res.json();
+
+            if (data.addressDetail) {
+                const houseEl = document.getElementById("addr-house");
+                if (houseEl) houseEl.value = data.addressDetail;
+            }
+            if (data.extractedPhone) {
+                const phoneEl = document.querySelector('input[name="SoDienThoaiNguoiNhan"]');
+                if (phoneEl && !phoneEl.value.trim()) phoneEl.value = data.extractedPhone;
+            }
+
+            if (data.provinceName || data.provinceCode) {
+                const provSelect = document.getElementById("addr-province");
+                if (selectMatchingOption(provSelect, data.provinceName, data.provinceCode)) {
+                    await onProvinceChange();
+                    if (apiAddressType === 'LEGACY' && data.districtName) {
+                        const distSelect = document.getElementById("addr-district");
+                        if (selectMatchingOption(distSelect, data.districtName, null)) {
+                            await onDistrictChange();
+                        }
+                    }
+                    if (data.wardName) {
+                        const wardSelect = document.getElementById("addr-ward");
+                        const wardHint = apiAddressType === 'CURRENT' && data.districtName
+                            ? `${data.wardName} - ${data.districtName}`
+                            : data.wardName;
+                        if (!selectMatchingOption(wardSelect, wardHint, null)) {
+                            selectMatchingOption(wardSelect, data.wardName, null);
+                        }
+                        if (wardSelect.value) onWardChange();
+                    }
+                }
+            }
+
+            updateCombinedAddress();
+            calculateAllTotals();
+
+            if (badge) {
+                badge.style.display = "inline-block";
+                badge.textContent = "Độ tin cậy: " + data.confidence;
+                badge.className = data.confidence === "Cao" ? "badge bg-success"
+                    : data.confidence === "Trung bình" ? "badge bg-warning text-dark" : "badge bg-danger";
+            }
+            if (status) {
+                status.style.display = "block";
+                const warnText = Array.isArray(data.warnings) && data.warnings.length > 0 ? " · " + data.warnings.join(" ") : "";
+                status.textContent = (data.normalizedAddress ? "Chuẩn hóa: " + data.normalizedAddress : "Chưa tách được đầy đủ") + warnText;
+            }
+        } catch { }
     }
 
     function updatePaymentSide(method) {
@@ -1824,7 +2004,15 @@
         manualItems = [];
         renderAddedProducts();
         calculateAllTotals();
-        alert("Đã làm mới form thông tin đơn hàng!");
+        notifyCreateOrder("info", "Đã làm mới biểu mẫu thông tin đơn hàng!");
+    }
+
+    function notifyCreateOrder(type, message) {
+        if (typeof window !== "undefined" && typeof window.sdShowToast === "function") {
+            window.sdShowToast(type, message);
+        } else if (typeof alert === "function") {
+            alert(message);
+        }
     }
 
     // Submit validator & execution
@@ -1834,7 +2022,7 @@
         // Validate agreement checkbox
         const agreement = document.getElementById("agreement-checkbox");
         if (!agreement.checked) {
-            alert("Bạn cần phải đồng ý với Điều khoản quy định trước khi gửi!");
+            notifyCreateOrder("warning", "Bạn cần phải đồng ý với Điều khoản quy định trước khi gửi!");
             return;
         }
 
@@ -1845,18 +2033,29 @@
         const province = document.getElementById("addr-province").value;
         const district = document.getElementById("addr-district").value;
         const ward = document.getElementById("addr-ward").value;
+        const needDistrict = apiAddressType === 'LEGACY';
 
-        if (!tel || !name || !house || !province || !district || !ward) {
-            alert("Vui lòng điền đầy đủ các thông tin người nhận bắt buộc (*)!");
+        if (!tel || !name || !house || !province || (needDistrict && !district) || !ward) {
+            notifyCreateOrder("warning", "Vui lòng điền đầy đủ các thông tin người nhận bắt buộc (*)!");
             return;
+        }
+
+        // Auto-add inline item if user typed one without clicking "+ Thêm hàng hóa"
+        if (manualItems.length === 0) {
+            const pendingName = document.getElementById("new-item-name")?.value?.trim() || "";
+            const pendingWeight = parseFloat(document.getElementById("new-item-weight")?.value || "0") || 0;
+            if (pendingName && pendingWeight > 0) {
+                addManualItem();
+            }
         }
 
         const totalWeight = parseFloat(document.getElementById("total-weight-hidden").value) || 0;
-        if (totalWeight <= 0) {
-            alert("Vui lòng nhập hoặc thêm ít nhất một mặt hàng để tính khối lượng!");
+        if (manualItems.length === 0 || totalWeight <= 0) {
+            notifyCreateOrder("warning", "Vui lòng thêm ít nhất một mặt hàng (tên và khối lượng > 0) trước khi gửi!");
             return;
         }
 
+        syncInputsForSubmit();
         form.submit();
     }
 

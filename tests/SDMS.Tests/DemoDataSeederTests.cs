@@ -79,17 +79,17 @@ public sealed class DemoDataSeederTests(ITestOutputHelper output)
             }
             cs.InitialCatalog = name;
             var services = new ServiceCollection();
-            var probe = new SeederQueryProbe();
+            var probe = new SeederQueryProbe { KillerConnectionString = new SqlConnectionStringBuilder(cs.ConnectionString) { InitialCatalog = "master" }.ConnectionString };
             services.AddLogging();
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
-            services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs.ConnectionString, s => s.CommandTimeout(30)).AddInterceptors(probe));
+            services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(cs.ConnectionString, s => s.CommandTimeout(30).MaxBatchSize(100)).AddInterceptors(probe));
             services.AddIdentity<ApplicationUser, IdentityRole>(o => o.Password.RequiredLength = 8).AddEntityFrameworkStores<ApplicationDbContext>();
             services.ConfigureApplicationCookie(o => o.Events.OnValidatePrincipal = AccountSessionValidation.ValidateAsync);
             await using var provider = services.BuildServiceProvider();
             await using var scope = provider.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             await db.Database.MigrateAsync();
-            Assert.Equal(26, (await db.Database.GetAppliedMigrationsAsync()).Count());
+            Assert.Equal(27, (await db.Database.GetAppliedMigrationsAsync()).Count());
             var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
             var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
             foreach (var role in new[] { RoleNames.Admin, RoleNames.Shipper, RoleNames.Customer })
@@ -116,23 +116,44 @@ public sealed class DemoDataSeederTests(ITestOutputHelper output)
             Assert.Empty(await db.DonHangs.ToListAsync());
             Assert.False(await db.NhatKyHeThongs.AnyAsync(n => n.MaNhatKy == DemoDataSeeder.Marker));
             Assert.Equal(before, AdminFingerprint(db));
-            probe.TimeoutNextOrderPage = true;
+            async Task AssertNothingCommitted()
+            {
+                db.ChangeTracker.Clear();
+                Assert.Equal(1, await db.Users.CountAsync());
+                Assert.Equal(1, await db.NhanViens.CountAsync());
+                Assert.Empty(await db.DonHangs.ToListAsync());
+                Assert.Empty(await db.KhoHangs.ToListAsync());
+                Assert.Empty(await db.KhachHangs.ToListAsync());
+                Assert.Empty(await db.CodEntries.ToListAsync());
+                Assert.False(await db.NhatKyHeThongs.AnyAsync(n => n.MaNhatKy == DemoDataSeeder.Marker));
+                Assert.Equal(before, AdminFingerprint(db));
+            }
+            // Timeout -2 with XACT_ABORT ON: SQL Server aborts the transaction on the attention signal.
+            probe.Fault = SeederFault.XactAbortTimeout;
             var timeout = await Assert.ThrowsAsync<SqlException>(() => seeder.RunAsync(options, "Demo123@"));
             Assert.Equal(-2, timeout.Number);
             Assert.Equal(1000, probe.OrdersBeforeTimeout);
             Assert.Contains(stages, s => s.Contains("FAILED validate.orders page=1") && s.Contains("sql_error=-2"));
             Assert.Contains(stages, s => s.Contains("ROLLBACK confirmed"));
-            Assert.Equal(1, await db.Users.CountAsync());
-            Assert.Equal(1, await db.NhanViens.CountAsync());
-            Assert.Empty(await db.DonHangs.ToListAsync());
-            Assert.Empty(await db.KhoHangs.ToListAsync());
-            Assert.Empty(await db.CodEntries.ToListAsync());
-            Assert.False(await db.NhatKyHeThongs.AnyAsync(n => n.MaNhatKy == DemoDataSeeder.Marker));
-            Assert.Equal(before, AdminFingerprint(db));
-            await db.Database.ExecuteSqlRawAsync("CHECKPOINT;");
+            await AssertNothingCommitted();
             var timeoutStages = stages.ToArray();
             stages.Clear();
+            // Session killed by SQL Server mid-transaction: rollback call cannot succeed; state must be verified server-side.
+            probe.Fault = SeederFault.KillSession;
+            var killed = await Record.ExceptionAsync(() => seeder.RunAsync(options, "Demo123@"));
+            Assert.NotNull(killed);
+            Assert.IsNotType<AggregateException>(killed);
+            Assert.True(probe.KilledSession > 0);
+            Assert.Contains(stages, s => s.Contains("FAILED validate.orders page=1"));
+            Assert.Contains(stages, s => s.Contains("ROLLBACK call failed"));
+            Assert.Contains(stages, s => s.Contains("post-failure check demo_rows=0"));
+            Assert.Contains(stages, s => s.Contains("ROLLBACK confirmed by server state"));
+            await AssertNothingCommitted();
+            var killStages = stages.ToArray();
+            await db.Database.ExecuteSqlRawAsync("CHECKPOINT;");
+            stages.Clear();
             probe.Commands.Clear();
+            probe.ResetWrites();
             var result = await seeder.RunAsync(options, "Demo123@");
             output.WriteLine(result);
             Assert.StartsWith("Seeded 1000 orders", result);
@@ -213,9 +234,13 @@ public sealed class DemoDataSeederTests(ITestOutputHelper output)
             Assert.Null(await new WarehouseInspectionService(db).ReturnAtCounterAsync(declined.MaDonHang, "EXISTING_ADMIN", 1, "SIMULATED customer signed receipt"));
             report.Add(new { Database = name, Counts = counts, Size = size, SeedResult = result, Digest = digest, DemoLogins = loginResults,
                 Timeout = new { SqlError = timeout.Number, probe.OrdersBeforeTimeout, QueryTag = "SDMS.DemoSeed.Validate.Orders", RolledBack = true },
-                TimeoutStages = timeoutStages, Stages = seedStages,
+                Killed = new { Error = killed.GetType().Name, SqlError = (killed as SqlException)?.Number, probe.KilledSession, RolledBack = true },
+                TimeoutStages = timeoutStages, KillStages = killStages, Stages = seedStages,
                 Queries = seedCommands.GroupBy(c => c.Tag).Select(g => new { Tag = g.Key, Commands = g.Count(), MaxColumns = g.Max(c => c.Columns),
                     MaxDurationMs = g.Max(c => c.DurationMs), Sql = g.First().Sql }).ToArray(),
+                WriteCommands = new { Count = probe.WriteCommandCount, TotalMs = Math.Round(probe.WriteTotalMs, 1), MaxMs = Math.Round(probe.WriteMaxMs, 1),
+                    MaxParams = probe.WriteMaxParams, ByTable = probe.WriteByTable.Select(kv => new { Table = kv.Key, Commands = kv.Value.Count,
+                        TotalMs = Math.Round(kv.Value.Ms, 1), MaxMs = Math.Round(kv.Value.MaxMs, 1), MaxParams = kv.Value.MaxParams }).OrderByDescending(x => x.TotalMs).ToArray() },
                 Checks = "PASS: preservation, rollback, repeat, conflict, business scenarios, constraints, demo login cookies and roles", Cleaned = true });
         }
         finally
@@ -338,24 +363,78 @@ public sealed class DemoDataSeederTests(ITestOutputHelper output)
 
     private sealed record QueryMetric(string Tag, string Sql, int Columns, int TimeoutSeconds, double DurationMs);
 
+    private enum SeederFault { None, XactAbortTimeout, KillSession }
+
     private sealed class SeederQueryProbe : DbCommandInterceptor
     {
-        public bool TimeoutNextOrderPage { get; set; }
+        public SeederFault Fault { get; set; }
+        public string KillerConnectionString { get; init; } = "";
         public int OrdersBeforeTimeout { get; private set; }
+        public short KilledSession { get; private set; }
         public List<QueryMetric> Commands { get; } = [];
+        public int WriteCommandCount { get; private set; }
+        public double WriteTotalMs { get; private set; }
+        public double WriteMaxMs { get; private set; }
+        public int WriteMaxParams { get; private set; }
+        public Dictionary<string, (int Count, double Ms, double MaxMs, int MaxParams)> WriteByTable { get; } = new(StringComparer.Ordinal);
+
+        public void ResetWrites()
+        {
+            WriteCommandCount = 0; WriteTotalMs = 0; WriteMaxMs = 0; WriteMaxParams = 0;
+            WriteByTable.Clear();
+        }
+
+        private void RecordWrite(DbCommand command, double ms)
+        {
+            var sql = command.CommandText;
+            if (!sql.Contains("INSERT INTO", StringComparison.Ordinal) && !sql.Contains("MERGE INTO", StringComparison.Ordinal)
+                && !sql.Contains("UPDATE [", StringComparison.Ordinal)) return;
+            var table = "other";
+            foreach (var kw in new[] { "INSERT INTO [", "MERGE INTO [", "UPDATE [" })
+            {
+                var idx = sql.IndexOf(kw, StringComparison.Ordinal);
+                if (idx >= 0)
+                {
+                    var start = idx + kw.Length;
+                    var end = sql.IndexOf(']', start);
+                    if (end > start) { table = sql[start..end]; break; }
+                }
+            }
+            WriteCommandCount++;
+            WriteTotalMs += ms;
+            if (ms > WriteMaxMs) WriteMaxMs = ms;
+            var p = command.Parameters.Count;
+            if (p > WriteMaxParams) WriteMaxParams = p;
+            var cur = WriteByTable.GetValueOrDefault(table);
+            WriteByTable[table] = (cur.Count + 1, cur.Ms + ms, Math.Max(cur.MaxMs, ms), Math.Max(cur.MaxParams, p));
+        }
 
         public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
-            if (TimeoutNextOrderPage && command.CommandText.StartsWith("-- SDMS.DemoSeed.Validate.Orders", StringComparison.Ordinal))
+            if (Fault != SeederFault.None && command.CommandText.StartsWith("-- SDMS.DemoSeed.Validate.Orders", StringComparison.Ordinal))
             {
-                TimeoutNextOrderPage = false;
+                var fault = Fault;
+                Fault = SeederFault.None;
                 await using var count = command.Connection!.CreateCommand();
                 count.Transaction = command.Transaction;
                 count.CommandText = "SELECT COUNT(*) FROM DonHang;";
                 OrdersBeforeTimeout = Convert.ToInt32(await count.ExecuteScalarAsync(cancellationToken));
-                command.CommandTimeout = 1;
-                command.CommandText = "WAITFOR DELAY '00:00:03';\n" + command.CommandText;
+                if (fault == SeederFault.XactAbortTimeout)
+                {
+                    command.CommandTimeout = 1;
+                    command.CommandText = "SET XACT_ABORT ON;\nWAITFOR DELAY '00:00:03';\n" + command.CommandText;
+                }
+                else
+                {
+                    count.CommandText = "SELECT @@SPID;";
+                    KilledSession = Convert.ToInt16(await count.ExecuteScalarAsync(cancellationToken));
+                    await using var killer = new SqlConnection(KillerConnectionString);
+                    await killer.OpenAsync(cancellationToken);
+                    await using var kill = killer.CreateCommand();
+                    kill.CommandText = $"KILL {KilledSession};";
+                    await kill.ExecuteNonQueryAsync(cancellationToken);
+                }
             }
             return result;
         }
@@ -366,6 +445,15 @@ public sealed class DemoDataSeederTests(ITestOutputHelper output)
             if (command.CommandText.StartsWith("-- SDMS.DemoSeed.Validate.", StringComparison.Ordinal))
                 Commands.Add(new QueryMetric(command.CommandText.Split('\n')[0].Trim().TrimStart('-', ' '), command.CommandText,
                     result.FieldCount, command.CommandTimeout, eventData.Duration.TotalMilliseconds));
+            else
+                RecordWrite(command, eventData.Duration.TotalMilliseconds);
+            return ValueTask.FromResult(result);
+        }
+
+        public override ValueTask<int> NonQueryExecutedAsync(DbCommand command, CommandExecutedEventData eventData,
+            int result, CancellationToken cancellationToken = default)
+        {
+            RecordWrite(command, eventData.Duration.TotalMilliseconds);
             return ValueTask.FromResult(result);
         }
     }

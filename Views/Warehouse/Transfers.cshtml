@@ -103,7 +103,12 @@
         <h2><i class="fas fa-truck-loading" style="color: var(--sd-primary);"></i> Xác nhận xuất kho nguồn</h2>
         <div class="sd-trf-field">
             <label for="export-maDonHang" class="sd-field-label">Mã đơn hàng</label>
-            <input id="export-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+            <div class="sd-scan-input-group">
+                <input id="export-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm sd-scan-btn" data-scan-target="#export-maDonHang" title="Quét mã đơn hàng">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
         </div>
         <button type="submit" class="btn-premium" style="width: 100%; min-height: 44px;">
             <i class="fas fa-sign-out-alt"></i> Xác nhận xuất kho
@@ -114,7 +119,12 @@
         <h2><i class="fas fa-dolly" style="color: var(--sd-accent);"></i> Nhập kho đích</h2>
         <div class="sd-trf-field">
             <label for="receipt-maDonHang" class="sd-field-label">Mã đơn hàng</label>
-            <input id="receipt-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+            <div class="sd-scan-input-group">
+                <input id="receipt-maDonHang" name="maDonHang" class="form-control sd-mono" maxlength="20" required autocomplete="off" placeholder="Quét hoặc nhập Mã đơn hàng" />
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm sd-scan-btn" data-scan-target="#receipt-maDonHang" title="Quét mã đơn hàng">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
         </div>
         <div class="sd-trf-field">
             <label for="destination-count" class="sd-field-label">Số kiện kho đích kiểm đếm thực nhận</label>

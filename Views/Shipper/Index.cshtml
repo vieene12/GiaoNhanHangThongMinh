@@ -1,9 +1,10 @@
 @{
     ViewData["Title"] = "Điều hành Giao hàng (Shipper)";
 }
-<div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1rem;">
-    <a asp-action="WorkSchedule" class="sd-btn sd-btn-ghost"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Xem ca, đợt giao, kho phân công và COD của tôi</a>
-    <a asp-controller="InterWarehouse" asp-action="Index" class="sd-btn sd-btn-ghost"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Xem nhiệm vụ vận chuyển liên kho của tôi</a>
+<div class="warehouse-actions" style="margin-top: 0;">
+    <a asp-action="Operations"><i class="fas fa-calendar-check" aria-hidden="true"></i> Điểm danh &amp; bàn giao</a>
+    <a asp-action="WorkSchedule"><i class="fas fa-calendar-alt" aria-hidden="true"></i> Ca, đợt giao, kho phân công &amp; COD</a>
+    <a asp-controller="InterWarehouse" asp-action="Index"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Nhiệm vụ liên kho</a>
 </div>
 
 <style>

@@ -200,17 +200,14 @@
                         </div>
                     </div>
 
-                    <!-- Ngày sinh -->
-                    <div class="sd-profile-field">
-                        <label class="sd-field-label" for="birthDate">Ngày sinh</label>
-                        <input type="date" id="birthDate" name="birthDate" class="form-control sd-mono" value="@birthDate" />
-                    </div>
-
-                    <!-- Chứng minh thư / Mã số thuế -->
-                    <div class="sd-profile-field">
-                        <label class="sd-field-label" for="taxId">CCCD / Mã số thuế</label>
-                        <input type="text" id="taxId" name="taxId" class="form-control sd-mono" placeholder="Nhập số CCCD hoặc Mã số thuế doanh nghiệp" />
-                    </div>
+                    @if (staff != null)
+                    {
+                        <!-- Ngày sinh (chỉ áp dụng cho nhân sự) -->
+                        <div class="sd-profile-field">
+                            <label class="sd-field-label" for="birthDate">Ngày sinh</label>
+                            <input type="date" id="birthDate" name="birthDate" class="form-control sd-mono" value="@birthDate" />
+                        </div>
+                    }
 
                     <!-- Địa chỉ thường trú / xuất hóa đơn -->
                     <div class="sd-profile-field">

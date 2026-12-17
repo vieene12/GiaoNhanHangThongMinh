@@ -1,21 +1,44 @@
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using SDMS.Data
 @using SDMS.Models
 @inject SignInManager<ApplicationUser> SignInManager
 @inject UserManager<ApplicationUser> UserManager
+@inject ApplicationDbContext DbContext
 
 <div class="sd-login-actions">
 @if (SignInManager.IsSignedIn(User))
 {
-    <a asp-controller="Home" asp-action="Profile" class="sd-user-pill" title="Cấu hình tài khoản">
+    var currentUser = await UserManager.GetUserAsync(User);
+    string? displayName = currentUser?.FullName;
+    if (string.IsNullOrWhiteSpace(displayName) && currentUser != null)
+    {
+        displayName = await DbContext.NhanViens.AsNoTracking()
+            .Where(n => n.UserId == currentUser.Id)
+            .Select(n => n.HoTen)
+            .FirstOrDefaultAsync()
+            ?? await DbContext.KhachHangs.AsNoTracking()
+            .Where(k => k.UserId == currentUser.Id)
+            .Select(k => k.HoTen)
+            .FirstOrDefaultAsync();
+    }
+    if (string.IsNullOrWhiteSpace(displayName))
+    {
+        displayName = User.IsInRole("Admin") ? "Quản trị viên"
+            : User.IsInRole("Shipper") ? "Nhân viên giao hàng"
+            : "Khách hàng";
+    }
+
+    <a asp-controller="Home" asp-action="Profile" class="sd-user-pill" title="@displayName — Cấu hình tài khoản">
         <span class="sd-user-avatar" aria-hidden="true">
             <i class="fas fa-user"></i>
         </span>
-        <span class="sd-user-name">@User.Identity?.Name</span>
+        <span class="sd-user-name">@displayName</span>
     </a>
 
     <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Action("Index", "Home", new { area = "" })">
-        <button type="submit" class="nav-item sd-logout-btn">
-            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Đăng xuất
+        <button type="submit" class="nav-item sd-logout-btn" title="Đăng xuất" aria-label="Đăng xuất">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span class="sd-logout-label">Đăng xuất</span>
         </button>
     </form>
 }

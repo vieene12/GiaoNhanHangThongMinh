@@ -1,13 +1,15 @@
 @model IEnumerable<SDMS.Models.PhanCongKho>
 @{
     ViewData["Title"] = "Phân công kho";
-    var warehouses = ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>();
-    var staff = ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>();
+    var warehouses = (ViewBag.Warehouses as IEnumerable<SDMS.Models.KhoHang> ?? Enumerable.Empty<SDMS.Models.KhoHang>()).ToList();
+    var unassignedShippers = (ViewBag.Shippers as IEnumerable<SDMS.Models.NhanVien> ?? Enumerable.Empty<SDMS.Models.NhanVien>()).ToList();
+    var activeRoutesByShipper = ViewBag.ActiveRoutesByShipper as Dictionary<string, List<string>> ?? new Dictionary<string, List<string>>();
+    var now = DateTime.Now;
 }
 
 <div style="margin-bottom: 1.5rem;">
-    <h1 style="font-size: 1.6rem; margin: 0;">Phân công Shipper</h1>
-    <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Phân công kho xác định nơi Shipper được nhận hàng; chỉ Admin xác nhận nhập, xuất và hoàn kho.</p>
+    <h1 style="font-size: 1.6rem; margin: 0;">Phân công Shipper theo Kho</h1>
+    <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Mỗi Shipper trực thuộc 1 kho hoạt động. Nếu kho chỉ có 1 tuyến, hệ thống tự động gán tuyến ngay khi phân kho hoặc chuyển kho.</p>
 </div>
 
 @if (TempData["Success"] != null)
@@ -25,31 +27,43 @@
     </div>
 }
 
-<form asp-action="AssignWarehouse" method="post" class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
-    <div>
-        <label class="sd-field-label">Shipper</label>
-        <select name="maNhanVien" class="form-select" required>
-            <option value="">-- Chọn Shipper --</option>
-            @foreach (var employee in staff)
-            {
-                <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option>
-            }
-        </select>
-    </div>
-    <div>
-        <label class="sd-field-label">Kho phân công</label>
-        <select name="maKhoHang" class="form-select" required>
-            <option value="">-- Chọn kho --</option>
-            @foreach (var warehouse in warehouses)
-            {
-                <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
-            }
-        </select>
-    </div>
-    <button type="submit" class="btn-premium" style="min-height: 44px;">
-        <i class="fas fa-user-tag" aria-hidden="true"></i> Phân công
-    </button>
-</form>
+<div class="glass" style="padding: 1.5rem; margin-bottom: 1.5rem;">
+    @if (unassignedShippers.Any())
+    {
+        <form asp-action="AssignWarehouse" method="post" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; align-items: end;">
+            <div>
+                <label for="wa-shipper-select" class="sd-field-label">Shipper chưa phân kho (@unassignedShippers.Count)</label>
+                <select id="wa-shipper-select" name="maNhanVien" class="form-select" required>
+                    <option value="">-- Chọn Shipper chưa có kho --</option>
+                    @foreach (var employee in unassignedShippers)
+                    {
+                        <option value="@employee.MaNhanVien">@employee.HoTen (@employee.MaNhanVien)</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="wa-warehouse-select" class="sd-field-label">Kho phân công</label>
+                <select id="wa-warehouse-select" name="maKhoHang" class="form-select" required>
+                    <option value="">-- Chọn kho --</option>
+                    @foreach (var warehouse in warehouses)
+                    {
+                        <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn-premium" style="min-height: 44px;">
+                <i class="fas fa-user-tag" aria-hidden="true"></i> Phân công kho
+            </button>
+        </form>
+    }
+    else
+    {
+        <div style="display: flex; align-items: center; gap: 0.75rem; color: var(--sd-ink-muted); font-size: 0.9rem;">
+            <i class="fas fa-check-circle" style="color: var(--sd-success); font-size: 1.15rem;" aria-hidden="true"></i>
+            <span>Tất cả Shipper đang làm việc đều đã được phân kho. Dùng nút <strong>Chuyển kho</strong> hoặc <strong>Kết thúc</strong> ở bảng bên dưới nếu cần thay đổi.</span>
+        </div>
+    }
+</div>
 
 <div class="glass" style="padding: 1.5rem;">
     <div style="overflow-x: auto;">
@@ -57,32 +71,61 @@
             <thead>
                 <tr>
                     <th>Nhân viên</th>
-                    <th>Kho</th>
+                    <th>Kho trực thuộc</th>
+                    <th>Tuyến đang phụ trách</th>
                     <th>Bắt đầu</th>
                     <th>Kết thúc</th>
                     <th>Trạng thái</th>
+                    <th style="text-align: right;">Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 @if (!Model.Any())
                 {
                     <tr>
-                        <td colspan="5" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">Chưa có phân công kho nào.</td>
+                        <td colspan="7" style="text-align: center; color: var(--sd-ink-muted); padding: 2.5rem 1rem;">Chưa có phân công kho nào.</td>
                     </tr>
                 }
                 else
                 {
                     @foreach (var item in Model)
                     {
-                        var stBadge = item.TrangThai == "Đang hiệu lực" || item.TrangThai == "Hoạt động"
+                        var isActive = item.TrangThai == "Hoạt động" && (item.NgayKetThuc == null || item.NgayKetThuc >= now);
+                        var stBadge = isActive
                             ? "badge-success"
                             : (item.TrangThai == "Đã kết thúc" || item.TrangThai == "Thu hồi" ? "badge-neutral" : "badge-info");
+                        var shipperRoutes = isActive && activeRoutesByShipper.TryGetValue(item.MaNhanVien, out var rList) ? rList : new List<string>();
                         <tr>
                             <td style="font-weight: 700;">@item.NhanVien?.HoTen</td>
                             <td style="font-weight: 600; color: var(--sd-primary);">@item.KhoHang?.TenKho</td>
+                            <td style="font-size: 0.85rem; color: var(--sd-ink-muted);">
+                                @(isActive ? (shipperRoutes.Any() ? string.Join(", ", shipperRoutes) : "Chưa gán tuyến") : "—")
+                            </td>
                             <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@item.NgayBatDau.ToString("dd/MM/yyyy HH:mm")</td>
                             <td class="sd-mono sd-tabular" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@(item.NgayKetThuc?.ToString("dd/MM/yyyy HH:mm") ?? "—")</td>
                             <td><span class="badge @stBadge">@item.TrangThai</span></td>
+                            <td style="text-align: right; white-space: nowrap;">
+                                @if (isActive)
+                                {
+                                    <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
+                                        <button type="button"
+                                                class="sd-btn sd-btn-outline sd-btn-sm"
+                                                onclick="openTransferModal(@System.Text.Json.JsonSerializer.Serialize(item.MaPhanCongKho), @System.Text.Json.JsonSerializer.Serialize(item.NhanVien?.HoTen ?? item.MaNhanVien), @System.Text.Json.JsonSerializer.Serialize(item.MaKhoHang), @System.Text.Json.JsonSerializer.Serialize(item.KhoHang?.TenKho ?? item.MaKhoHang))">
+                                            <i class="fas fa-exchange-alt" aria-hidden="true"></i> Chuyển kho
+                                        </button>
+                                        <form asp-action="EndWarehouseAssignment" method="post" style="display: inline;" onsubmit="return confirm('Kết thúc phân công kho hiện tại của Shipper này?');">
+                                            <input type="hidden" name="maPhanCongKho" value="@item.MaPhanCongKho" />
+                                            <button type="submit" class="sd-btn sd-btn-outline sd-btn-sm" style="color: var(--sd-danger); border-color: var(--sd-danger-border);">
+                                                Kết thúc
+                                            </button>
+                                        </form>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span style="color: var(--sd-ink-muted);">—</span>
+                                }
+                            </td>
                         </tr>
                     }
                 }
@@ -90,3 +133,56 @@
         </table>
     </div>
 </div>
+
+<!-- Modal Chuyển kho Shipper -->
+<div id="transfer-wh-modal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 2000; align-items: center; justify-content: center; padding: 1rem;">
+    <div class="glass" style="width: 100%; max-width: 460px; padding: 1.5rem; position: relative;">
+        <button type="button" class="pricing-modal-close" onclick="closeTransferModal()" aria-label="Đóng hộp thoại">&times;</button>
+        <h3 style="margin: 0 0 0.35rem; font-size: 1.2rem;">Chuyển kho cho Shipper</h3>
+        <p id="transfer-wh-subtitle" style="margin: 0 0 1.15rem; font-size: 0.875rem; color: var(--sd-ink-muted);"></p>
+        <form asp-action="TransferWarehouse" method="post">
+            <input type="hidden" id="transfer-assignment-id" name="maPhanCongKho" />
+            <div style="margin-bottom: 1.15rem;">
+                <label for="transfer-new-wh" class="sd-field-label">Kho mới</label>
+                <select id="transfer-new-wh" name="maKhoHangMoi" class="form-select" required>
+                    <option value="">-- Chọn kho mới --</option>
+                    @foreach (var warehouse in warehouses)
+                    {
+                        <option value="@warehouse.MaKhoHang">@warehouse.TenKho</option>
+                    }
+                </select>
+                <small style="display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--sd-ink-muted);">
+                    Phân công kho &amp; tuyến cũ sẽ tự động kết thúc. Nếu kho mới có 1 tuyến, hệ thống tự gán tuyến mới.
+                </small>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+                <button type="button" class="sd-btn sd-btn-outline" onclick="closeTransferModal()">Hủy</button>
+                <button type="submit" class="btn-premium">Xác nhận chuyển kho</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function openTransferModal(assignmentId, shipperName, currentWhId, currentWhName) {
+            document.getElementById('transfer-assignment-id').value = assignmentId;
+            document.getElementById('transfer-wh-subtitle').textContent = shipperName + ' — hiện tại: ' + currentWhName;
+            const select = document.getElementById('transfer-new-wh');
+            select.value = '';
+            Array.from(select.options).forEach(opt => {
+                opt.disabled = opt.value === currentWhId;
+            });
+            document.getElementById('transfer-wh-modal').style.display = 'flex';
+        }
+        function closeTransferModal() {
+            document.getElementById('transfer-wh-modal').style.display = 'none';
+        }
+        document.getElementById('transfer-wh-modal')?.addEventListener('click', function (e) {
+            if (e.target === this) closeTransferModal();
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeTransferModal();
+        });
+    </script>
+}

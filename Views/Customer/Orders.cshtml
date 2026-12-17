@@ -1,76 +1,203 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
-    ViewData["Title"] = "Lịch sử gửi hàng";
+    ViewData["Title"] = "Đơn hàng của tôi";
+    var smartEtas = ViewBag.SmartEtas as Dictionary<string, SDMS.Models.SmartEtaDto>;
+    var deliveryRisks = ViewBag.DeliveryRisks as Dictionary<string, SDMS.Models.DeliveryRiskHintDto>;
+    var list = Model.ToList();
+
+    static string CategorizeStatus(string status) => status switch
+    {
+        "Giao hàng thành công" or "Đã hoàn thành" => "success",
+        "Giao hàng thất bại" or "Hoàn người gửi thất bại" or "Đã hoàn người gửi" or "Chờ hoàn người gửi" or "Đang hoàn người gửi"
+            or "Từ chối tiếp nhận" or "Tạm giữ tại kho" or "Sự cố chuyển kho" or "Chờ trả người gửi tại kho" or "Đã trả người gửi tại kho" => "attention",
+        _ => "active"
+    };
+
+    var countTotal = list.Count;
+    var countActive = list.Count(o => CategorizeStatus(o.TrangThaiDonHang) == "active");
+    var countSuccess = list.Count(o => CategorizeStatus(o.TrangThaiDonHang) == "success");
+    var countAttention = list.Count(o => CategorizeStatus(o.TrangThaiDonHang) == "attention");
 }
 
-<div class="glass" style="padding: 1.75rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+<div class="sd-cust-wrap">
+    <div class="sd-page-header" style="margin-bottom: 0;">
         <div>
-            <h1 style="font-size: 1.5rem; margin: 0; color: var(--sd-ink);">Theo dõi vận đơn</h1>
-            <p style="margin: 0.25rem 0 0; font-size: 0.9rem; color: var(--sd-ink-muted);">
-                Danh sách các đơn hàng đã tạo và trạng thái xử lý hiện tại.
-            </p>
-            <p style="margin: 0.35rem 0 0; font-size: 0.875rem;">
-                <a asp-action="Fees" style="color: var(--sd-primary); font-weight: 600;">Xem phí tạm tính, phí chính thức và xác nhận phí tăng</a>
-            </p>
+            <h1>Đơn hàng của tôi</h1>
+            <p>Theo dõi trạng thái, dự kiến giao thông minh (Smart ETA) và cảnh báo đơn hàng theo thời gian thực.</p>
         </div>
-        <a asp-action="CreateOrder" class="sd-btn sd-btn-accent">
-            <i class="fas fa-plus" aria-hidden="true"></i> Gửi yêu cầu mới
-        </a>
+        <div class="sd-page-header-actions">
+            <a asp-action="Fees" class="sd-btn sd-btn-outline sd-btn-sm">
+                <i class="fas fa-receipt" aria-hidden="true"></i> Xác nhận phí
+            </a>
+            <a asp-action="CreateOrder" class="sd-btn sd-btn-accent">
+                <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn mới
+            </a>
+        </div>
     </div>
 
-    <div style="overflow-x: auto;">
-        <table class="premium-table">
-            <thead>
-                <tr>
-                    <th>Mã đơn hàng</th>
-                    <th>Người nhận</th>
-                    <th>Ngày tạo</th>
-                    <th>Khối lượng</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model)
-                {
+    <!-- Compact Summary Strip -->
+    <div class="sd-cod-kpis">
+        <div class="sd-cod-kpi">
+            <div class="sd-cod-kpi-label">Tổng số đơn</div>
+            <div class="sd-cod-kpi-val sd-mono">@countTotal</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-accent">
+            <div class="sd-cod-kpi-label">Đang xử lý &amp; giao</div>
+            <div class="sd-cod-kpi-val sd-mono">@countActive</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-success">
+            <div class="sd-cod-kpi-label">Giao thành công</div>
+            <div class="sd-cod-kpi-val sd-mono">@countSuccess</div>
+        </div>
+        <div class="sd-cod-kpi sd-cod-kpi-warn">
+            <div class="sd-cod-kpi-label">Cần chú ý / Hoàn</div>
+            <div class="sd-cod-kpi-val sd-mono">@countAttention</div>
+        </div>
+    </div>
+
+    <div class="glass sd-cust-orders-card">
+        <!-- Toolbar: Search + Status Pills -->
+        <div class="sd-cust-orders-toolbar">
+            <div class="sd-cod-subfilters" style="margin-bottom: 0;">
+                <button type="button" class="sd-cod-pill active" data-order-cat="all">Tất cả (@countTotal)</button>
+                <button type="button" class="sd-cod-pill" data-order-cat="active">Đang giao / xử lý (@countActive)</button>
+                <button type="button" class="sd-cod-pill" data-order-cat="success">Thành công (@countSuccess)</button>
+                <button type="button" class="sd-cod-pill" data-order-cat="attention">Cần chú ý (@countAttention)</button>
+            </div>
+            <div class="sd-scan-input-group" style="flex: 0 1 350px;">
+                <div class="sd-cust-search-box" style="flex: 1 1 auto; min-width: 180px;">
+                    <i class="fas fa-search" aria-hidden="true"></i>
+                    <label for="customer-order-search" class="visually-hidden">Tìm mã đơn, tên hoặc SĐT người nhận</label>
+                    <input id="customer-order-search" type="search" class="form-control form-control-sm" placeholder="Tìm mã đơn, người nhận, SĐT..." />
+                </div>
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm sd-scan-btn" data-scan-target="#customer-order-search" title="Quét mã đơn hàng" aria-label="Quét mã đơn hàng">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
+        </div>
+
+        <div style="overflow-x: auto;">
+            <table class="premium-table sd-cod-table" id="customer-orders-table">
+                <thead>
                     <tr>
-                        <td class="sd-mono" style="font-weight: 700; color: var(--sd-primary);">@item.MaDonHang</td>
-                        <td>
-                            <div style="font-weight: 600; color: var(--sd-ink);">@item.TenNguoiNhan</div>
-                            <div class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted);">@item.SoDienThoaiNguoiNhan</div>
-                        </td>
-                        <td class="sd-mono" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td class="sd-mono" style="font-weight: 600;">@item.TongKhoiLuong kg</td>
-                        <td>
-                            @{
-                                var badgeClass = item.TrangThaiDonHang == "Giao hàng thành công" ? "badge-success" :
-                                                (item.TrangThaiDonHang == "Giao hàng thất bại" ? "badge-error" : "badge-warning");
-                            }
-                            <span class="badge @badgeClass">@item.TrangThaiDonHang</span>
-                        </td>
-                        <td style="white-space: nowrap;">
-                            <div style="display: inline-flex; gap: 0.4rem; align-items: center;">
-                                <a asp-action="Track" asp-route-id="@item.MaDonHang" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px;" title="Xem hành trình" aria-label="Xem hành trình @item.MaDonHang">
-                                    <i class="fas fa-search-location" style="color: var(--sd-primary);" aria-hidden="true"></i>
-                                </a>
-                                <a asp-action="Track" asp-route-id="@item.MaDonHang" asp-route-print="true" class="sd-btn sd-btn-outline" style="padding: 0.4rem 0.65rem; min-height: 36px;" title="In phiếu giao hàng" aria-label="In phiếu giao hàng @item.MaDonHang">
-                                    <i class="fas fa-print" style="color: var(--sd-success);" aria-hidden="true"></i>
-                                </a>
-                            </div>
+                        <th>Mã đơn</th>
+                        <th>Người nhận</th>
+                        <th>Ngày tạo</th>
+                        <th>Khối lượng</th>
+                        <th>Trạng thái</th>
+                        <th>Dự kiến giao (Smart ETA)</th>
+                        <th style="text-align: right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in list)
+                    {
+                        var eta = smartEtas != null && smartEtas.TryGetValue(item.MaDonHang, out var foundEta) ? foundEta : null;
+                        var risk = deliveryRisks != null && deliveryRisks.TryGetValue(item.MaDonHang, out var foundRisk) ? foundRisk : null;
+                        var cat = CategorizeStatus(item.TrangThaiDonHang);
+                        var badgeClass = cat == "success" ? "badge-success"
+                            : cat == "attention" ? "badge-danger"
+                            : "badge-info";
+                        var searchKey = $"{item.MaDonHang} {item.TenNguoiNhan} {item.SoDienThoaiNguoiNhan}".ToLowerInvariant();
+                        <tr data-order-row data-cat="@cat" data-search="@searchKey">
+                            <td>
+                                <a asp-action="Track" asp-route-id="@item.MaDonHang" class="sd-mono" style="font-weight: 700; color: var(--sd-primary); text-decoration: none;">@item.MaDonHang</a>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--sd-ink);">@item.TenNguoiNhan</div>
+                                <div class="sd-cod-muted sd-mono">@item.SoDienThoaiNguoiNhan</div>
+                            </td>
+                            <td class="sd-mono sd-cod-muted">@item.ThoiGianTao.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="sd-mono" style="font-weight: 600;">@item.TongKhoiLuong kg</td>
+                            <td>
+                                <span class="badge @badgeClass">@item.TrangThaiDonHang</span>
+                            </td>
+                            <td style="min-width: 195px;">
+                                @if (eta != null)
+                                {
+                                    <div style="font-weight: 600; font-size: 0.84rem; color: @(eta.IsPaused ? "var(--sd-danger, #dc2626)" : eta.IsTerminal ? "var(--sd-ink-muted)" : "var(--sd-ink)");">
+                                        @eta.Label
+                                    </div>
+                                    @if (!eta.IsTerminal && !eta.IsPaused && eta.EarliestDate.HasValue && eta.LatestDate.HasValue)
+                                    {
+                                        <div class="sd-mono" style="font-size: 0.76rem; color: var(--sd-primary); font-weight: 600;">
+                                            <i class="far fa-calendar" aria-hidden="true"></i> @eta.EarliestDate.Value.ToString("dd/MM") – @eta.LatestDate.Value.ToString("dd/MM/yyyy")
+                                        </div>
+                                    }
+                                    <div class="sd-cod-muted" title="@eta.Basis">
+                                        @(eta.HasHighWarehouseLoad ? "⚠ Kho cao điểm (+1 ngày)" : eta.Basis)
+                                    </div>
+                                    @if (risk != null && risk.RiskLevel != "Thấp")
+                                    {
+                                        <div class="sd-cust-risk-pill @(risk.RiskLevel == "Cao" ? "sd-cust-risk-high" : "sd-cust-risk-med")" title="@string.Join(" ", risk.Reasons)">
+                                            ⚡ Rủi ro @risk.RiskLevel · @risk.SuggestedAction
+                                        </div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="sd-cod-muted">—</span>
+                                }
+                            </td>
+                            <td style="white-space: nowrap; text-align: right;">
+                                <div style="display: inline-flex; gap: 0.35rem; align-items: center;">
+                                    <a asp-action="Track" asp-route-id="@item.MaDonHang" class="sd-btn sd-btn-outline sd-btn-sm" title="Xem hành trình" aria-label="Xem hành trình @item.MaDonHang">
+                                        <i class="fas fa-search-location" style="color: var(--sd-primary);" aria-hidden="true"></i>
+                                    </a>
+                                    <a asp-action="Track" asp-route-id="@item.MaDonHang" asp-route-print="true" class="sd-btn sd-btn-outline sd-btn-sm" title="In phiếu giao hàng" aria-label="In phiếu giao hàng @item.MaDonHang">
+                                        <i class="fas fa-print" style="color: var(--sd-success);" aria-hidden="true"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    <tr id="customer-orders-empty" style="@(list.Any() ? "display: none;" : "")">
+                        <td colspan="7" style="text-align: center; padding: 3rem 1rem; color: var(--sd-ink-muted);">
+                            <i class="fas fa-box-open" style="font-size: 2rem; display: block; margin-bottom: 0.6rem; opacity: 0.25;" aria-hidden="true"></i>
+                            Không tìm thấy đơn hàng nào phù hợp.
                         </td>
                     </tr>
-                }
-                @if (!Model.Any())
-                {
-                    <tr>
-                        <td colspan="6" style="text-align: center; padding: 3.5rem 1rem; color: var(--sd-ink-muted);">
-                            <i class="fas fa-box-open" style="font-size: 2.25rem; display: block; margin-bottom: 0.75rem; opacity: 0.25;" aria-hidden="true"></i>
-                            Bạn chưa có đơn hàng nào. Hãy tạo đơn đầu tiên ngay!
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
+
+@section Scripts {
+<script>
+    (function () {
+        const normalizeVi = s => (s || '')
+            .replace(/đ/g, 'd').replace(/Đ/g, 'd')
+            .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase().trim();
+        let activeCat = 'all';
+        const searchInput = document.getElementById('customer-order-search');
+        const rows = Array.from(document.querySelectorAll('tr[data-order-row]'));
+        const emptyRow = document.getElementById('customer-orders-empty');
+        rows.forEach(tr => { tr.dataset.normSearch = normalizeVi(tr.dataset.search || ''); });
+
+        function applyFilters() {
+            const q = normalizeVi(searchInput?.value || '');
+            let visible = 0;
+            rows.forEach(tr => {
+                const matchCat = activeCat === 'all' || tr.dataset.cat === activeCat;
+                const matchSearch = !q || (tr.dataset.normSearch || '').includes(q);
+                const show = matchCat && matchSearch;
+                tr.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        }
+
+        document.querySelectorAll('[data-order-cat]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeCat = btn.dataset.orderCat;
+                document.querySelectorAll('[data-order-cat]').forEach(b => b.classList.toggle('active', b === btn));
+                applyFilters();
+            });
+        });
+
+        if (searchInput) searchInput.addEventListener('input', applyFilters);
+    })();
+</script>
+}

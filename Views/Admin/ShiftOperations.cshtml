@@ -2,34 +2,161 @@
 @using SDMS.Models
 @using SDMS.Services
 @{ ViewData["Title"] = "Bàn giao, gia hạn và chốt ca"; }
-<h1>Bàn giao, gia hạn và chốt ca</h1>
-@if (TempData["Error"] is string error) { <p role="alert">@error</p> }
-@if (TempData["Success"] is string success) { <p role="status">@success</p> }
-<nav class="warehouse-actions"><a asp-action="Shifts">Tạo và phân công ca</a><a asp-action="DeliveryAssignments">Phân công/đóng đợt</a><a asp-controller="Warehouse" asp-action="TaskReturns">Kiểm đếm hàng giao lại kho</a></nav>
-<p>Hiển thị tối đa 200 ca/biên bản gần nhất. Chốt ca chỉ ghi nhận COD còn giữ; chưa xác nhận đối soát hoặc thanh toán.</p>
-<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Ca / Shipper</th><th>Thực tế</th><th>Gia hạn có phê duyệt</th><th>Chốt ca</th></tr></thead><tbody>
-@foreach (var shift in Model)
+
+<div class="sd-page-header">
+    <div>
+        <h1>Bàn giao, gia hạn và chốt ca</h1>
+        <p>Hiển thị tối đa 200 ca/biên bản gần nhất. Chốt ca chỉ ghi nhận COD còn giữ; chưa xác nhận đối soát hoặc thanh toán.</p>
+    </div>
+</div>
+
+@if (TempData["Error"] is string error)
 {
-    <tr><td>@shift.MaPhanCongCa<br />@shift.NhanVien?.HoTen<br />@shift.NgayLam.ToString("dd/MM/yyyy") / @shift.CaLamViec?.TenCa<br />@shift.TrangThai</td>
-    <td>Vào: @shift.GioVaoThucTe<br />Ra: @shift.GioRaThucTe<br />Khối lượng giới hạn: @shift.GioiHanKhoiLuong kg</td>
-    <td>Đến: @shift.ChoPhepNhanDen<br />@shift.LyDoGiaHan
-    @if (shift.GioRaThucTe == null && shift.ThoiGianChot == null) { <form asp-action="ExtendShift" method="post" class="warehouse-form"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><label>Nhận nhiệm vụ đến<input name="denLuc" type="datetime-local" required /></label><label>Lý do<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Duyệt gia hạn</button></form> }</td>
-    <td>@shift.ThoiGianChot<br />@shift.MaNguoiChot<br />COD giữ: @shift.CodDangGiuLucChot<br />@shift.GhiChuBanGiao
-    @if (shift.ThoiGianChot == null) { <form asp-action="CloseShift" method="post" class="warehouse-form"><input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" /><label>Nội dung bàn giao/đối chiếu ca<textarea name="ghiChu" maxlength="500" required></textarea></label><button type="submit">Đối chiếu và chốt ca</button></form> }</td></tr>
-}</tbody></table></div>
-<h2>Phê duyệt bàn giao nhiệm vụ đang giao</h2>
+    <div class="alert alert-danger" role="alert">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>@error</span>
+    </div>
+}
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success" role="status">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span>@success</span>
+    </div>
+}
+
+<nav class="warehouse-actions" aria-label="Điều hướng nhanh ca làm việc">
+    <a asp-action="Shifts"><i class="fas fa-clock" aria-hidden="true"></i> Tạo và phân công ca</a>
+    <a asp-action="DeliveryAssignments"><i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công/đóng đợt</a>
+    <a asp-controller="Warehouse" asp-action="TaskReturns"><i class="fas fa-undo" aria-hidden="true"></i> Kiểm đếm hàng giao lại kho</a>
+</nav>
+
+<div class="warehouse-table-wrap">
+    <table class="premium-table">
+        <thead>
+            <tr>
+                <th>Ca / Shipper</th>
+                <th>Thực tế</th>
+                <th>Gia hạn có phê duyệt</th>
+                <th>Chốt ca</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var shift in Model)
+        {
+            <tr>
+                <td>
+                    <strong class="sd-mono" style="color: var(--sd-primary);">@shift.MaPhanCongCa</strong><br />
+                    <span style="font-weight: 600;">@shift.NhanVien?.HoTen</span><br />
+                    <span class="sd-mono" style="font-size: 0.85rem; color: var(--sd-ink-muted);">@shift.NgayLam.ToString("dd/MM/yyyy") / @shift.CaLamViec?.TenCa</span><br />
+                    <span class="badge badge-info" style="margin-top: 0.25rem;">@shift.TrangThai</span>
+                </td>
+                <td>
+                    Vào: <span class="sd-mono">@shift.GioVaoThucTe</span><br />
+                    Ra: <span class="sd-mono">@shift.GioRaThucTe</span><br />
+                    Khối lượng giới hạn: <strong class="sd-mono">@shift.GioiHanKhoiLuong kg</strong>
+                </td>
+                <td>
+                    Đến: <span class="sd-mono">@shift.ChoPhepNhanDen</span><br />
+                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@shift.LyDoGiaHan</span>
+                    @if (shift.GioRaThucTe == null && shift.ThoiGianChot == null)
+                    {
+                        <form asp-action="ExtendShift" method="post" class="warehouse-form">
+                            <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
+                            <label>Nhận nhiệm vụ đến <input name="denLuc" type="datetime-local" required /></label>
+                            <label>Lý do <textarea name="lyDo" maxlength="255" required></textarea></label>
+                            <button type="submit" class="btn-secondary-premium sd-btn-sm">Duyệt gia hạn</button>
+                        </form>
+                    }
+                </td>
+                <td>
+                    <span class="sd-mono">@shift.ThoiGianChot</span><br />
+                    @shift.MaNguoiChot<br />
+                    COD giữ: <strong class="sd-mono">@shift.CodDangGiuLucChot</strong><br />
+                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@shift.GhiChuBanGiao</span>
+                    @if (shift.ThoiGianChot == null)
+                    {
+                        <form asp-action="CloseShift" method="post" class="warehouse-form">
+                            <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
+                            <label>Nội dung bàn giao/đối chiếu ca <textarea name="ghiChu" maxlength="500" required></textarea></label>
+                            <button type="submit" class="btn-premium sd-btn-sm">Đối chiếu và chốt ca</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+<h2 class="sd-section-title">Phê duyệt bàn giao nhiệm vụ đang giao</h2>
 @foreach (var task in (IEnumerable<HanhTrinhDonHang>)ViewBag.Running)
 {
-    <section class="warehouse-section"><h3>@task.MaHanhTrinh / @task.MaDonHang — @DeliveryTaskKind.Label(task)</h3><p>Shipper đang giữ: @task.MaNhanVien; @task.SoKienThucNhan kiện.</p>
-    <form asp-action="ApproveTaskHandover" method="post" class="warehouse-form"><input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
-    <label>Người nhận<select name="maShipperNhan"><option value="">Admin kho nhận hoàn nhập</option>@foreach (var shipper in (IEnumerable<NhanVien>)ViewBag.Shippers) { <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option> }</select></label>
-    <label>Lý do và địa điểm bàn giao<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Duyệt bàn giao</button></form></section>
+    <section class="warehouse-section">
+        <h3 class="sd-mono">@task.MaHanhTrinh / @task.MaDonHang — @DeliveryTaskKind.Label(task)</h3>
+        <p>Shipper đang giữ: <strong class="sd-mono">@task.MaNhanVien</strong>; <strong class="sd-mono">@task.SoKienThucNhan</strong> kiện.</p>
+        <form asp-action="ApproveTaskHandover" method="post" class="warehouse-form" style="margin-top: 0.85rem;">
+            <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
+            <div class="warehouse-form-grid">
+                <label>Người nhận
+                    <select name="maShipperNhan">
+                        <option value="">Admin kho nhận hoàn nhập</option>
+                        @foreach (var shipper in (IEnumerable<NhanVien>)ViewBag.Shippers)
+                        {
+                            <option value="@shipper.MaNhanVien">@shipper.HoTen (@shipper.MaNhanVien)</option>
+                        }
+                    </select>
+                </label>
+                <label>Lý do và địa điểm bàn giao <textarea name="lyDo" maxlength="255" required></textarea></label>
+            </div>
+            <button type="submit" class="btn-premium">Duyệt bàn giao</button>
+        </form>
+    </section>
 }
-<h2>Biên bản bàn giao</h2>
-<div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Biên bản / đơn</th><th>Trách nhiệm</th><th>Kết quả</th><th>Xử lý</th></tr></thead><tbody>
-@foreach (var item in (IEnumerable<TaskHandover>)ViewBag.Handovers)
-{
-    <tr><td>@item.MaBanGiao<br />@item.HanhTrinhNguon?.MaDonHang<br />@item.LyDo</td><td>Giao: @item.MaShipperGiao<br />Nhận: @(item.MaShipperNhan ?? "Admin kho")<br />Admin duyệt: @item.MaNguoiDuyet</td>
-    <td>@item.TrangThai<br />@item.SoKienThucNhan / @item.SoKienDuKien kiện<br />@item.GhiChuKiemDem</td><td>
-    @if (TaskHandoverState.Active.Contains(item.TrangThai)) { <form asp-action="CancelTaskHandover" method="post" class="warehouse-form"><input type="hidden" name="maBanGiao" value="@item.MaBanGiao" /><label>Số kiện người giao vẫn giữ<input name="soKienConGiu" type="number" min="1" required /></label><label>Lý do hủy / đối chiếu<textarea name="lyDo" maxlength="255" required></textarea></label><button type="submit">Hủy sau đối chiếu người giữ</button></form> }</td></tr>
-}</tbody></table></div>
+
+<h2 class="sd-section-title">Biên bản bàn giao</h2>
+<div class="warehouse-table-wrap">
+    <table class="premium-table">
+        <thead>
+            <tr>
+                <th>Biên bản / đơn</th>
+                <th>Trách nhiệm</th>
+                <th>Kết quả</th>
+                <th>Xử lý</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var item in (IEnumerable<TaskHandover>)ViewBag.Handovers)
+        {
+            <tr>
+                <td>
+                    <strong class="sd-mono" style="color: var(--sd-primary);">@item.MaBanGiao</strong><br />
+                    <span class="sd-mono">@item.HanhTrinhNguon?.MaDonHang</span><br />
+                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@item.LyDo</span>
+                </td>
+                <td>
+                    Giao: <span class="sd-mono">@item.MaShipperGiao</span><br />
+                    Nhận: <span class="sd-mono">@(item.MaShipperNhan ?? "Admin kho")</span><br />
+                    Admin duyệt: <span class="sd-mono">@item.MaNguoiDuyet</span>
+                </td>
+                <td>
+                    <span class="badge badge-neutral">@item.TrangThai</span><br />
+                    <span class="sd-mono">@item.SoKienThucNhan / @item.SoKienDuKien kiện</span><br />
+                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@item.GhiChuKiemDem</span>
+                </td>
+                <td>
+                    @if (TaskHandoverState.Active.Contains(item.TrangThai))
+                    {
+                        <form asp-action="CancelTaskHandover" method="post" class="warehouse-form">
+                            <input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
+                            <label>Số kiện người giao vẫn giữ <input name="soKienConGiu" type="number" min="1" required /></label>
+                            <label>Lý do hủy / đối chiếu <textarea name="lyDo" maxlength="255" required></textarea></label>
+                            <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm">Hủy sau đối chiếu người giữ</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
