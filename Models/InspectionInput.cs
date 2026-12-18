@@ -1,3 +1,7 @@
+// ============================================================================
+// InspectionInput.cs — Dữ liệu đầu vào form kiểm định và xác nhận phí tại kho.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 
 namespace SDMS.Models;

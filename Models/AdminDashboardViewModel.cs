@@ -1,3 +1,8 @@
+// ============================================================================
+// AdminDashboardViewModel.cs — ViewModel tổng hợp KPI, hàng đợi việc cần xử lý,
+// biểu đồ 14 ngày và nhật ký gần nhất cho trang Tổng quan Admin (Views/Admin/Index).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record DashboardDailyPoint(string Label, int Count);

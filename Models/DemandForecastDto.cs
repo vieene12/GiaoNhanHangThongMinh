@@ -1,3 +1,7 @@
+// ============================================================================
+// DemandForecastDto.cs — Các DTO kết quả dự báo nhu cầu đơn hàng theo thời gian (ML.NET SSA).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record DemandPoint(DateOnly Date, int Count);

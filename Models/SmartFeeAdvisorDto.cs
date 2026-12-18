@@ -1,3 +1,7 @@
+// ============================================================================
+// SmartFeeAdvisorDto.cs — DTO tư vấn cước phí thông minh & gợi ý tối ưu khối lượng/COD.
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record SmartFeeAdviceDto(

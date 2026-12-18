@@ -1,3 +1,8 @@
+// ============================================================================
+// TaskHandover.cs — Thực thể BanGiaoNhiemVu lưu biên bản bàn giao thực địa giữa các Shipper
+// hoặc bàn giao hoàn nhập cuối ca về kho có kiểm đếm số kiện.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 

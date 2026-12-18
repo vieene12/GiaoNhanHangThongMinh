@@ -1,3 +1,7 @@
+// ============================================================================
+// WarehouseRules.cs — Các quy tắc kiểm tra điều kiện xuất kho, tạm giữ và xác nhận phí.
+// ============================================================================
+
 using SDMS.Models;
 
 namespace SDMS.Services;

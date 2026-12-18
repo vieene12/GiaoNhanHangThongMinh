@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliveryBatchState.cs — Hằng số trạng thái và quy tắc nghiệp vụ của Đợt giao hàng (tối đa 20 đơn/đợt).
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

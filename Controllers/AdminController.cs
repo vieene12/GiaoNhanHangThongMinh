@@ -1,3 +1,11 @@
+// ============================================================================
+// AdminController.cs — Trung tâm quản trị & điều phối của Admin:
+// - Tổng quan Dashboard, Báo cáo thống kê, Nhật ký hệ thống.
+// - Quản lý danh mục: Nhân sự, Khách hàng, Kho bãi, Nhóm hàng, Tuyến đường (gắn Kho), Ca làm việc.
+// - Điều phối vận hành: Phân công kho (1 Shipper = 1 kho hoạt động, hỗ trợ Chuyển kho/Kết thúc),
+//   Phân công giao hàng (lọc tuyến theo kho của Shipper), Điều chuyển liên kho & Chốt ca.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;

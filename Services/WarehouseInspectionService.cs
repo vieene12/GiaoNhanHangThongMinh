@@ -1,3 +1,8 @@
+// ============================================================================
+// WarehouseInspectionService.cs — Nghiệp vụ kiểm định hàng hóa tại kho, chốt phí chính thức,
+// tạm giữ hàng khi phí tăng chờ khách duyệt và trả hàng tại quầy.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Text.Json;

@@ -1,3 +1,9 @@
+// ============================================================================
+// ShipperController.cs — Nghiệp vụ giao hàng dành cho Shipper:
+// - Điểm danh check-in/check-out ca, xem Lịch ca & COD, nhận đợt giao, bắt đầu giao hàng.
+// - Xác nhận giao thành công / giao thất bại kèm ảnh minh chứng, thu hộ COD thực thu và Lịch sử giao.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

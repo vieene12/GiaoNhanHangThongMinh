@@ -1,3 +1,7 @@
+// ============================================================================
+// OrderStateMachine.cs — Máy trạng thái hợp lệ cho vòng đời Đơn hàng (chống chuyển trạng thái sai quy trình).
+// ============================================================================
+
 namespace SDMS.Services;
 
 public static class OrderStateMachine

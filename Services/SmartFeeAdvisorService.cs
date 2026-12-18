@@ -1,3 +1,7 @@
+// ============================================================================
+// SmartFeeAdvisorService.cs — Phân tích và tư vấn tối ưu cước phí, khối lượng quy đổi cho Khách hàng.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

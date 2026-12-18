@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAssistantService.cs — Bộ phân tích câu hỏi tự nhiên cho Trợ lý AI Vận hành (Admin).
+// ============================================================================
+
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;

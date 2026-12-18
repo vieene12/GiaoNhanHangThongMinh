@@ -1,3 +1,7 @@
+// ============================================================================
+// DbInitializer.cs — Khởi tạo vai trò hệ thống bắt buộc (Admin, Shipper, Customer) khi khởi động
+// ============================================================================
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;

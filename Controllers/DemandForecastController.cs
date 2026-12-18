@@ -1,3 +1,7 @@
+// ============================================================================
+// DemandForecastController.cs — Trang Dự báo nhu cầu đơn hàng (Admin) sử dụng ML.NET SSA.
+// ============================================================================
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

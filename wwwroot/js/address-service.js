@@ -1,3 +1,8 @@
+// ============================================================================
+// address-service.js — Dịch vụ tải và chuẩn hóa danh mục Tỉnh/Quận/Phường Việt Nam
+// hỗ trợ cả 2 chế độ địa chỉ: 2 cấp hiện hành (Tỉnh-Phường/Xã) và 3 cấp cũ (Tỉnh-Quận-Phường).
+// ============================================================================
+
 /**
  * Address Service
  * Handles data fetching from Vietnam Administrative Units API

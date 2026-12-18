@@ -1,3 +1,7 @@
+// ============================================================================
+// SmartEtaDto.cs — DTO kết quả dự báo thời gian giao hàng dự kiến (ETA).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record SmartEtaDto(

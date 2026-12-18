@@ -1,3 +1,9 @@
+// ============================================================================
+// CustomerController.cs — Cổng khách hàng (Customer Portal):
+// - Tổng quan, Tạo đơn hàng mới (chuẩn hóa địa chỉ, tính cước, kiểm tra COD), Danh sách đơn,
+//   Theo dõi hành trình, In nhãn vận đơn, Xác nhận/từ chối phí tăng, Thống kê cá nhân & AI gợi ý.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;

@@ -1,54 +1,62 @@
+-- ============================================================================
+-- SMARTDELIVERY (SDMS) - FULL SQL SERVER DATABASE SCRIPT (SCHEMA HIỆN TẠI)
+-- Đồng bộ 100% theo mô hình hiện tại (27 EF Core Migrations, mới nhất: 20261217131911_LinkRouteToWarehouse)
+-- Không chứa mật khẩu cứng. Chạy trực tiếp trên SQL Server / SQLEXPRESS.
+--
+-- HƯỚNG DẪN KHỞI TẠO SAU KHI CHẠY SCRIPT:
+--   1. Tạo tài khoản Admin đầu tiên:  dotnet run -- --bootstrap-admin
+--   2. (Tuỳ chọn) Tạo dữ liệu mẫu:    dotnet run -- --seed-demo
+-- ============================================================================
+
 SET ANSI_NULLS ON;
 SET QUOTED_IDENTIFIER ON;
 GO
 
--- 1. TẠO CƠ SỞ DỮ LIỆU MỚI NẾU CHƯA TỒN TẠI
-IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = N'SDMS_DB')
+IF NOT EXISTS (SELECT 1 FROM sys.databases WHERE name = N'SDMS_Local_Development')
 BEGIN
-    CREATE DATABASE [SDMS_DB];
+    CREATE DATABASE [SDMS_Local_Development];
 END;
 GO
 
-USE [SDMS_DB];
+USE [SDMS_Local_Development];
+GO
+-- [1] DANH MỤC CA LÀM VIỆC: Định nghĩa khung giờ các ca giao hàng (Sáng, Chiều, Tối...)
+CREATE TABLE [CaLamViec] (
+    [MaCa] nvarchar(20) NOT NULL,
+    [TenCa] nvarchar(100) NOT NULL,
+    [GioBatDau] datetime2 NOT NULL,
+    [GioKetThuc] datetime2 NOT NULL,
+    CONSTRAINT [PK_CaLamViec] PRIMARY KEY ([MaCa])
+);
 GO
 
--- 2. DỌN DẸP TOÀN BỘ BẢNG CŨ NẾU CÓ (Theo thứ tự khóa ngoại từ chi tiết đến bảng cha)
-BEGIN TRANSACTION;
 
-IF OBJECT_ID(N'[PhanCongCa]', N'U') IS NOT NULL DROP TABLE [PhanCongCa];
-IF OBJECT_ID(N'[PhanCongTuyen]', N'U') IS NOT NULL DROP TABLE [PhanCongTuyen];
-IF OBJECT_ID(N'[CaLamViec]', N'U') IS NOT NULL DROP TABLE [CaLamViec];
-IF OBJECT_ID(N'[TuyenGiao]', N'U') IS NOT NULL DROP TABLE [TuyenGiao];
-IF OBJECT_ID(N'[NhatKyHeThong]', N'U') IS NOT NULL DROP TABLE [NhatKyHeThong];
-IF OBJECT_ID(N'[ThanhToan]', N'U') IS NOT NULL DROP TABLE [ThanhToan];
-IF OBJECT_ID(N'[HanhTrinhDonHang]', N'U') IS NOT NULL DROP TABLE [HanhTrinhDonHang];
-IF OBJECT_ID(N'[NhapKho]', N'U') IS NOT NULL DROP TABLE [NhapKho];
-IF OBJECT_ID(N'[ChiTietDonHang]', N'U') IS NOT NULL DROP TABLE [ChiTietDonHang];
-IF OBJECT_ID(N'[DonHang]', N'U') IS NOT NULL DROP TABLE [DonHang];
-IF OBJECT_ID(N'[KhoHang]', N'U') IS NOT NULL DROP TABLE [KhoHang];
-IF OBJECT_ID(N'[NhanVien]', N'U') IS NOT NULL DROP TABLE [NhanVien];
-IF OBJECT_ID(N'[KhachHang]', N'U') IS NOT NULL DROP TABLE [KhachHang];
-IF OBJECT_ID(N'[HangHoa]', N'U') IS NOT NULL DROP TABLE [HangHoa];
-IF OBJECT_ID(N'[NhomHang]', N'U') IS NOT NULL DROP TABLE [NhomHang];
-
--- Dọn dẹp các bảng phụ của Identity
-IF OBJECT_ID(N'[NguoiDung_Token]', N'U') IS NOT NULL DROP TABLE [NguoiDung_Token];
-IF OBJECT_ID(N'[NguoiDung_DangNhap]', N'U') IS NOT NULL DROP TABLE [NguoiDung_DangNhap];
-IF OBJECT_ID(N'[NguoiDung_Claim]', N'U') IS NOT NULL DROP TABLE [NguoiDung_Claim];
-IF OBJECT_ID(N'[VaiTro_Claim]', N'U') IS NOT NULL DROP TABLE [VaiTro_Claim];
-IF OBJECT_ID(N'[NguoiDung_VaiTro]', N'U') IS NOT NULL DROP TABLE [NguoiDung_VaiTro];
-IF OBJECT_ID(N'[NguoiDung]', N'U') IS NOT NULL DROP TABLE [NguoiDung];
-IF OBJECT_ID(N'[VaiTro]', N'U') IS NOT NULL DROP TABLE [VaiTro];
-
-IF OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NOT NULL DROP TABLE [__EFMigrationsHistory];
-
-COMMIT;
+-- [2] DANH MỤC KHO HÀNG: Lưu thông tin 63 kho/bưu cục, địa chỉ, diện tích, sức chứa và trạng thái hoạt động
+CREATE TABLE [KhoHang] (
+    [MaKhoHang] nvarchar(20) NOT NULL,
+    [TenKho] nvarchar(100) NOT NULL,
+    [DiaChiKho] nvarchar(255) NULL,
+    [DienTichKho] decimal(10,2) NOT NULL,
+    [SucChuaKho] int NOT NULL,
+    [TrangThai] nvarchar(50) NOT NULL,
+    CONSTRAINT [PK_KhoHang] PRIMARY KEY ([MaKhoHang])
+);
 GO
 
--- 3. TẠO CÁC BẢNG LƯU TRỮ VÀ RÀNG BUỘC KỸ THUẬT (DDL)
-BEGIN TRANSACTION;
 
--- A. Các bảng cấu trúc phân quyền tài khoản (ASP.NET Core Identity Việt hóa)
+-- [3] LƯU TRỮ CHUYỂN ĐỔI VAI TRÒ: Nhật ký lưu vết dữ liệu khi gộp/chuyển đổi vai trò nhân sự cũ
+CREATE TABLE [LuuTruChuyenDoiVaiTro] (
+    [Id] bigint NOT NULL IDENTITY,
+    [LoaiDuLieu] nvarchar(30) NOT NULL,
+    [KhoaDuLieu] nvarchar(1000) NOT NULL,
+    [DuLieuJson] nvarchar(max) NOT NULL,
+    [ThoiGian] datetime2 NOT NULL,
+    CONSTRAINT [PK_LuuTruChuyenDoiVaiTro] PRIMARY KEY ([Id])
+);
+GO
+
+
+-- [4] TÀI KHOẢN NGƯỜI DÙNG (ASP.NET Core Identity Việt hóa): Đăng nhập, mật khẩu băm, khóa tài khoản
 CREATE TABLE [NguoiDung] (
     [MaNguoiDung] nvarchar(450) NOT NULL,
     [HoTen] nvarchar(max) NOT NULL,
@@ -69,7 +77,20 @@ CREATE TABLE [NguoiDung] (
     [SoLanDangNhapSai] int NOT NULL,
     CONSTRAINT [PK_NguoiDung] PRIMARY KEY ([MaNguoiDung])
 );
+GO
 
+
+-- [5] NHÓM HÀNG / PHÂN LOẠI HÀNG: Danh mục nhóm hàng hóa (Tiêu chuẩn, Dễ vỡ, Điện tử, Khác...)
+CREATE TABLE [NhomHang] (
+    [MaNhomHang] nvarchar(20) NOT NULL,
+    [TenNhomHang] nvarchar(100) NOT NULL,
+    [MoTa] nvarchar(200) NULL,
+    CONSTRAINT [PK_NhomHang] PRIMARY KEY ([MaNhomHang])
+);
+GO
+
+
+-- [6] VAI TRÒ HỆ THỐNG (Identity Roles): Admin, Shipper, Customer
 CREATE TABLE [VaiTro] (
     [MaVaiTro] nvarchar(450) NOT NULL,
     [TenVaiTro] nvarchar(256) NULL,
@@ -77,72 +98,23 @@ CREATE TABLE [VaiTro] (
     [DauDongThoi] nvarchar(max) NULL,
     CONSTRAINT [PK_VaiTro] PRIMARY KEY ([MaVaiTro])
 );
+GO
 
-CREATE TABLE [NguoiDung_VaiTro] (
-    [UserId] nvarchar(450) NOT NULL,
-    [RoleId] nvarchar(450) NOT NULL,
-    CONSTRAINT [PK_NguoiDung_VaiTro] PRIMARY KEY ([UserId], [RoleId]),
-    CONSTRAINT [FK_NguoiDung_VaiTro_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE,
-    CONSTRAINT [FK_NguoiDung_VaiTro_VaiTro_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [VaiTro] ([MaVaiTro]) ON DELETE CASCADE
+
+-- [7] TUYẾN GIAO HÀNG: Các tuyến giao nhận khu vực, gắn khóa ngoại MaKhoHang tới kho phụ trách
+CREATE TABLE [TuyenGiao] (
+    [MaTuyen] nvarchar(20) NOT NULL,
+    [TenTuyen] nvarchar(100) NOT NULL,
+    [KhuVuc] nvarchar(100) NOT NULL,
+    [MoTa] nvarchar(255) NULL,
+    [MaKhoHang] nvarchar(20) NULL,
+    CONSTRAINT [PK_TuyenGiao] PRIMARY KEY ([MaTuyen]),
+    CONSTRAINT [FK_TuyenGiao_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE SET NULL
 );
+GO
 
-CREATE TABLE [NguoiDung_Claim] (
-    [Id] int IDENTITY(1,1) NOT NULL,
-    [UserId] nvarchar(450) NOT NULL,
-    [ClaimType] nvarchar(max) NULL,
-    [ClaimValue] nvarchar(max) NULL,
-    CONSTRAINT [PK_NguoiDung_Claim] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_NguoiDung_Claim_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
-);
 
-CREATE TABLE [VaiTro_Claim] (
-    [Id] int IDENTITY(1,1) NOT NULL,
-    [RoleId] nvarchar(450) NOT NULL,
-    [ClaimType] nvarchar(max) NULL,
-    [ClaimValue] nvarchar(max) NULL,
-    CONSTRAINT [PK_VaiTro_Claim] PRIMARY KEY ([Id]),
-    CONSTRAINT [FK_VaiTro_Claim_VaiTro_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [VaiTro] ([MaVaiTro]) ON DELETE CASCADE
-);
-
-CREATE TABLE [NguoiDung_DangNhap] (
-    [LoginProvider] nvarchar(450) NOT NULL,
-    [ProviderKey] nvarchar(450) NOT NULL,
-    [ProviderDisplayName] nvarchar(max) NULL,
-    [UserId] nvarchar(450) NOT NULL,
-    CONSTRAINT [PK_NguoiDung_DangNhap] PRIMARY KEY ([LoginProvider], [ProviderKey]),
-    CONSTRAINT [FK_NguoiDung_DangNhap_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
-);
-
-CREATE TABLE [NguoiDung_Token] (
-    [UserId] nvarchar(450) NOT NULL,
-    [LoginProvider] nvarchar(450) NOT NULL,
-    [Name] nvarchar(450) NOT NULL,
-    [Value] nvarchar(max) NULL,
-    CONSTRAINT [PK_NguoiDung_Token] PRIMARY KEY ([UserId], [LoginProvider], [Name]),
-    CONSTRAINT [FK_NguoiDung_Token_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
-);
-
--- B. Bảng Nhóm hàng & Hàng hóa
-CREATE TABLE [NhomHang] (
-    [MaNhomHang] nvarchar(20) NOT NULL,
-    [TenNhomHang] nvarchar(100) NOT NULL,
-    [MoTa] nvarchar(200) NULL,
-    CONSTRAINT [PK_NhomHang] PRIMARY KEY ([MaNhomHang])
-);
-
-CREATE TABLE [HangHoa] (
-    [MaHangHoa] nvarchar(20) NOT NULL,
-    [MaNhomHang] nvarchar(20) NOT NULL,
-    [TenHangHoa] nvarchar(100) NOT NULL,
-    [DonViTinh] nvarchar(50) NULL,
-    [KhoiLuong] decimal(10,2) NOT NULL,
-    [KichThuoc] nvarchar(100) NULL,
-    [MoTaChiTiet] nvarchar(255) NULL,
-    CONSTRAINT [PK_HangHoa] PRIMARY KEY ([MaHangHoa]),
-    CONSTRAINT [FK_HangHoa_NhomHang_MaNhomHang] FOREIGN KEY ([MaNhomHang]) REFERENCES [NhomHang] ([MaNhomHang]) ON DELETE CASCADE
-);
-
--- C. Bảng Khách hàng & Nhân viên
+-- [8] HỒ SƠ KHÁCH HÀNG: Thông tin người gửi/chủ shop, liên kết 1-1 với tài khoản NguoiDung
 CREATE TABLE [KhachHang] (
     [MaKhachHang] nvarchar(20) NOT NULL,
     [HoTen] nvarchar(100) NOT NULL,
@@ -151,9 +123,48 @@ CREATE TABLE [KhachHang] (
     [Email] nvarchar(100) NULL,
     [UserId] nvarchar(450) NULL,
     CONSTRAINT [PK_KhachHang] PRIMARY KEY ([MaKhachHang]),
-    CONSTRAINT [FK_KhachHang_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE SET NULL
+    CONSTRAINT [FK_KhachHang_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung])
 );
+GO
 
+
+-- [9] CLAIMS CỦA NGƯỜI DÙNG (Identity): Các thuộc tính phân quyền bổ sung theo từng tài khoản
+CREATE TABLE [NguoiDung_Claim] (
+    [Id] int NOT NULL IDENTITY,
+    [UserId] nvarchar(450) NOT NULL,
+    [ClaimType] nvarchar(max) NULL,
+    [ClaimValue] nvarchar(max) NULL,
+    CONSTRAINT [PK_NguoiDung_Claim] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_NguoiDung_Claim_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
+);
+GO
+
+
+-- [10] ĐĂNG NHẬP NGOÀI CỦA NGƯỜI DÙNG (Identity External Logins)
+CREATE TABLE [NguoiDung_DangNhap] (
+    [LoginProvider] nvarchar(450) NOT NULL,
+    [ProviderKey] nvarchar(450) NOT NULL,
+    [ProviderDisplayName] nvarchar(max) NULL,
+    [UserId] nvarchar(450) NOT NULL,
+    CONSTRAINT [PK_NguoiDung_DangNhap] PRIMARY KEY ([LoginProvider], [ProviderKey]),
+    CONSTRAINT [FK_NguoiDung_DangNhap_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
+);
+GO
+
+
+-- [11] TOKEN XÁC THỰC NGƯỜI DÙNG (Identity User Tokens)
+CREATE TABLE [NguoiDung_Token] (
+    [UserId] nvarchar(450) NOT NULL,
+    [LoginProvider] nvarchar(450) NOT NULL,
+    [Name] nvarchar(450) NOT NULL,
+    [Value] nvarchar(max) NULL,
+    CONSTRAINT [PK_NguoiDung_Token] PRIMARY KEY ([UserId], [LoginProvider], [Name]),
+    CONSTRAINT [FK_NguoiDung_Token_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE
+);
+GO
+
+
+-- [12] HỒ SƠ NHÂN VIÊN (Admin & Shipper): Chức vụ, trạng thái làm việc, liên kết tài khoản NguoiDung
 CREATE TABLE [NhanVien] (
     [MaNhanVien] nvarchar(20) NOT NULL,
     [HoTen] nvarchar(100) NOT NULL,
@@ -166,38 +177,196 @@ CREATE TABLE [NhanVien] (
     [TrangThaiLamViec] nvarchar(150) NULL,
     [UserId] nvarchar(450) NULL,
     CONSTRAINT [PK_NhanVien] PRIMARY KEY ([MaNhanVien]),
-    CONSTRAINT [FK_NhanVien_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE SET NULL
+    CONSTRAINT [FK_NhanVien_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung])
 );
+GO
 
--- D. Bảng Kho bãi
-CREATE TABLE [KhoHang] (
-    [MaKhoHang] nvarchar(20) NOT NULL,
-    [TenKho] nvarchar(100) NOT NULL,
-    [DiaChiKho] nvarchar(255) NULL,
-    [DienTichKho] decimal(10,2) NOT NULL,
-    [SucChuaKho] int NOT NULL,
-    [TrangThai] nvarchar(50) NOT NULL DEFAULT N'Hoạt động',
-    CONSTRAINT [PK_KhoHang] PRIMARY KEY ([MaKhoHang])
+
+-- [13] HÀNG HÓA: Chi tiết mặt hàng (tên, khối lượng, đơn vị tính) thuộc từng nhóm hàng
+CREATE TABLE [HangHoa] (
+    [MaHangHoa] nvarchar(20) NOT NULL,
+    [MaNhomHang] nvarchar(20) NOT NULL,
+    [TenHangHoa] nvarchar(100) NOT NULL,
+    [DonViTinh] nvarchar(50) NULL,
+    [KhoiLuong] decimal(10,2) NOT NULL,
+    [KichThuoc] nvarchar(100) NULL,
+    [MoTaChiTiet] nvarchar(255) NULL,
+    CONSTRAINT [PK_HangHoa] PRIMARY KEY ([MaHangHoa]),
+    CONSTRAINT [FK_HangHoa_NhomHang_MaNhomHang] FOREIGN KEY ([MaNhomHang]) REFERENCES [NhomHang] ([MaNhomHang]) ON DELETE CASCADE
 );
+GO
 
--- E. Bảng Đơn hàng & Chi tiết Đơn hàng
+
+-- [14] LIÊN KẾT NGƯỜI DÙNG - VAI TRÒ (Identity UserRoles)
+CREATE TABLE [NguoiDung_VaiTro] (
+    [UserId] nvarchar(450) NOT NULL,
+    [RoleId] nvarchar(450) NOT NULL,
+    CONSTRAINT [PK_NguoiDung_VaiTro] PRIMARY KEY ([UserId], [RoleId]),
+    CONSTRAINT [FK_NguoiDung_VaiTro_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE CASCADE,
+    CONSTRAINT [FK_NguoiDung_VaiTro_VaiTro_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [VaiTro] ([MaVaiTro]) ON DELETE CASCADE
+);
+GO
+
+
+-- [15] CLAIMS THEO VAI TRÒ (Identity RoleClaims)
+CREATE TABLE [VaiTro_Claim] (
+    [Id] int NOT NULL IDENTITY,
+    [RoleId] nvarchar(450) NOT NULL,
+    [ClaimType] nvarchar(max) NULL,
+    [ClaimValue] nvarchar(max) NULL,
+    CONSTRAINT [PK_VaiTro_Claim] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_VaiTro_Claim_VaiTro_RoleId] FOREIGN KEY ([RoleId]) REFERENCES [VaiTro] ([MaVaiTro]) ON DELETE CASCADE
+);
+GO
+
+
+-- [16] ĐƠN HÀNG (VẬN ĐƠN): Thông tin người nhận, địa chỉ chuẩn hóa, khối lượng khai báo/thực tế, cước phí, COD và trạng thái
 CREATE TABLE [DonHang] (
     [MaDonHang] nvarchar(20) NOT NULL,
     [MaKhachHang] nvarchar(20) NOT NULL,
     [TenNguoiNhan] nvarchar(100) NOT NULL,
     [SoDienThoaiNguoiNhan] nvarchar(15) NOT NULL,
     [DiaChiNguoiNhan] nvarchar(255) NULL,
+    [AddressType] nvarchar(20) NULL,
+    [ProvinceCode] nvarchar(50) NULL,
+    [ProvinceName] nvarchar(100) NULL,
+    [DistrictCode] nvarchar(50) NULL,
+    [DistrictName] nvarchar(100) NULL,
+    [WardCode] nvarchar(50) NULL,
+    [WardName] nvarchar(100) NULL,
+    [AddressDetail] nvarchar(255) NOT NULL,
+    [DeliveryNote] nvarchar(500) NULL,
     [TongKhoiLuong] decimal(10,2) NOT NULL,
     [PhiGiaoHang] decimal(18,2) NOT NULL,
+    [KhoiLuongKhaiBao] decimal(10,2) NULL,
+    [KhoiLuongThucTe] decimal(10,2) NULL,
+    [KhoiLuongTinhCuoc] decimal(10,2) NULL,
+    [PhiTamTinh] decimal(18,2) NULL,
+    [PhiChinhThuc] decimal(18,2) NULL,
+    [CanCuTinhPhi] nvarchar(2000) NULL,
+    [TrangThaiXacNhanPhi] nvarchar(30) NULL,
+    [PhienBanPhi] int NOT NULL,
+    [SoLanGiaoKhach] int NOT NULL,
+    [GioiHanLanGiao] int NULL,
+    [PhiHoanNguoiGui] decimal(18,2) NULL,
+    [MienPhiHoan] bit NOT NULL,
+    [LyDoHoanNguoiGui] nvarchar(255) NULL,
+    [DiaChiHoanNguoiGui] nvarchar(255) NULL,
+    [TenNguoiNhanHoan] nvarchar(100) NULL,
+    [SoDienThoaiNhanHoan] nvarchar(15) NULL,
+    [ThoiGianXacNhanPhi] datetime2 NULL,
+    [MaPhanLoaiHang] nvarchar(20) NULL,
+    [LuuYXuLy] nvarchar(500) NULL,
+    [SoTienCOD] decimal(18,2) NOT NULL,
     [HinhThucThanhToan] nvarchar(50) NULL,
-    [TrangThaiDonHang] nvarchar(50) NOT NULL DEFAULT N'Mới tạo',
+    [TrangThaiDonHang] nvarchar(50) NOT NULL,
     [NgayGiaoDuKien] datetime2 NULL,
     [NgayHoanThanh] datetime2 NULL,
-    [ThoiGianTao] datetime2 NOT NULL DEFAULT GETDATE(),
+    [ThoiGianTao] datetime2 NOT NULL,
+    [RowVersion] rowversion NOT NULL,
     CONSTRAINT [PK_DonHang] PRIMARY KEY ([MaDonHang]),
-    CONSTRAINT [FK_DonHang_KhachHang_MaKhachHang] FOREIGN KEY ([MaKhachHang]) REFERENCES [KhachHang] ([MaKhachHang]) ON DELETE CASCADE
+    CONSTRAINT [FK_DonHang_KhachHang_MaKhachHang] FOREIGN KEY ([MaKhachHang]) REFERENCES [KhachHang] ([MaKhachHang]) ON DELETE CASCADE,
+    CONSTRAINT [FK_DonHang_NhomHang_MaPhanLoaiHang] FOREIGN KEY ([MaPhanLoaiHang]) REFERENCES [NhomHang] ([MaNhomHang]) ON DELETE NO ACTION
 );
+GO
 
+
+-- [17] CHỨNG TỪ COD: Chứng từ nộp tiền, đối soát, điều chỉnh và chi trả COD cho khách hàng (kèm tệp minh chứng)
+CREATE TABLE [ChungTuCOD] (
+    [Id] nvarchar(20) NOT NULL,
+    [RequestId] uniqueidentifier NOT NULL,
+    [Fingerprint] nvarchar(64) NOT NULL,
+    [Kind] nvarchar(20) NOT NULL,
+    [Status] nvarchar(20) NOT NULL,
+    [CreatedBy] nvarchar(20) NOT NULL,
+    [ConfirmedBy] nvarchar(20) NULL,
+    [CreatedAt] datetime2 NOT NULL,
+    [ConfirmedAt] datetime2 NULL,
+    [Note] nvarchar(500) NOT NULL,
+    [Responsible] nvarchar(255) NULL,
+    [Plan] nvarchar(500) NULL,
+    [Proof] nvarchar(255) NULL,
+    [AllowShiftClose] bit NOT NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_ChungTuCOD] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_ChungTuCOD_NhanVien_ConfirmedBy] FOREIGN KEY ([ConfirmedBy]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ChungTuCOD_NhanVien_CreatedBy] FOREIGN KEY ([CreatedBy]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [18] NHẬT KÝ HỆ THỐNG (Audit Log): Ghi vết toàn bộ thao tác quản trị và vận hành quan trọng
+CREATE TABLE [NhatKyHeThong] (
+    [MaNhatKy] nvarchar(20) NOT NULL,
+    [UserId] nvarchar(450) NULL,
+    [MaNhanVien] nvarchar(20) NULL,
+    [HanhDong] nvarchar(100) NOT NULL,
+    [DuLieuTacDong] nvarchar(100) NULL,
+    [ThoiGian] datetime2 NOT NULL,
+    CONSTRAINT [PK_NhatKyHeThong] PRIMARY KEY ([MaNhatKy]),
+    CONSTRAINT [FK_NhatKyHeThong_NguoiDung_UserId] FOREIGN KEY ([UserId]) REFERENCES [NguoiDung] ([MaNguoiDung]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NhatKyHeThong_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien])
+);
+GO
+
+
+-- [19] PHÂN CÔNG CA LÀM VIỆC: Lịch làm việc của Shipper theo ngày, điểm danh check-in/out, giới hạn khối lượng và chốt ca
+CREATE TABLE [PhanCongCa] (
+    [MaPhanCongCa] nvarchar(20) NOT NULL,
+    [MaCa] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [NgayLam] datetime2 NOT NULL,
+    [TrangThai] nvarchar(100) NOT NULL,
+    [GioVaoThucTe] datetime2 NULL,
+    [GioRaThucTe] datetime2 NULL,
+    [ThoiGianChot] datetime2 NULL,
+    [MaNguoiChot] nvarchar(20) NULL,
+    [GhiChuBanGiao] nvarchar(500) NULL,
+    [ChoPhepNhanDen] datetime2 NULL,
+    [MaNguoiGiaHan] nvarchar(20) NULL,
+    [LyDoGiaHan] nvarchar(255) NULL,
+    [GioiHanKhoiLuong] decimal(10,2) NULL,
+    [CodDangGiuLucChot] decimal(18,2) NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_PhanCongCa] PRIMARY KEY ([MaPhanCongCa]),
+    CONSTRAINT [FK_PhanCongCa_CaLamViec_MaCa] FOREIGN KEY ([MaCa]) REFERENCES [CaLamViec] ([MaCa]) ON DELETE CASCADE,
+    CONSTRAINT [FK_PhanCongCa_NhanVien_MaNguoiChot] FOREIGN KEY ([MaNguoiChot]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_PhanCongCa_NhanVien_MaNguoiGiaHan] FOREIGN KEY ([MaNguoiGiaHan]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_PhanCongCa_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE
+);
+GO
+
+
+-- [20] PHÂN CÔNG KHO: Xác định kho trực thuộc của từng Shipper (hiệu lực theo thời gian)
+CREATE TABLE [PhanCongKho] (
+    [MaPhanCongKho] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [MaKhoHang] nvarchar(20) NOT NULL,
+    [NgayBatDau] datetime2 NOT NULL,
+    [NgayKetThuc] datetime2 NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    CONSTRAINT [PK_PhanCongKho] PRIMARY KEY ([MaPhanCongKho]),
+    CONSTRAINT [FK_PhanCongKho_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_PhanCongKho_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [21] PHÂN CÔNG TUYẾN: Gán tuyến giao (thuộc đúng kho của Shipper) cho từng Shipper
+CREATE TABLE [PhanCongTuyen] (
+    [MaPhanCongTuyen] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [MaTuyen] nvarchar(20) NOT NULL,
+    [NgayBatDau] datetime2 NOT NULL,
+    [NgayKetThuc] datetime2 NULL,
+    CONSTRAINT [PK_PhanCongTuyen] PRIMARY KEY ([MaPhanCongTuyen]),
+    CONSTRAINT [FK_PhanCongTuyen_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE,
+    CONSTRAINT [FK_PhanCongTuyen_TuyenGiao_MaTuyen] FOREIGN KEY ([MaTuyen]) REFERENCES [TuyenGiao] ([MaTuyen]) ON DELETE CASCADE
+);
+GO
+
+
+-- [22] CHI TIẾT ĐƠN HÀNG: Bảng trung gian liên kết N-N giữa DonHang và HangHoa kèm số lượng
 CREATE TABLE [ChiTietDonHang] (
     [MaHangHoa] nvarchar(20) NOT NULL,
     [MaDonHang] nvarchar(20) NOT NULL,
@@ -207,734 +376,690 @@ CREATE TABLE [ChiTietDonHang] (
     CONSTRAINT [FK_ChiTietDonHang_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE CASCADE,
     CONSTRAINT [FK_ChiTietDonHang_HangHoa_MaHangHoa] FOREIGN KEY ([MaHangHoa]) REFERENCES [HangHoa] ([MaHangHoa]) ON DELETE CASCADE
 );
+GO
 
--- F. Bảng Nhập kho kiểm định
+
+-- [23] KIỂM ĐỊNH HÀNG HÓA: Lịch sử cân đo, kiểm tra bao bì/tình trạng, tính phí chính thức và căn cứ phí theo từng phiên bản
+CREATE TABLE [KiemDinhHang] (
+    [MaKiemDinh] nvarchar(20) NOT NULL,
+    [MaDonHang] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [MaKhoHang] nvarchar(20) NOT NULL,
+    [MaPhanLoaiHang] nvarchar(20) NOT NULL,
+    [SoKien] int NOT NULL,
+    [KhoiLuong] decimal(10,2) NOT NULL,
+    [KetQua] nvarchar(30) NOT NULL,
+    [BaoBi] nvarchar(100) NOT NULL,
+    [TinhTrang] nvarchar(100) NOT NULL,
+    [GhiChu] nvarchar(500) NOT NULL,
+    [LuuYXuLy] nvarchar(500) NOT NULL,
+    [DaGiuHang] bit NOT NULL,
+    [PhienBan] int NOT NULL,
+    [ThoiGian] datetime2 NOT NULL,
+    [PhiChinhThuc] decimal(18,2) NULL,
+    [CanCuTinhPhi] nvarchar(2000) NULL,
+    CONSTRAINT [PK_KiemDinhHang] PRIMARY KEY ([MaKiemDinh]),
+    CONSTRAINT [FK_KiemDinhHang_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_KiemDinhHang_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_KiemDinhHang_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [24] TỒN KHO: Vị trí lưu kệ, số kiện, khối lượng thực tế và trạng thái giữ hàng của đơn tại từng kho
+CREATE TABLE [TonKho] (
+    [MaKhoHang] nvarchar(20) NOT NULL,
+    [MaDonHang] nvarchar(20) NOT NULL,
+    [SoLuongKienHang] int NOT NULL,
+    [KhoiLuongThucTe] decimal(10,2) NOT NULL,
+    [ViTriLuuTru] nvarchar(100) NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    [ThoiGianCapNhat] datetime2 NOT NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_TonKho] PRIMARY KEY ([MaKhoHang], [MaDonHang]),
+    CONSTRAINT [FK_TonKho_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_TonKho_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [25] ĐỢT GIAO HÀNG (Delivery Batch): Gom tối đa 20 đơn/đợt trong một ca làm việc của Shipper (có RowVersion chống xung đột)
+CREATE TABLE [DotGiaoHang] (
+    [MaDotGiaoHang] nvarchar(20) NOT NULL,
+    [MaPhanCongCa] nvarchar(20) NOT NULL,
+    [SoThuTu] int NOT NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    [ThoiGianMo] datetime2 NOT NULL,
+    [ThoiGianXuatPhat] datetime2 NULL,
+    [ThoiGianDong] datetime2 NULL,
+    [MaNguoiDong] nvarchar(20) NULL,
+    [CodDangGiuKhiDong] decimal(18,2) NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_DotGiaoHang] PRIMARY KEY ([MaDotGiaoHang]),
+    CONSTRAINT [CK_DotGiaoHang_SoThuTu] CHECK ([SoThuTu] > 0),
+    CONSTRAINT [FK_DotGiaoHang_PhanCongCa_MaPhanCongCa] FOREIGN KEY ([MaPhanCongCa]) REFERENCES [PhanCongCa] ([MaPhanCongCa]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [26] LỆNH CHUYỂN KHO LIÊN KHO: Điều chuyển đơn hàng giữa kho nguồn và kho đích qua Shipper liên kho
+CREATE TABLE [LenhChuyenKho] (
+    [MaLenhChuyen] nvarchar(20) NOT NULL,
+    [MaDonHang] nvarchar(20) NOT NULL,
+    [MaKhoNguon] nvarchar(20) NOT NULL,
+    [MaKhoDich] nvarchar(20) NOT NULL,
+    [MaShipperLienKho] nvarchar(20) NOT NULL,
+    [MaPhanCongCa] nvarchar(20) NULL,
+    [MaNguoiTao] nvarchar(20) NOT NULL,
+    [SoThuTuChang] int NOT NULL,
+    [MaLenhTruoc] nvarchar(20) NULL,
+    [ThoiGianTao] datetime2 NOT NULL,
+    [TrangThai] nvarchar(50) NOT NULL,
+    [GhiChu] nvarchar(255) NULL,
+    [SoKienXuat] int NULL,
+    [SoKienShipperNhan] int NULL,
+    [SoKienBanGiaoThucTe] int NULL,
+    [SoKienNhapKhoThucTe] int NULL,
+    [ThoiGianXuatKho] datetime2 NULL,
+    [ThoiGianNhanVanChuyen] datetime2 NULL,
+    [ThoiGianBanGiao] datetime2 NULL,
+    [ThoiGianNhapKhoDich] datetime2 NULL,
+    [MaNguoiXuatKho] nvarchar(20) NULL,
+    [MaNguoiNhapKhoDich] nvarchar(20) NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_LenhChuyenKho] PRIMARY KEY ([MaLenhChuyen]),
+    CONSTRAINT [CK_LenhChuyenKho_KhoNguonKhacKhoDich] CHECK ([MaKhoNguon] <> [MaKhoDich]),
+    CONSTRAINT [CK_LenhChuyenKho_SoKien] CHECK (([SoKienXuat] IS NULL OR [SoKienXuat] > 0) AND ([SoKienShipperNhan] IS NULL OR [SoKienShipperNhan] >= 0) AND ([SoKienBanGiaoThucTe] IS NULL OR [SoKienBanGiaoThucTe] >= 0) AND ([SoKienNhapKhoThucTe] IS NULL OR [SoKienNhapKhoThucTe] >= 0)),
+    CONSTRAINT [CK_LenhChuyenKho_SoThuTuChang] CHECK ([SoThuTuChang] > 0),
+    CONSTRAINT [FK_LenhChuyenKho_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_KhoHang_MaKhoDich] FOREIGN KEY ([MaKhoDich]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_KhoHang_MaKhoNguon] FOREIGN KEY ([MaKhoNguon]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_LenhChuyenKho_MaLenhTruoc] FOREIGN KEY ([MaLenhTruoc]) REFERENCES [LenhChuyenKho] ([MaLenhChuyen]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_NhanVien_MaNguoiNhapKhoDich] FOREIGN KEY ([MaNguoiNhapKhoDich]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_NhanVien_MaNguoiTao] FOREIGN KEY ([MaNguoiTao]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_NhanVien_MaNguoiXuatKho] FOREIGN KEY ([MaNguoiXuatKho]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_NhanVien_MaShipperLienKho] FOREIGN KEY ([MaShipperLienKho]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_LenhChuyenKho_PhanCongCa_MaPhanCongCa] FOREIGN KEY ([MaPhanCongCa]) REFERENCES [PhanCongCa] ([MaPhanCongCa]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [27] SAI LỆCH BÀN GIAO LIÊN KHO: Biên bản ghi nhận thiếu/thừa/hư hỏng kiện hàng khi xuất/nhận chuyển kho và hướng xử lý
+CREATE TABLE [SaiLechBanGiao] (
+    [MaSaiLech] nvarchar(20) NOT NULL,
+    [MaLenhChuyen] nvarchar(20) NOT NULL,
+    [GiaiDoan] nvarchar(30) NOT NULL DEFAULT N'Bàn giao',
+    [SoKienDuKien] int NOT NULL,
+    [SoKienThucNhan] int NOT NULL,
+    [ChenhLech] int NOT NULL,
+    [LoaiSaiLech] nvarchar(20) NOT NULL,
+    [MoTa] nvarchar(255) NULL,
+    [HuongXuLy] nvarchar(255) NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    [ThoiGianGhiNhan] datetime2 NOT NULL,
+    [ThoiGianXuLy] datetime2 NULL,
+    [MaNguoiXuLy] nvarchar(20) NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_SaiLechBanGiao] PRIMARY KEY ([MaSaiLech]),
+    CONSTRAINT [CK_SaiLechBanGiao_ChenhLech] CHECK ([ChenhLech] = [SoKienThucNhan] - [SoKienDuKien] AND [ChenhLech] <> 0 AND [SoKienDuKien] > 0 AND [SoKienThucNhan] >= 0),
+    CONSTRAINT [CK_SaiLechBanGiao_GiaiDoan] CHECK ([GiaiDoan] IN (N'Nhận vận chuyển', N'Bàn giao', N'Nhập kho đích')),
+    CONSTRAINT [FK_SaiLechBanGiao_LenhChuyenKho_MaLenhChuyen] FOREIGN KEY ([MaLenhChuyen]) REFERENCES [LenhChuyenKho] ([MaLenhChuyen]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_SaiLechBanGiao_NhanVien_MaNguoiXuLy] FOREIGN KEY ([MaNguoiXuLy]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [28] BÀN GIAO NHIỆM VỤ & HOÀN NHẬP CA: Bàn giao hàng thực địa giữa các Shipper hoặc kiểm đếm hoàn nhập cuối ca về kho
+CREATE TABLE [BanGiaoNhiemVu] (
+    [MaBanGiao] nvarchar(20) NOT NULL,
+    [Loai] nvarchar(20) NOT NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    [MaHanhTrinhNguon] nvarchar(20) NOT NULL,
+    [MaShipperGiao] nvarchar(20) NOT NULL,
+    [MaShipperNhan] nvarchar(20) NULL,
+    [MaCaNhan] nvarchar(20) NULL,
+    [MaNguoiDuyet] nvarchar(20) NULL,
+    [MaNguoiNhanKho] nvarchar(20) NULL,
+    [MaHanhTrinhMoi] nvarchar(20) NULL,
+    [SoKienDuKien] int NOT NULL,
+    [SoKienThucNhan] int NULL,
+    [LyDo] nvarchar(500) NOT NULL,
+    [GhiChuKiemDem] nvarchar(500) NULL,
+    [ChapNhanSaiLech] bit NOT NULL,
+    [ThoiGianTao] datetime2 NOT NULL,
+    [ThoiGianDuyet] datetime2 NULL,
+    [ThoiGianGiao] datetime2 NULL,
+    [ThoiGianNhan] datetime2 NULL,
+    [RowVersion] rowversion NOT NULL,
+    CONSTRAINT [PK_BanGiaoNhiemVu] PRIMARY KEY ([MaBanGiao]),
+    CONSTRAINT [FK_BanGiaoNhiemVu_NhanVien_MaNguoiDuyet] FOREIGN KEY ([MaNguoiDuyet]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_BanGiaoNhiemVu_NhanVien_MaNguoiNhanKho] FOREIGN KEY ([MaNguoiNhanKho]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_BanGiaoNhiemVu_NhanVien_MaShipperGiao] FOREIGN KEY ([MaShipperGiao]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_BanGiaoNhiemVu_NhanVien_MaShipperNhan] FOREIGN KEY ([MaShipperNhan]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_BanGiaoNhiemVu_PhanCongCa_MaCaNhan] FOREIGN KEY ([MaCaNhan]) REFERENCES [PhanCongCa] ([MaPhanCongCa]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [29] HÀNH TRÌNH ĐƠN HÀNG: Theo dõi từng lượt giao khách/hoàn người gửi, ảnh minh chứng, lý do thất bại và trạng thái xử lý
+CREATE TABLE [HanhTrinhDonHang] (
+    [MaHanhTrinh] nvarchar(20) NOT NULL,
+    [LoaiNhiemVu] nvarchar(20) NOT NULL DEFAULT N'GiaoKhach',
+    [LanGiao] int NULL,
+    [NguoiNhanThucTe] nvarchar(100) NULL,
+    [MaXuatKhoNguon] nvarchar(20) NULL,
+    [LyDoTuChoiNhan] nvarchar(255) NULL,
+    [SoKienTuChoiNhan] int NULL,
+    [ThoiGianTuChoiNhan] datetime2 NULL,
+    [MaDonHang] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [MaDotGiaoHang] nvarchar(20) NULL,
+    [MaTuyen] nvarchar(20) NULL,
+    [ThoiGianTiepNhan] datetime2 NOT NULL,
+    [ThoiGianNhanHang] datetime2 NULL,
+    [SoKienThucNhan] int NULL,
+    [RowVersion] rowversion NOT NULL,
+    [ThoiGianHoanThanh] datetime2 NULL,
+    [TrangThai] nvarchar(50) NOT NULL,
+    [ViTriHienTai] nvarchar(255) NULL,
+    [LyDoThatBai] nvarchar(255) NULL,
+    [HinhAnhThucTe] nvarchar(255) NULL,
+    [TrangThaiXuLyThatBai] nvarchar(30) NULL,
+    [MaKhoHoan] nvarchar(20) NULL,
+    [MaNguoiXuLyThatBai] nvarchar(20) NULL,
+    [ThoiGianXuLyThatBai] datetime2 NULL,
+    CONSTRAINT [PK_HanhTrinhDonHang] PRIMARY KEY ([MaHanhTrinh]),
+    CONSTRAINT [FK_HanhTrinhDonHang_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_HanhTrinhDonHang_DotGiaoHang_MaDotGiaoHang] FOREIGN KEY ([MaDotGiaoHang]) REFERENCES [DotGiaoHang] ([MaDotGiaoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_HanhTrinhDonHang_KhoHang_MaKhoHoan] FOREIGN KEY ([MaKhoHoan]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_HanhTrinhDonHang_NhanVien_MaNguoiXuLyThatBai] FOREIGN KEY ([MaNguoiXuLyThatBai]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_HanhTrinhDonHang_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE,
+    CONSTRAINT [FK_HanhTrinhDonHang_TuyenGiao_MaTuyen] FOREIGN KEY ([MaTuyen]) REFERENCES [TuyenGiao] ([MaTuyen]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [30] PHIẾU NHẬP KHO & HOÀN KHO: Chứng từ tiếp nhận hàng mới vào kho hoặc hoàn nhập đơn giao thất bại
 CREATE TABLE [NhapKho] (
     [MaNhapKho] nvarchar(20) NOT NULL,
+    [MaBanGiaoNhiemVu] nvarchar(20) NULL,
+    [MaHanhTrinhThuHoi] nvarchar(20) NULL,
     [MaDonHang] nvarchar(20) NOT NULL,
     [MaKhoHang] nvarchar(20) NOT NULL,
     [MaNhanVien] nvarchar(20) NOT NULL,
-    [ThoiGianNhap] datetime2 NOT NULL DEFAULT GETDATE(),
+    [ThoiGianNhap] datetime2 NOT NULL,
     [ViTriLuuTru] nvarchar(100) NULL,
     [TrangThaiKho] nvarchar(100) NULL,
     [KhoiLuongThucTe] decimal(10,2) NULL,
     [SoLuongKienHang] int NULL,
     [TinhTrangDonHang] nvarchar(255) NULL,
     CONSTRAINT [PK_NhapKho] PRIMARY KEY ([MaNhapKho]),
+    CONSTRAINT [FK_NhapKho_BanGiaoNhiemVu_MaBanGiaoNhiemVu] FOREIGN KEY ([MaBanGiaoNhiemVu]) REFERENCES [BanGiaoNhiemVu] ([MaBanGiao]) ON DELETE NO ACTION,
     CONSTRAINT [FK_NhapKho_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_NhapKho_HanhTrinhDonHang_MaHanhTrinhThuHoi] FOREIGN KEY ([MaHanhTrinhThuHoi]) REFERENCES [HanhTrinhDonHang] ([MaHanhTrinh]) ON DELETE NO ACTION,
     CONSTRAINT [FK_NhapKho_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE CASCADE,
     CONSTRAINT [FK_NhapKho_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE
 );
+GO
 
--- G. Bảng Hành trình vận chuyển
-CREATE TABLE [HanhTrinhDonHang] (
-    [MaHanhTrinh] nvarchar(20) NOT NULL,
-    [MaDonHang] nvarchar(20) NOT NULL,
-    [MaNhanVien] nvarchar(20) NOT NULL,
-    [ThoiGianTiepNhan] datetime2 NOT NULL DEFAULT GETDATE(),
-    [ThoiGianHoanThanh] datetime2 NULL,
-    [TrangThai] nvarchar(50) NOT NULL DEFAULT N'Chờ shipper lấy',
-    [ViTriHienTai] nvarchar(255) NULL,
-    [LyDoThatBai] nvarchar(255) NULL,
-    [HinhAnhThucTe] nvarchar(255) NULL,
-    CONSTRAINT [PK_HanhTrinhDonHang] PRIMARY KEY ([MaHanhTrinh]),
-    CONSTRAINT [FK_HanhTrinhDonHang_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
-    CONSTRAINT [FK_HanhTrinhDonHang_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE
-);
 
--- H. Bảng Thanh toán (COD/Banking)
+-- [31] SỔ THANH TOÁN & THU HỘ COD: Theo dõi số tiền phải thu, thực thu, trạng thái đối soát và chi trả COD theo từng đơn
 CREATE TABLE [ThanhToan] (
     [MaThanhToan] nvarchar(20) NOT NULL,
+    [CodExpected] decimal(18,2) NULL,
+    [CodCollected] decimal(18,2) NULL,
+    [CodJourneyId] nvarchar(20) NULL,
+    [CodRevision] int NOT NULL,
+    [RowVersion] rowversion NOT NULL,
     [MaDonHang] nvarchar(20) NOT NULL,
     [MaShipper] nvarchar(20) NULL,
     [SoTienThanhToan] decimal(18,2) NOT NULL,
     [PhuongThucThanhToan] nvarchar(50) NULL,
-    [ThoiGianThanhToan] datetime2 NOT NULL DEFAULT GETDATE(),
+    [ThoiGianThanhToan] datetime2 NOT NULL,
     [TrangThaiThanhToan] nvarchar(50) NULL,
+    [MaNguoiNhanNop] nvarchar(20) NULL,
+    [ThoiGianNop] datetime2 NULL,
+    [MaNguoiDoiSoat] nvarchar(20) NULL,
+    [ThoiGianDoiSoat] datetime2 NULL,
     CONSTRAINT [PK_ThanhToan] PRIMARY KEY ([MaThanhToan]),
-    CONSTRAINT [FK_ThanhToan_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION
+    CONSTRAINT [FK_ThanhToan_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ThanhToan_HanhTrinhDonHang_CodJourneyId] FOREIGN KEY ([CodJourneyId]) REFERENCES [HanhTrinhDonHang] ([MaHanhTrinh]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ThanhToan_NhanVien_MaNguoiDoiSoat] FOREIGN KEY ([MaNguoiDoiSoat]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_ThanhToan_NhanVien_MaNguoiNhanNop] FOREIGN KEY ([MaNguoiNhanNop]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
 );
-
--- I. Bảng Nhật ký hệ thống (Audit Logs)
-CREATE TABLE [NhatKyHeThong] (
-    [MaNhatKy] nvarchar(20) NOT NULL,
-    [MaNhanVien] nvarchar(20) NOT NULL,
-    [HanhDong] nvarchar(100) NOT NULL,
-    [DuLieuTacDong] nvarchar(100) NULL,
-    [ThoiGian] datetime2 NOT NULL DEFAULT GETDATE(),
-    CONSTRAINT [PK_NhatKyHeThong] PRIMARY KEY ([MaNhatKy]),
-    CONSTRAINT [FK_NhatKyHeThong_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE
-);
-
--- J. Bảng Tuyến giao & Phân công tuyến
-CREATE TABLE [TuyenGiao] (
-    [MaTuyen] nvarchar(20) NOT NULL,
-    [TenTuyen] nvarchar(100) NOT NULL,
-    [KhuVuc] nvarchar(100) NOT NULL,
-    [MoTa] nvarchar(255) NULL,
-    CONSTRAINT [PK_TuyenGiao] PRIMARY KEY ([MaTuyen])
-);
-
-CREATE TABLE [PhanCongTuyen] (
-    [MaPhanCongTuyen] nvarchar(20) NOT NULL,
-    [MaNhanVien] nvarchar(20) NOT NULL,
-    [MaTuyen] nvarchar(20) NOT NULL,
-    [NgayBatDau] datetime2 NOT NULL DEFAULT GETDATE(),
-    [NgayKetThuc] datetime2 NULL,
-    CONSTRAINT [PK_PhanCongTuyen] PRIMARY KEY ([MaPhanCongTuyen]),
-    CONSTRAINT [FK_PhanCongTuyen_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE,
-    CONSTRAINT [FK_PhanCongTuyen_TuyenGiao_MaTuyen] FOREIGN KEY ([MaTuyen]) REFERENCES [TuyenGiao] ([MaTuyen]) ON DELETE CASCADE
-);
-
--- K. Bảng Ca làm việc & Điểm danh
-CREATE TABLE [CaLamViec] (
-    [MaCa] nvarchar(20) NOT NULL,
-    [TenCa] nvarchar(100) NOT NULL,
-    [GioBatDau] datetime2 NOT NULL,
-    [GioKetThuc] datetime2 NOT NULL,
-    CONSTRAINT [PK_CaLamViec] PRIMARY KEY ([MaCa])
-);
-
-CREATE TABLE [PhanCongCa] (
-    [MaPhanCongCa] nvarchar(20) NOT NULL,
-    [MaCa] nvarchar(20) NOT NULL,
-    [MaNhanVien] nvarchar(20) NOT NULL,
-    [NgayLam] datetime2 NOT NULL,
-    [TrangThai] nvarchar(100) NOT NULL,
-    [GioVaoThucTe] datetime2 NULL,
-    CONSTRAINT [PK_PhanCongCa] PRIMARY KEY ([MaPhanCongCa]),
-    CONSTRAINT [FK_PhanCongCa_CaLamViec_MaCa] FOREIGN KEY ([MaCa]) REFERENCES [CaLamViec] ([MaCa]) ON DELETE CASCADE,
-    CONSTRAINT [FK_PhanCongCa_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE CASCADE
-);
-
--- L. EF Migrations History
-CREATE TABLE [__EFMigrationsHistory] (
-    [MigrationId] nvarchar(150) NOT NULL,
-    [ProductVersion] nvarchar(32) NOT NULL,
-    CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
-);
-
-COMMIT;
 GO
 
--- 4. TẠO CÁC CHỈ MỤC (INDEXES) ĐỂ TỐI ƯU HÓA TRUY VẤN
-BEGIN TRANSACTION;
+
+-- [32] PHIẾU XUẤT KHO: Chứng từ xuất kho giao khách, xuất chuyển liên kho hoặc trả hàng tại quầy
+CREATE TABLE [XuatKho] (
+    [MaXuatKho] nvarchar(20) NOT NULL,
+    [GhiChu] nvarchar(500) NULL,
+    [MaDonHang] nvarchar(20) NOT NULL,
+    [MaKhoHang] nvarchar(20) NOT NULL,
+    [MaNhanVien] nvarchar(20) NOT NULL,
+    [MaHanhTrinh] nvarchar(20) NULL,
+    [MaLenhChuyen] nvarchar(20) NULL,
+    [ThoiGianXuat] datetime2 NOT NULL,
+    [SoLuongKienHang] int NOT NULL,
+    [TrangThai] nvarchar(30) NOT NULL,
+    CONSTRAINT [PK_XuatKho] PRIMARY KEY ([MaXuatKho]),
+    CONSTRAINT [CK_XuatKho_MotLoaiHanhTrinh] CHECK (([MaHanhTrinh] IS NOT NULL AND [MaLenhChuyen] IS NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NOT NULL) OR ([MaHanhTrinh] IS NULL AND [MaLenhChuyen] IS NULL AND [TrangThai] = N'Trả người gửi tại kho')),
+    CONSTRAINT [FK_XuatKho_DonHang_MaDonHang] FOREIGN KEY ([MaDonHang]) REFERENCES [DonHang] ([MaDonHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_XuatKho_HanhTrinhDonHang_MaHanhTrinh] FOREIGN KEY ([MaHanhTrinh]) REFERENCES [HanhTrinhDonHang] ([MaHanhTrinh]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_XuatKho_KhoHang_MaKhoHang] FOREIGN KEY ([MaKhoHang]) REFERENCES [KhoHang] ([MaKhoHang]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_XuatKho_LenhChuyenKho_MaLenhChuyen] FOREIGN KEY ([MaLenhChuyen]) REFERENCES [LenhChuyenKho] ([MaLenhChuyen]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_XuatKho_NhanVien_MaNhanVien] FOREIGN KEY ([MaNhanVien]) REFERENCES [NhanVien] ([MaNhanVien]) ON DELETE NO ACTION
+);
+GO
+
+
+-- [33] PHÂN BỔ CHỨNG TỪ COD: Liên kết chi tiết số tiền phân bổ giữa ChungTuCOD và từng dòng ThanhToan
+CREATE TABLE [PhanBoCOD] (
+    [Id] int NOT NULL IDENTITY,
+    [DocumentId] nvarchar(20) NOT NULL,
+    [PaymentId] nvarchar(20) NOT NULL,
+    [Amount] decimal(18,2) NOT NULL,
+    [Actual] decimal(18,2) NULL,
+    [Revision] int NOT NULL,
+    CONSTRAINT [PK_PhanBoCOD] PRIMARY KEY ([Id]),
+    CONSTRAINT [FK_PhanBoCOD_ChungTuCOD_DocumentId] FOREIGN KEY ([DocumentId]) REFERENCES [ChungTuCOD] ([Id]) ON DELETE NO ACTION,
+    CONSTRAINT [FK_PhanBoCOD_ThanhToan_PaymentId] FOREIGN KEY ([PaymentId]) REFERENCES [ThanhToan] ([MaThanhToan]) ON DELETE NO ACTION
+);
+GO
+
+
+-- ============================================================================
+-- PHẦN 2: CHỈ MỤC TỐI ƯU TRUY VẤN & RÀNG BUỘC DUY NHẤT (INDEX / UNIQUE INDEX)
+-- Bao gồm các Filtered Unique Index bảo vệ quy tắc nghiệp vụ cốt lõi:
+--   * Mỗi đơn chỉ có tối đa 1 tồn kho đang ở trạng thái Trong kho / Tạm giữ
+--   * Mỗi đơn chỉ có tối đa 1 hành trình đang hoạt động tại một thời điểm
+--   * Mỗi ca của Shipper chỉ có tối đa 1 đợt giao đang mở / đang giao
+--   * Mỗi đơn COD chỉ có tối đa 1 sổ thanh toán COD
+-- ============================================================================
+CREATE INDEX [IX_BanGiaoNhiemVu_MaCaNhan] ON [BanGiaoNhiemVu] ([MaCaNhan]);
+GO
+
+
+CREATE INDEX [IX_BanGiaoNhiemVu_MaHanhTrinhMoi] ON [BanGiaoNhiemVu] ([MaHanhTrinhMoi]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_BanGiaoNhiemVu_MaHanhTrinhNguon] ON [BanGiaoNhiemVu] ([MaHanhTrinhNguon]) WHERE [TrangThai] IN (N'Chờ bàn giao kho', N'Đã duyệt', N'Chờ nhận');
+GO
+
+
+CREATE INDEX [IX_BanGiaoNhiemVu_MaNguoiDuyet] ON [BanGiaoNhiemVu] ([MaNguoiDuyet]);
+GO
+
+
+CREATE INDEX [IX_BanGiaoNhiemVu_MaNguoiNhanKho] ON [BanGiaoNhiemVu] ([MaNguoiNhanKho]);
+GO
+
+
+CREATE INDEX [IX_BanGiaoNhiemVu_MaShipperGiao] ON [BanGiaoNhiemVu] ([MaShipperGiao]);
+GO
+
+
+CREATE INDEX [IX_BanGiaoNhiemVu_MaShipperNhan] ON [BanGiaoNhiemVu] ([MaShipperNhan]);
+GO
+
+
+CREATE INDEX [IX_ChiTietDonHang_MaDonHang] ON [ChiTietDonHang] ([MaDonHang]);
+GO
+
+
+CREATE INDEX [IX_ChungTuCOD_ConfirmedBy] ON [ChungTuCOD] ([ConfirmedBy]);
+GO
+
+
+CREATE INDEX [IX_ChungTuCOD_CreatedBy] ON [ChungTuCOD] ([CreatedBy]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_ChungTuCOD_RequestId] ON [ChungTuCOD] ([RequestId]);
+GO
+
+
+CREATE INDEX [IX_DonHang_MaKhachHang] ON [DonHang] ([MaKhachHang]);
+GO
+
+
+CREATE INDEX [IX_DonHang_MaPhanLoaiHang] ON [DonHang] ([MaPhanLoaiHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_DotGiaoHang_MaPhanCongCa] ON [DotGiaoHang] ([MaPhanCongCa]) WHERE [TrangThai] IN (N'Đang nhận đơn', N'Đang giao');
+GO
+
+
+CREATE UNIQUE INDEX [IX_DotGiaoHang_MaPhanCongCa_SoThuTu] ON [DotGiaoHang] ([MaPhanCongCa], [SoThuTu]);
+GO
+
+
+CREATE INDEX [IX_HangHoa_MaNhomHang] ON [HangHoa] ([MaNhomHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_HanhTrinhDonHang_MaDonHang] ON [HanhTrinhDonHang] ([MaDonHang]) WHERE [TrangThai] IN (N'Chờ Admin xuất kho', N'Chờ shipper lấy', N'Chờ shipper lấy hàng', N'Đã nhận hàng', N'Đang giao');
+GO
+
+
+CREATE UNIQUE INDEX [IX_HanhTrinhDonHang_MaDotGiaoHang_MaDonHang] ON [HanhTrinhDonHang] ([MaDotGiaoHang], [MaDonHang]) WHERE [MaDotGiaoHang] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_HanhTrinhDonHang_MaKhoHoan] ON [HanhTrinhDonHang] ([MaKhoHoan]);
+GO
+
+
+CREATE INDEX [IX_HanhTrinhDonHang_MaNguoiXuLyThatBai] ON [HanhTrinhDonHang] ([MaNguoiXuLyThatBai]);
+GO
+
+
+CREATE INDEX [IX_HanhTrinhDonHang_MaNhanVien] ON [HanhTrinhDonHang] ([MaNhanVien]);
+GO
+
+
+CREATE INDEX [IX_HanhTrinhDonHang_MaTuyen] ON [HanhTrinhDonHang] ([MaTuyen]);
+GO
+
+
+CREATE INDEX [IX_HanhTrinhDonHang_MaXuatKhoNguon] ON [HanhTrinhDonHang] ([MaXuatKhoNguon]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_KhachHang_SoDienThoai] ON [KhachHang] ([SoDienThoai]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_KhachHang_UserId] ON [KhachHang] ([UserId]) WHERE [UserId] IS NOT NULL;
+GO
+
+
+CREATE UNIQUE INDEX [IX_KiemDinhHang_MaDonHang_PhienBan] ON [KiemDinhHang] ([MaDonHang], [PhienBan]);
+GO
+
+
+CREATE INDEX [IX_KiemDinhHang_MaKhoHang] ON [KiemDinhHang] ([MaKhoHang]);
+GO
+
+
+CREATE INDEX [IX_KiemDinhHang_MaNhanVien] ON [KiemDinhHang] ([MaNhanVien]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_LenhChuyenKho_MaDonHang] ON [LenhChuyenKho] ([MaDonHang]) WHERE [TrangThai] IN (N'Chờ xác nhận xuất kho', N'Chờ Shipper liên kho nhận', N'Đang vận chuyển', N'Chờ xử lý sai lệch', N'Chờ nhập kho đích');
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaKhoDich] ON [LenhChuyenKho] ([MaKhoDich]);
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaKhoNguon] ON [LenhChuyenKho] ([MaKhoNguon]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_LenhChuyenKho_MaLenhTruoc] ON [LenhChuyenKho] ([MaLenhTruoc]) WHERE [MaLenhTruoc] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaNguoiNhapKhoDich] ON [LenhChuyenKho] ([MaNguoiNhapKhoDich]);
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaNguoiTao] ON [LenhChuyenKho] ([MaNguoiTao]);
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaNguoiXuatKho] ON [LenhChuyenKho] ([MaNguoiXuatKho]);
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaPhanCongCa] ON [LenhChuyenKho] ([MaPhanCongCa]);
+GO
+
+
+CREATE INDEX [IX_LenhChuyenKho_MaShipperLienKho] ON [LenhChuyenKho] ([MaShipperLienKho]);
+GO
+
+
+CREATE INDEX [EmailIndex] ON [NguoiDung] ([EmailChuanHoa]);
+GO
+
 
 CREATE UNIQUE INDEX [UserNameIndex] ON [NguoiDung] ([TenDangNhapChuanHoa]) WHERE [TenDangNhapChuanHoa] IS NOT NULL;
-CREATE INDEX [EmailIndex] ON [NguoiDung] ([EmailChuanHoa]);
-CREATE UNIQUE INDEX [RoleNameIndex] ON [VaiTro] ([TenVaiTroChuanHoa]) WHERE [TenVaiTroChuanHoa] IS NOT NULL;
-
-CREATE INDEX [IX_NguoiDung_VaiTro_RoleId] ON [NguoiDung_VaiTro] ([RoleId]);
-CREATE INDEX [IX_NguoiDung_Claim_UserId] ON [NguoiDung_Claim] ([UserId]);
-CREATE INDEX [IX_VaiTro_Claim_RoleId] ON [VaiTro_Claim] ([RoleId]);
-CREATE INDEX [IX_NguoiDung_DangNhap_UserId] ON [NguoiDung_DangNhap] ([UserId]);
-
-CREATE INDEX [IX_KhachHang_UserId] ON [KhachHang] ([UserId]);
-CREATE INDEX [IX_NhanVien_UserId] ON [NhanVien] ([UserId]);
-CREATE INDEX [IX_HangHoa_MaNhomHang] ON [HangHoa] ([MaNhomHang]);
-CREATE INDEX [IX_DonHang_MaKhachHang] ON [DonHang] ([MaKhachHang]);
-CREATE INDEX [IX_ChiTietDonHang_MaDonHang] ON [ChiTietDonHang] ([MaDonHang]);
-
-CREATE INDEX [IX_NhapKho_MaDonHang] ON [NhapKho] ([MaDonHang]);
-CREATE INDEX [IX_NhapKho_MaKhoHang] ON [NhapKho] ([MaKhoHang]);
-CREATE INDEX [IX_NhapKho_MaNhanVien] ON [NhapKho] ([MaNhanVien]);
-
-CREATE INDEX [IX_HanhTrinhDonHang_MaDonHang] ON [HanhTrinhDonHang] ([MaDonHang]);
-CREATE INDEX [IX_HanhTrinhDonHang_MaNhanVien] ON [HanhTrinhDonHang] ([MaNhanVien]);
-
-CREATE INDEX [IX_ThanhToan_MaDonHang] ON [ThanhToan] ([MaDonHang]);
-CREATE INDEX [IX_NhatKyHeThong_MaNhanVien] ON [NhatKyHeThong] ([MaNhanVien]);
-
-CREATE INDEX [IX_PhanCongTuyen_MaNhanVien] ON [PhanCongTuyen] ([MaNhanVien]);
-CREATE INDEX [IX_PhanCongTuyen_MaTuyen] ON [PhanCongTuyen] ([MaTuyen]);
-CREATE INDEX [IX_PhanCongCa_MaCa] ON [PhanCongCa] ([MaCa]);
-CREATE INDEX [IX_PhanCongCa_MaNhanVien] ON [PhanCongCa] ([MaNhanVien]);
-
-COMMIT;
 GO
 
 
--- 5. CHÈN DỮ LIỆU SEED KIỂM THỬ BAN ĐẦU ĐẦY ĐỦ VÀ PHONG PHÚ (DML)
-BEGIN TRANSACTION;
-
--- A. Seed các vai trò cốt lõi trong hệ thống (VaiTro)
-INSERT INTO [VaiTro] ([MaVaiTro], [TenVaiTro], [TenVaiTroChuanHoa], [DauDongThoi])
-VALUES 
-('admin-role-id', 'Admin', 'ADMIN', NEWID()),
-('warehouse-role-id', 'WarehouseStaff', 'WAREHOUSESTAFF', NEWID()),
-('shipper-role-id', 'Shipper', 'SHIPPER', NEWID()),
-('customer-role-id', 'Customer', 'CUSTOMER', NEWID());
-
--- Mật khẩu mã hóa cho chuỗi 'Admin@123' mặc định
-DECLARE @DefaultPasswordHash nvarchar(max) = 'AQAAAAIAAYagAAAAEG3g1H5qR+w1cTqI4lA5gO0h/8nQ+Z1p/0gA5rB7o4W/3kF6g9z5gG9g+u0G9g==';
-
--- B. Seed các tài khoản người dùng mẫu (NguoiDung)
-INSERT INTO [NguoiDung] (
-    [MaNguoiDung], [TenDangNhap], [TenDangNhapChuanHoa], [Email], [EmailChuanHoa], 
-    [XacNhanEmail], [MatKhauHash], [DauBanMat], [DauDongThoi], [SoDienThoai], 
-    [XacNhanSoDienThoai], [KichHoatHaiLop], [ThoiGianKhoa], [ChoPhepKhoa], [SoLanDangNhapSai],
-    [HoTen], [DiaChi]
-)
-VALUES 
-('admin-test-id', 'admin@sdms.com', 'ADMIN@SDMS.COM', 'admin@sdms.com', 'ADMIN@SDMS.COM', 1, @DefaultPasswordHash, NEWID(), NEWID(), '0900000001', 1, 0, NULL, 1, 0, N'System Administrator', N'Văn phòng Ocean Tech, TP. HCM'),
-('warehouse-staff-id-01', 'warehouse@sdms.com', 'WAREHOUSE@SDMS.COM', 'warehouse@sdms.com', 'WAREHOUSE@SDMS.COM', 1, @DefaultPasswordHash, NEWID(), NEWID(), '0933333333', 1, 0, NULL, 1, 0, N'Phạm Thị Thủ Kho', N'456 Võ Văn Tần, Quận 3, TP. HCM'),
-('shipper-test-id', 'shipper@sdms.com', 'SHIPPER@SDMS.COM', 'shipper@sdms.com', 'SHIPPER@SDMS.COM', 1, @DefaultPasswordHash, NEWID(), NEWID(), '0987654321', 1, 0, NULL, 1, 0, N'Nguyễn Văn Shipper', N'123 Nguyễn Huệ, Quận 1, TP. HCM'),
-('shipper-staff-id-02', 'shipper2@sdms.com', 'SHIPPER2@SDMS.COM', 'shipper2@sdms.com', 'SHIPPER2@SDMS.COM', 1, @DefaultPasswordHash, NEWID(), NEWID(), '0922222222', 1, 0, NULL, 1, 0, N'Trần Văn Bưu Tá', N'789 Cách Mạng Tháng 8, Quận 10, TP. HCM'),
-('customer-test-id', 'customer@sdms.com', 'CUSTOMER@SDMS.COM', 'customer@sdms.com', 'CUSTOMER@SDMS.COM', 1, @DefaultPasswordHash, NEWID(), NEWID(), '0909090909', 1, 0, NULL, 1, 0, N'Lê Thị Khách Hàng', N'78 Lê Lợi, Quận 1, TP. HCM');
-
--- C. Gán vai trò tài khoản người dùng (NguoiDung_VaiTro)
-INSERT INTO [NguoiDung_VaiTro] ([UserId], [RoleId])
-VALUES 
-('admin-test-id', 'admin-role-id'),
-('warehouse-staff-id-01', 'warehouse-role-id'),
-('shipper-test-id', 'shipper-role-id'),
-('shipper-staff-id-02', 'shipper-role-id'),
-('customer-test-id', 'customer-role-id');
-
--- D. Tạo hồ sơ Nhân viên (NhanVien)
-INSERT INTO [NhanVien] (
-    [MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], 
-    [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId]
-)
-VALUES 
-('NV001', N'System Administrator', N'Nam', '1990-01-01', 'Admin', '0900000001', N'Văn phòng Ocean Tech, TP. HCM', 'admin@sdms.com', N'Đang làm việc', 'admin-test-id'),
-('NV_WAREHOUSE_01', N'Phạm Thị Thủ Kho', N'Nữ', '1992-08-20', 'WarehouseStaff', '0933333333', N'456 Võ Văn Tần, Quận 3, TP. HCM', 'warehouse@sdms.com', N'Đang làm việc', 'warehouse-staff-id-01'),
-('NV_SHIPPER_TEST', N'Nguyễn Văn Shipper', N'Nam', '1995-05-15', 'Shipper', '0987654321', N'123 Nguyễn Huệ, Quận 1, TP. HCM', 'shipper@sdms.com', N'Đang làm việc', 'shipper-test-id'),
-('NV_SHIPPER_02', N'Trần Văn Bưu Tá', N'Nam', '1997-11-02', 'Shipper', '0922222222', N'789 Cách Mạng Tháng 8, Quận 10, TP. HCM', 'shipper2@sdms.com', N'Đang làm việc', 'shipper-staff-id-02');
-
--- E. Tạo danh sách Khách hàng kiểm thử (KhachHang)
-INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])
-VALUES 
-('KH_TEST_01', N'Lê Thị Khách Hàng', '0909090909', N'Quận 1, TP. HCM', 'customer@sdms.com', 'customer-test-id'),
-('KH_TEST_02', N'Nguyễn Văn An', '0901234567', N'22 Hàng Tre, Hoàn Kiếm, Hà Nội', 'an.nguyen@gmail.com', NULL),
-('KH_TEST_03', N'Trần Thị Bình', '0902345678', N'120 Hai Bà Trưng, Quận 1, TP. HCM', 'binh.tran@gmail.com', NULL),
-('KH_TEST_04', N'Lê Văn Cường', '0903456789', N'34 Nguyễn Thị Minh Khai, Quận 3, TP. HCM', 'cuong.le@gmail.com', NULL);
-
--- F. Tạo kho bãi trung chuyển (KhoHang)
-INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
-VALUES 
-('K01', N'Kho Quận 1', N'Quận 1, TP. HCM', 1000.00, 5000, N'Hoạt động'),
-('K02', N'Kho Trung Chuyển Miền Bắc', N'Hà Nội', 4500.00, 9000, N'Hoạt động');
-
--- G. Tạo các Nhóm hàng phân loại (NhomHang)
-INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa])
-VALUES 
-('DT', N'Điện tử', N'Điện thoại, máy tính, phụ kiện công nghệ'),
-('DV', N'Dễ vỡ', N'Gốm sứ, thủy tinh, vật liệu mỹ nghệ'),
-('TC', N'Cồng kềnh', N'Tủ lạnh, máy giặt, đồ nội thất lớn');
-
--- H. Tạo danh sách các Hàng hóa cụ thể (HangHoa)
-INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
-VALUES 
-('HH_TEST_01', 'DT', N'iPhone 15 Pro Max', N'Cái', 0.25, '15x8x1 cm', N'Điện thoại thông minh Apple'),
-('HH_TEST_02', 'DT', N'Laptop Dell XPS 13', N'Cái', 1.80, '30x20x2 cm', N'Máy tính xách tay văn phòng cao cấp'),
-('HH_TEST_03', 'DV', N'Bộ Ly Thủy Tinh (6 cái)', N'Hộp', 0.60, '25x15x10 cm', N'Sản phẩm thủy tinh dễ vỡ'),
-('HH_TEST_04', 'TC', N'Tủ Lạnh LG Smart Inverter', N'Cái', 75.00, '180x80x75 cm', N'Thiết bị gia dụng bảo quản lạnh');
-
--- I. Thiết lập Tuyến đường giao hàng địa lý (TuyenGiao)
-INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa])
-VALUES 
-('TG_Q1', N'Quận 1', N'TP. Hồ Chí Minh', N'Tuyến giao bưu cục Quận 1 - Trung tâm tài chính'),
-('TG_Q3', N'Quận 3', N'TP. Hồ Chí Minh', N'Tuyến giao bưu cục Quận 3 - Nội thành'),
-('TG_HN_DD', N'Đống Đa', N'Hà Nội', N'Tuyến bưu cục Hà Nội quận Đống Đa');
-
--- J. Phân công Tuyến vận hành cho shipper (PhanCongTuyen)
-INSERT INTO [PhanCongTuyen] ([MaPhanCongTuyen], [MaNhanVien], [MaTuyen], [NgayBatDau], [NgayKetThuc])
-VALUES 
-('PCT_TEST_01', 'NV_SHIPPER_TEST', 'TG_Q1', GETDATE(), DATEADD(year, 1, GETDATE())),
-('PCT_TEST_02', 'NV_SHIPPER_02', 'TG_Q3', GETDATE(), DATEADD(year, 1, GETDATE()));
-
--- K. Tạo Ca làm việc (CaLamViec)
-INSERT INTO [CaLamViec] ([MaCa], [TenCa], [GioBatDau], [GioKetThuc])
-VALUES 
-('CA_SANG', N'Ca Sáng', '2026-05-22 08:00:00', '2026-05-22 12:00:00'),
-('CA_CHIEU', N'Ca Chiều', '2026-05-22 13:30:00', '2026-05-22 17:30:00');
-
--- L. Phân công Ca làm việc cho nhân sự (PhanCongCa)
-INSERT INTO [PhanCongCa] ([MaPhanCongCa], [MaCa], [MaNhanVien], [NgayLam], [TrangThai], [GioVaoThucTe])
-VALUES 
-('PCC_TEST_01', 'CA_SANG', 'NV_SHIPPER_TEST', GETDATE(), N'Đã điểm danh', '2026-05-22 07:55:00'),
-('PCC_TEST_02', 'CA_SANG', 'NV_SHIPPER_02', GETDATE(), N'Đã điểm danh', '2026-05-22 07:50:00');
-
--- M. Tạo Đơn hàng kiểm thử mẫu đa dạng trạng thái (DonHang & ChiTietDonHang)
-
--- Đơn hàng 1: Chờ shipper lấy hàng (Giao Quận 1)
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_01', 'KH_TEST_01', N'Người nhận Q1', '0911222333', N'78 Lê Lợi, Bến Nghé, Quận 1, TP. HCM',
-    0.25, 30000.00, N'COD', N'Chờ shipper lấy hàng', DATEADD(day, 2, GETDATE()), NULL, GETDATE()
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_01', 'DH_TEST_01', 1, N'Mới nguyên seal bọc nilong');
-
--- Đơn hàng 2: Chờ shipper lấy hàng (Giao Quận 3) - Sai tuyến với shipper 1 nhưng hợp shipper 2
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_02', 'KH_TEST_01', N'Người nhận Q3', '0922333444', N'456 Lê Văn Sỹ, Phường 14, Quận 3, TP. HCM',
-    0.25, 35000.00, N'COD', N'Chờ shipper lấy hàng', DATEADD(day, 2, GETDATE()), NULL, GETDATE()
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_01', 'DH_TEST_02', 1, N'Mới nguyên seal');
-
--- Đơn hàng 3: Giao thành công (Quận 1)
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_03', 'KH_TEST_02', N'Trần Thị Hoàng Yến', '0912233445', N'15 Nguyễn Trãi, Quận 1, TP. HCM',
-    1.80, 45000.00, N'COD', N'Giao hàng thành công', DATEADD(day, -1, GETDATE()), GETDATE(), DATEADD(day, -3, GETDATE())
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_02', 'DH_TEST_03', 1, N'Mới nguyên seal, nguyên thùng gỗ');
-
--- Đơn hàng 4: Giao thành công (Quận 3)
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_04', 'KH_TEST_03', N'Phạm Minh Hoàng', '0913344556', N'789 Điện Biên Phủ, Phường 10, Quận 3, TP. HCM',
-    0.60, 30000.00, N'COD', N'Giao hàng thành công', DATEADD(day, -1, GETDATE()), GETDATE(), DATEADD(day, -2, GETDATE())
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_03', 'DH_TEST_04', 1, N'Hộp nguyên vẹn bọc bong bóng xốp');
-
--- Đơn hàng 5: Giao thất bại
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_05', 'KH_TEST_04', N'Lê Minh Cường', '0914455667', N'12 Mạc Đĩnh Chi, Đa Kao, Quận 1, TP. HCM',
-    75.00, 250000.00, N'Chuyển khoản', N'Giao hàng thất bại', DATEADD(day, -1, GETDATE()), GETDATE(), DATEADD(day, -4, GETDATE())
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_04', 'DH_TEST_05', 1, N'Hàng đóng khung chống trầy xước');
-
--- Đơn hàng 6: Mới tạo (Chờ xử lý kho bãi)
-INSERT INTO [DonHang] (
-    [MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], 
-    [TongKhoiLuong], [PhiGiaoHang], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao]
-)
-VALUES (
-    'DH_TEST_06', 'KH_TEST_02', N'Vũ Hoàng Nam', '0915566778', N'45 Hai Bà Trưng, Đa Kao, Quận 1, TP. HCM',
-    0.25, 30000.00, N'COD', N'Mới tạo', DATEADD(day, 2, GETDATE()), NULL, GETDATE()
-);
-INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa])
-VALUES ('HH_TEST_01', 'DH_TEST_06', 1, N'Hộp nguyên vẹn');
-
-
--- N. Seed thông tin Nhập kho thực tế (NhapKho)
-INSERT INTO [NhapKho] (
-    [MaNhapKho], [MaDonHang], [MaKhoHang], [MaNhanVien], [ThoiGianNhap], 
-    [ViTriLuuTru], [TrangThaiKho], [KhoiLuongThucTe], [SoLuongKienHang], [TinhTrangDonHang]
-)
-VALUES 
-('NK_TEST_01', 'DH_TEST_01', 'K01', 'NV001', GETDATE(), N'Kệ hàng Quận 1', N'Đã nhập kho', 0.25, 1, N'Nguyên seal hộp'),
-('NK_TEST_02', 'DH_TEST_02', 'K01', 'NV001', GETDATE(), N'Kệ hàng Quận 3', N'Đã nhập kho', 0.25, 1, N'Móp nhẹ góc hộp'),
-('NK_TEST_03', 'DH_TEST_03', 'K01', 'NV_WAREHOUSE_01', DATEADD(day, -2, GETDATE()), N'Kệ điện tử A-12', N'Đã nhập kho', 1.85, 1, N'Nguyên seal'),
-('NK_TEST_04', 'DH_TEST_04', 'K01', 'NV_WAREHOUSE_01', DATEADD(day, -1, GETDATE()), N'Kệ dễ vỡ B-04', N'Đã nhập kho', 0.60, 1, N'Hộp bọc xốp chống shock'),
-('NK_TEST_05', 'DH_TEST_05', 'K01', 'NV_WAREHOUSE_01', DATEADD(day, -3, GETDATE()), N'Kệ cồng kềnh C-01', N'Đã nhập kho', 76.50, 1, N'Hơi trầy xước nhẹ');
-
-
--- O. Seed thông tin Phân công bưu tá & Hành trình thực tế (HanhTrinhDonHang)
-INSERT INTO [HanhTrinhDonHang] (
-    [MaHanhTrinh], [MaDonHang], [MaNhanVien], [ThoiGianTiepNhan], [ThoiGianHoanThanh], 
-    [TrangThai], [ViTriHienTai], [LyDoThatBai], [HinhAnhThucTe]
-)
-VALUES 
-('HTGH_TEST_01', 'DH_TEST_01', 'NV_SHIPPER_TEST', GETDATE(), NULL, N'Chờ shipper lấy hàng', N'Kho Quận 1', NULL, NULL),
-('HTGH_TEST_02', 'DH_TEST_02', 'NV_SHIPPER_TEST', GETDATE(), NULL, N'Chờ shipper lấy hàng', N'Kho Quận 1', NULL, NULL),
-('HTGH_TEST_03', 'DH_TEST_03', 'NV_SHIPPER_TEST', DATEADD(day, -1, GETDATE()), GETDATE(), N'Giao hàng thành công', N'15 Nguyễn Trãi, Quận 1, TP. HCM', NULL, N'/images/proof_DH_TEST_03.jpg'),
-('HTGH_TEST_04', 'DH_TEST_04', 'NV_SHIPPER_02', DATEADD(day, -1, GETDATE()), GETDATE(), N'Giao hàng thành công', N'789 Điện Biên Phủ, Quận 3, TP. HCM', NULL, N'/images/proof_DH_TEST_04.jpg'),
-('HTGH_TEST_05', 'DH_TEST_05', 'NV_SHIPPER_TEST', DATEADD(day, -1, GETDATE()), GETDATE(), N'Giao hàng thất bại', N'12 Mạc Đĩnh Chi, Quận 1, TP. HCM', N'Khách đi công tác hẹn giao lại tuần sau', N'/images/proof_fail_DH_TEST_05.jpg');
-
-
--- P. Seed thông tin Thanh toán thực tế của đơn thành công (ThanhToan)
-INSERT INTO [ThanhToan] (
-    [MaThanhToan], [MaDonHang], [MaShipper], [SoTienThanhToan], [PhuongThucThanhToan], 
-    [ThoiGianThanhToan], [TrangThaiThanhToan]
-)
-VALUES 
-('PAY_TEST_03', 'DH_TEST_03', 'NV_SHIPPER_TEST', 25045000.00, N'Tiền mặt (COD)', GETDATE(), N'Đã thu hộ'),
-('PAY_TEST_04', 'DH_TEST_04', 'NV_SHIPPER_02', 1230000.00, N'Tiền mặt (COD)', GETDATE(), N'Đã thu hộ');
-
-
--- Q. Seed Nhật ký hoạt động mẫu (NhatKyHeThong)
-INSERT INTO [NhatKyHeThong] ([MaNhatKy], [HanhDong], [DuLieuTacDong], [ThoiGian], [MaNhanVien])
-VALUES 
-('LOG_TEST_01', N'Khởi tạo bưu cục bãi', N'Kho Quận 1 (K01)', DATEADD(day, -5, GETDATE()), 'NV001'),
-('LOG_TEST_02', N'Tạo tài khoản Shipper mới', N'Nguyễn Văn Shipper (NV_SHIPPER_TEST)', DATEADD(day, -4, GETDATE()), 'NV001'),
-('LOG_TEST_03', N'Kiểm định & Nhập kho đơn hàng', N'Nhập kho đơn hàng DH_TEST_03', DATEADD(day, -2, GETDATE()), 'NV_WAREHOUSE_01'),
-('LOG_TEST_04', N'Điểm danh ca làm việc', N'Check-in ca sáng Shipper 1', DATEADD(hour, -2, GETDATE()), 'NV_SHIPPER_TEST');
-
--- R. Insert EF Migrations History record to prevent EF from complaining about outstanding migrations
-INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
-VALUES 
-(N'20260514042848_InitialCreate', N'10.0.8'),
-(N'20260520004458_VietHoaDatabase', N'10.0.8'),
-(N'20260520051631_VietHoaToanBoDatabase', N'10.0.8'),
-(N'20260521051534_AddTuyenGiaoAndPhanCongTuyen', N'10.0.8'),
-(N'20260522133500_UpgradeDatabaseForNewERD', N'10.0.8'),
-(N'20260523000000_AddWarehouseInspectionFields', N'10.0.8');
-
--- S. Bổ sung dữ liệu seed mở rộng (từ seed_more_data.sql)
--- Bổ sung KhoHang
-IF NOT EXISTS (SELECT 1 FROM KhoHang WHERE MaKhoHang = N'K03')
-    INSERT INTO KhoHang (MaKhoHang, TenKho, DiaChiKho, DienTichKho, SucChuaKho, TrangThai)
-    VALUES (N'K03', N'Kho Quận 7 - Phú Mỹ Hưng', N'18 Nguyễn Lương Bằng, Tân Phú, Quận 7, TP. HCM', 850.0, 4200, N'Hoạt động');
-
-IF NOT EXISTS (SELECT 1 FROM KhoHang WHERE MaKhoHang = N'K04')
-    INSERT INTO KhoHang (MaKhoHang, TenKho, DiaChiKho, DienTichKho, SucChuaKho, TrangThai)
-    VALUES (N'K04', N'Kho Bình Dương - Thuận An', N'KCN Việt Hương, Thuận An, Bình Dương', 2500.0, 12000, N'Hoạt động');
-
-IF NOT EXISTS (SELECT 1 FROM KhoHang WHERE MaKhoHang = N'K05')
-    INSERT INTO KhoHang (MaKhoHang, TenKho, DiaChiKho, DienTichKho, SucChuaKho, TrangThai)
-    VALUES (N'K05', N'Kho Hà Nội - Long Biên', N'KCN Đài Tư, Phường Đài Tư, Long Biên, Hà Nội', 1800.0, 8500, N'Hoạt động');
-
-IF NOT EXISTS (SELECT 1 FROM KhoHang WHERE MaKhoHang = N'K06')
-    INSERT INTO KhoHang (MaKhoHang, TenKho, DiaChiKho, DienTichKho, SucChuaKho, TrangThai)
-    VALUES (N'K06', N'Kho Đà Nẵng - Hải Châu', N'15 Lê Duẩn, Thạch Thang, Hải Châu, Đà Nẵng', 600.0, 3000, N'Bảo trì');
-
--- Bổ sung NhomHang
-IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'TP')
-    INSERT INTO NhomHang (MaNhomHang, TenNhomHang, MoTa)
-    VALUES (N'TP', N'Thực phẩm', N'Hàng thực phẩm khô, đóng gói, không yêu cầu làm lạnh');
-
-IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'MY')
-    INSERT INTO NhomHang (MaNhomHang, TenNhomHang, MoTa)
-    VALUES (N'MY', N'Mỹ phẩm & Chăm sóc cá nhân', N'Son môi, kem dưỡng, nước hoa, sữa tắm và các sản phẩm làm đẹp');
-
-IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'QA')
-    INSERT INTO NhomHang (MaNhomHang, TenNhomHang, MoTa)
-    VALUES (N'QA', N'Quần áo & Thời trang', N'Hàng may mặc, giày dép, phụ kiện thời trang');
-
-IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'GS')
-    INSERT INTO NhomHang (MaNhomHang, TenNhomHang, MoTa)
-    VALUES (N'GS', N'Gia dụng & Nội thất', N'Đồ dùng gia đình, nội thất, dụng cụ bếp');
-
-IF NOT EXISTS (SELECT 1 FROM NhomHang WHERE MaNhomHang = N'YT')
-    INSERT INTO NhomHang (MaNhomHang, TenNhomHang, MoTa)
-    VALUES (N'YT', N'Y tế & Dược phẩm', N'Thiết bị y tế, thuốc, thực phẩm chức năng - cần xử lý đặc biệt');
-
--- Bổ sung TuyenGiao
-IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_Q7')
-    INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_Q7', N'Quận 7', N'TP. Hồ Chí Minh', N'Khu đô thị Phú Mỹ Hưng, đường Nguyễn Lương Bằng, Nguyễn Văn Linh');
-
-IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_Q5')
-    INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_Q5', N'Quận 5', N'TP. Hồ Chí Minh', N'Khu vực Chợ Lớn, Trần Hưng Đạo, Nguyễn Trãi');
-
-IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_BD')
-    INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_BD', N'Bình Dương', N'Bình Dương', N'KCN Việt Hương, các phường Thuận An, Dĩ An');
-
-IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_DN')
-    INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_DN', N'Đà Nẵng', N'Đà Nẵng', N'Trung tâm thành phố Đà Nẵng, quận Hải Châu và Thanh Khê');
-
-IF NOT EXISTS (SELECT 1 FROM TuyenGiao WHERE MaTuyen = N'TG_HN_HK')
-    INSERT INTO TuyenGiao (MaTuyen, TenTuyen, KhuVuc, MoTa)
-    VALUES (N'TG_HN_HK', N'Hoàn Kiếm', N'Hà Nội', N'Quận Hoàn Kiếm, phố cổ Hà Nội, khu vực trung tâm');
-
--- Bổ sung CaLamViec
-IF NOT EXISTS (SELECT 1 FROM CaLamViec WHERE MaCa = N'CA_TOI')
-    INSERT INTO CaLamViec (MaCa, TenCa, GioBatDau, GioKetThuc)
-    VALUES (N'CA_TOI', N'Ca Tối', '2026-01-01 17:30:00', '2026-01-01 22:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM CaLamViec WHERE MaCa = N'CA_DEM')
-    INSERT INTO CaLamViec (MaCa, TenCa, GioBatDau, GioKetThuc)
-    VALUES (N'CA_DEM', N'Ca Đêm', '2026-01-01 22:00:00', '2026-01-02 06:00:00');
-
--- Bổ sung KhachHang
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH005')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH005', N'Phạm Thanh Hoa', N'0904567890', N'hoa.pham@gmail.com', N'55 Đinh Tiên Hoàng, Đa Kao, Quận 1, TP. HCM');
-
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH006')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH006', N'Nguyễn Minh Tuấn', N'0905678901', N'tuan.nguyen@company.vn', N'102 Hai Bà Trưng, Phường 6, Quận 3, TP. HCM');
-
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH007')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH007', N'Trần Thị Thu Hiền', N'0906789012', N'thuhien.tran@outlook.com', N'34 Lê Lợi, Hải Châu, Đà Nẵng');
-
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH008')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH008', N'Lê Hoàng Phúc', N'0907890123', N'phuc.le@yahoo.com', N'88 Trần Hưng Đạo, Hoàn Kiếm, Hà Nội');
-
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH009')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH009', N'Võ Thị Mỹ Linh', N'0908901234', N'mylinh.vo@gmail.com', N'12 Nguyễn Huệ, Bến Nghé, Quận 1, TP. HCM');
-
-IF NOT EXISTS (SELECT 1 FROM KhachHang WHERE MaKhachHang = N'KH010')
-    INSERT INTO KhachHang (MaKhachHang, HoTen, SoDienThoai, Email, DiaChi)
-    VALUES (N'KH010', N'Đặng Quốc Hùng', N'0909012345', N'hung.dang@business.vn', N'45 Cách Mạng Tháng 8, Phường 6, Quận 3, TP. HCM');
-
--- Bổ sung HangHoa
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH005')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH005', N'Túi xách da thời trang', 0.45, N'30x20x10 cm', N'QA');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH006')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH006', N'Bộ mỹ phẩm dưỡng da SK-II', 0.80, N'25x20x15 cm', N'MY');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH007')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH007', N'Thực phẩm khô Hải sản sấy', 2.50, N'40x30x20 cm', N'TP');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH008')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH008', N'Đèn LED thông minh Philips Hue', 1.20, N'20x15x10 cm', N'GS');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH009')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH009', N'Giày Sneaker Nike Air Force 1', 1.10, N'35x20x15 cm', N'QA');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH010')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH010', N'Nồi chiên không khí Philips', 5.50, N'38x34x31 cm', N'GS');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH011')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH011', N'Vitamin C 1000mg Nature Made (300 viên)', 0.65, N'15x10x10 cm', N'YT');
-
-IF NOT EXISTS (SELECT 1 FROM HangHoa WHERE MaHangHoa = N'HH012')
-    INSERT INTO HangHoa (MaHangHoa, TenHangHoa, KhoiLuong, KichThuoc, MaNhomHang)
-    VALUES (N'HH012', N'Đồng hồ Garmin Forerunner 255', 0.30, N'15x12x8 cm', N'DT');
-
--- Bổ sung DonHang
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026001')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026001',N'KH_TEST_01',N'Nguyễn Bảo Châu',N'0911111111',N'15 Bùi Thị Xuân, Bến Thành, Quận 1, TP. HCM',0.45,29000,N'COD',N'Mới tạo','2026-05-01 08:30:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026002')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026002',N'KH_TEST_02',N'Trần Hữu Nghĩa',N'0922222222',N'88 Lý Tự Trọng, Bến Nghé, Quận 1, TP. HCM',1.80,35000,N'Đã thanh toán online',N'Mới tạo','2026-05-02 09:15:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026003')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026003',N'KH005',N'Lê Thị Diễm Trinh',N'0933333333',N'22 Võ Văn Tần, Phường 5, Quận 3, TP. HCM',5.50,55000,N'COD',N'Mới tạo','2026-05-02 10:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026004')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026004',N'KH_TEST_03',N'Phạm Quốc Bảo',N'0944444444',N'45 Phan Văn Trị, Phường 10, Bình Thạnh, TP. HCM',0.80,30000,N'COD',N'Chờ shipper lấy hàng','2026-05-05 07:45:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026005')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026005',N'KH006',N'Nguyễn Thị Thu Thảo',N'0955555555',N'110 Đinh Bộ Lĩnh, Phường 26, Bình Thạnh, TP. HCM',2.50,42000,N'Đã thanh toán online',N'Chờ shipper lấy hàng','2026-05-06 08:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026006')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026006',N'KH007',N'Đỗ Minh Khôi',N'0966666666',N'78 Trần Phú, Hải Châu, Đà Nẵng',1.10,48000,N'COD',N'Đã nhập kho','2026-05-07 06:30:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026007')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026007',N'KH008',N'Lý Thị Bảo Ngân',N'0977777777',N'23 Đinh Tiên Hoàng, Hoàn Kiếm, Hà Nội',0.30,150000,N'COD',N'Đã nhập kho','2026-05-08 09:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026008')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026008',N'KH009',N'Võ Hoàng Long',N'0988888888',N'56 Lê Thị Hồng Gấm, Quận 1, TP. HCM',0.65,29000,N'Đã thanh toán online',N'Đã nhập kho','2026-05-09 10:15:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026009')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026009',N'KH010',N'Hồ Sỹ Hùng',N'0999999999',N'12 Phan Chu Trinh, Hoàn Kiếm, Hà Nội',1.20,130000,N'COD',N'Đang giao hàng','2026-05-10 07:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026010')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026010',N'KH_TEST_04',N'Đinh Thùy Dương',N'0900111222',N'99 Nguyễn Cư Trinh, Quận 1, TP. HCM',0.80,35000,N'COD',N'Đang giao hàng','2026-05-11 08:30:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026011')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026011',N'KH005',N'Bùi Thị Lan Anh',N'0900222333',N'67 Lê Hồng Phong, Quận 10, TP. HCM',5.50,45000,N'Đã thanh toán online',N'Đang giao hàng','2026-05-12 09:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026012')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026012',N'KH006',N'Chu Thị Ngọc Bích',N'0900333444',N'34 Đinh Lễ, Hoàn Kiếm, Hà Nội',0.45,120000,N'COD',N'Giao hàng thành công','2026-05-13 07:30:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026013')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026013',N'KH007',N'Phan Trung Hiếu',N'0900444555',N'190 Nguyễn Tri Phương, Quận 5, TP. HCM',1.10,35000,N'COD',N'Giao hàng thành công','2026-05-14 08:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026014')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026014',N'KH008',N'Dương Thị Huyền My',N'0900555666',N'28 Trần Quý Cáp, Bình Thạnh, TP. HCM',2.50,38000,N'Đã thanh toán online',N'Giao hàng thành công','2026-05-14 09:30:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026015')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026015',N'KH009',N'Lưu Bá Hải',N'0900666777',N'55 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội',0.30,100000,N'COD',N'Giao hàng thành công','2026-05-15 07:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026016')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026016',N'KH010',N'Mạc Thị Phương Thảo',N'0900777888',N'33 Lê Lai, Bến Thành, Quận 1, TP. HCM',1.20,32000,N'COD',N'Giao hàng thành công','2026-05-16 10:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026017')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026017',N'KH_TEST_01',N'Tống Ngọc Hân',N'0900888999',N'78 Nguyễn Bỉnh Khiêm, Đa Kao, Quận 1, TP. HCM',0.65,29000,N'Đã thanh toán online',N'Giao hàng thành công','2026-05-17 08:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026018')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026018',N'KH_TEST_02',N'Ngô Thị Kim Cúc',N'0900900011',N'12 Tôn Đức Thắng, Bến Nghé, Quận 1, TP. HCM',5.50,50000,N'COD',N'Giao hàng thành công','2026-05-18 11:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026019')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026019',N'KH_TEST_03',N'Cao Đình Trọng',N'0900011022',N'45 Bà Huyện Thanh Quan, Quận 3, TP. HCM',0.80,35000,N'COD',N'Giao hàng thất bại','2026-05-19 09:00:00');
-
-IF NOT EXISTS (SELECT 1 FROM DonHang WHERE MaDonHang = N'DH2026020')
-    INSERT INTO DonHang (MaDonHang,MaKhachHang,TenNguoiNhan,SoDienThoaiNguoiNhan,DiaChiNguoiNhan,TongKhoiLuong,PhiGiaoHang,HinhThucThanhToan,TrangThaiDonHang,ThoiGianTao)
-    VALUES (N'DH2026020',N'KH_TEST_04',N'Trịnh Thị Bảo Châu',N'0900122033',N'200 Lý Chính Thắng, Phường 9, Quận 3, TP. HCM',1.10,32000,N'COD',N'Giao hàng thất bại','2026-05-19 14:00:00');
-
--- Bổ sung ChiTietDonHang
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026001')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH006',N'DH2026001',1,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026002')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH005',N'DH2026002',1,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026003')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH010',N'DH2026003',1,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026006')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH009',N'DH2026006',1,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026007')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH012',N'DH2026007',1,N'Nguyên vẹn - hàng giá trị cao');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026008')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH011',N'DH2026008',2,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026009')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH008',N'DH2026009',3,N'Nguyên vẹn');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026012')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH006',N'DH2026012',1,N'Nguyên vẹn - đã giao');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026013')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH009',N'DH2026013',1,N'Nguyên vẹn - đã giao');
-IF NOT EXISTS (SELECT 1 FROM ChiTietDonHang WHERE MaDonHang=N'DH2026015')
-    INSERT INTO ChiTietDonHang (MaHangHoa,MaDonHang,SoLuong,TinhTrangHangHoa)
-    VALUES (N'HH012',N'DH2026015',1,N'Nguyên vẹn - đã giao');
-
--- Bổ sung NhapKho
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026006')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026006',N'DH2026006',N'K06',N'NV_WAREHOUSE_01','2026-05-08 07:00:00',N'A3-R5-S2',1.10,1,N'Tốt - Nguyên đai nguyên kiện',N'Đang lưu kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026007')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026007',N'DH2026007',N'K05',N'NV_WAREHOUSE_01','2026-05-09 06:30:00',N'B1-R2-S1',0.30,1,N'Tốt - Hàng giá trị cao - đã niêm phong',N'Đang lưu kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026008')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026008',N'DH2026008',N'K01',N'NV_WAREHOUSE_01','2026-05-10 09:00:00',N'C2-R1-S4',0.65,2,N'Tốt',N'Đang lưu kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026009')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026009',N'DH2026009',N'K05',N'NV_WAREHOUSE_01','2026-05-10 10:00:00',N'A1-R1-S1',1.20,1,N'Tốt - Đã bàn giao shipper',N'Đã xuất kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026010')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026010',N'DH2026010',N'K01',N'NV_WAREHOUSE_01','2026-05-11 07:00:00',N'C1-R3-S2',0.80,1,N'Tốt - Đã bàn giao shipper',N'Đã xuất kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026012')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026012',N'DH2026012',N'K05',N'NV_WAREHOUSE_01','2026-05-13 06:00:00',N'B2-R2-S3',0.45,1,N'Tốt - Đã giao thành công',N'Đã xuất kho');
-IF NOT EXISTS (SELECT 1 FROM NhapKho WHERE MaNhapKho=N'NK2026015')
-    INSERT INTO NhapKho (MaNhapKho,MaDonHang,MaKhoHang,MaNhanVien,ThoiGianNhap,ViTriLuuTru,KhoiLuongThucTe,SoLuongKienHang,TinhTrangDonHang,TrangThaiKho)
-    VALUES (N'NK2026015',N'DH2026015',N'K05',N'NV_WAREHOUSE_01','2026-05-15 06:00:00',N'A2-R1-S2',0.30,1,N'Tốt - Đã giao thành công',N'Đã xuất kho');
-
--- Bổ sung HanhTrinhDonHang
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026009')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026009',N'DH2026009',N'NV_SHIPPER_02','2026-05-10 11:00:00',N'Đang giao hàng',N'Đang trên đường - Hoàn Kiếm, Hà Nội');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026010')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026010',N'DH2026010',N'NV_SHIPPER_TEST','2026-05-11 08:00:00',N'Đang giao hàng',N'Đang trên đường - Quận 1, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026011')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026011',N'DH2026011',N'NV_SHIPPER_TEST','2026-05-12 09:30:00',N'Đang giao hàng',N'Đang trên đường - Quận 10, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026012')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026012',N'DH2026012',N'NV_SHIPPER_02','2026-05-13 07:00:00','2026-05-13 10:30:00',N'Giao hàng thành công',N'34 Đinh Lễ, Hoàn Kiếm, Hà Nội');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026013')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026013',N'DH2026013',N'NV_SHIPPER_TEST','2026-05-14 08:30:00','2026-05-14 11:00:00',N'Giao hàng thành công',N'190 Nguyễn Tri Phương, Quận 5, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026014')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026014',N'DH2026014',N'NV_SHIPPER_TEST','2026-05-14 10:00:00','2026-05-14 14:00:00',N'Giao hàng thành công',N'28 Trần Quý Cáp, Bình Thạnh, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026015')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026015',N'DH2026015',N'NV_SHIPPER_02','2026-05-15 07:30:00','2026-05-15 10:00:00',N'Giao hàng thành công',N'55 Lý Thường Kiệt, Hoàn Kiếm, Hà Nội');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026016')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026016',N'DH2026016',N'NV_SHIPPER_TEST','2026-05-16 10:30:00','2026-05-16 13:00:00',N'Giao hàng thành công',N'33 Lê Lai, Bến Thành, Quận 1, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026017')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026017',N'DH2026017',N'NV_SHIPPER_TEST','2026-05-17 08:30:00','2026-05-17 11:30:00',N'Giao hàng thành công',N'78 Nguyễn Bỉnh Khiêm, Quận 1, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026018')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai)
-    VALUES (N'HT2026018',N'DH2026018',N'NV_SHIPPER_02','2026-05-18 11:30:00','2026-05-18 14:30:00',N'Giao hàng thành công',N'12 Tôn Đức Thắng, Quận 1, TP. HCM');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026019')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai,LyDoThatBai)
-    VALUES (N'HT2026019',N'DH2026019',N'NV_SHIPPER_TEST','2026-05-19 09:30:00','2026-05-19 11:00:00',N'Giao hàng thất bại',N'45 Bà Huyện Thanh Quan, Quận 3, TP. HCM',N'Gọi điện 3 lần không có người nghe. Không có người nhận tại địa chỉ.');
-IF NOT EXISTS (SELECT 1 FROM HanhTrinhDonHang WHERE MaDonHang=N'DH2026020')
-    INSERT INTO HanhTrinhDonHang (MaHanhTrinh,MaDonHang,MaNhanVien,ThoiGianTiepNhan,ThoiGianHoanThanh,TrangThai,ViTriHienTai,LyDoThatBai)
-    VALUES (N'HT2026020',N'DH2026020',N'NV_SHIPPER_02','2026-05-19 14:30:00','2026-05-19 16:00:00',N'Giao hàng thất bại',N'200 Lý Chính Thắng, Quận 3, TP. HCM',N'Địa chỉ không chính xác - tòa nhà không tồn tại tại số này.');
-
--- Bổ sung ThanhToan
-IF NOT EXISTS (SELECT 1 FROM ThanhToan WHERE MaThanhToan=N'TT2026012')
-    INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan)
-    VALUES (N'TT2026012',N'DH2026012',N'NV_SHIPPER_02',120000,N'Tiền mặt COD','2026-05-13 10:30:00',N'Đã thanh toán');
-IF NOT EXISTS (SELECT 1 FROM ThanhToan WHERE MaThanhToan=N'TT2026013')
-    INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan)
-    VALUES (N'TT2026013',N'DH2026013',N'NV_SHIPPER_TEST',35000,N'Tiền mặt COD','2026-05-14 11:00:00',N'Đã thanh toán');
-IF NOT EXISTS (SELECT 1 FROM ThanhToan WHERE MaThanhToan=N'TT2026015')
-    INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan)
-    VALUES (N'TT2026015',N'DH2026015',N'NV_SHIPPER_02',100000,N'Tiền mặt COD','2026-05-15 10:00:00',N'Đã thanh toán');
-IF NOT EXISTS (SELECT 1 FROM ThanhToan WHERE MaThanhToan=N'TT2026016')
-    INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan)
-    VALUES (N'TT2026016',N'DH2026016',N'NV_SHIPPER_TEST',32000,N'Tiền mặt COD','2026-05-16 13:00:00',N'Đã thanh toán');
-IF NOT EXISTS (SELECT 1 FROM ThanhToan WHERE MaThanhToan=N'TT2026018')
-    INSERT INTO ThanhToan (MaThanhToan,MaDonHang,MaShipper,SoTienThanhToan,PhuongThucThanhToan,ThoiGianThanhToan,TrangThaiThanhToan)
-    VALUES (N'TT2026018',N'DH2026018',N'NV_SHIPPER_02',50000,N'Tiền mặt COD','2026-05-18 14:30:00',N'Đã thanh toán');
-
--- Bổ sung NhatKyHeThong
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026001')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026001',N'NV001',N'Thêm kho hàng',N'Thêm mới: Kho Quận 7 - Phú Mỹ Hưng (K03)','2026-05-01 09:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026002')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026002',N'NV001',N'Thêm tuyến giao',N'Thêm mới tuyến: Bình Dương - Thuận An (TG_BD)','2026-05-02 08:30:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026003')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026003',N'NV_WAREHOUSE_01',N'Nhập kho',N'Nhập kho thành công 8 kiện hàng - Kho K01','2026-05-05 08:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026004')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026004',N'NV_SHIPPER_TEST',N'Giao hàng thành công',N'Hoàn thành giao DH2026013 - Quận 5, TP. HCM','2026-05-14 11:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026005')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026005',N'NV_SHIPPER_02',N'Giao hàng thành công',N'Hoàn thành giao DH2026015 - Hoàn Kiếm, Hà Nội','2026-05-15 10:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026006')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026006',N'NV001',N'Thêm nhóm hàng',N'Thêm nhóm: Y tế & Dược phẩm (YT)','2026-05-16 08:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026007')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026007',N'NV_SHIPPER_TEST',N'Giao hàng thất bại',N'Thất bại DH2026019 - Khách không nghe máy - Quận 3','2026-05-19 11:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026008')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026008',N'NV001',N'Cập nhật kho',N'Cập nhật trạng thái: Kho Đà Nẵng (K06) -> Bảo trì','2026-05-20 09:00:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026009')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026009',N'NV_WAREHOUSE_01',N'Xuất kho',N'Bàn giao 5 kiện hàng cho shipper Nguyễn Văn Shipper - Ca sáng','2026-05-22 08:30:00');
-IF NOT EXISTS (SELECT 1 FROM NhatKyHeThong WHERE MaNhatKy=N'LOG2026010')
-    INSERT INTO NhatKyHeThong (MaNhatKy,MaNhanVien,HanhDong,DuLieuTacDong,ThoiGian)
-    VALUES (N'LOG2026010',N'NV001',N'Thêm nhân viên',N'Đăng ký nhân viên mới: Phạm Thị Thủ Kho (NV_WAREHOUSE_01)','2026-05-28 10:00:00');
-
-COMMIT TRANSACTION;
-PRINT N'Đã chèn dữ liệu seed kiểm thử và bưu cục logistics mẫu thành công (Bao gồm dữ liệu seed mở rộng)!';
+CREATE INDEX [IX_NguoiDung_Claim_UserId] ON [NguoiDung_Claim] ([UserId]);
+GO
+
+
+CREATE INDEX [IX_NguoiDung_DangNhap_UserId] ON [NguoiDung_DangNhap] ([UserId]);
+GO
+
+
+CREATE INDEX [IX_NguoiDung_VaiTro_RoleId] ON [NguoiDung_VaiTro] ([RoleId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_NhanVien_SoDienThoai] ON [NhanVien] ([SoDienThoai]) WHERE [SoDienThoai] IS NOT NULL;
+GO
+
+
+CREATE UNIQUE INDEX [IX_NhanVien_UserId] ON [NhanVien] ([UserId]) WHERE [UserId] IS NOT NULL;
+GO
+
+
+CREATE UNIQUE INDEX [IX_NhapKho_MaBanGiaoNhiemVu] ON [NhapKho] ([MaBanGiaoNhiemVu]) WHERE [MaBanGiaoNhiemVu] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_NhapKho_MaDonHang] ON [NhapKho] ([MaDonHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_NhapKho_MaHanhTrinhThuHoi] ON [NhapKho] ([MaHanhTrinhThuHoi]) WHERE [MaHanhTrinhThuHoi] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_NhapKho_MaKhoHang] ON [NhapKho] ([MaKhoHang]);
+GO
+
+
+CREATE INDEX [IX_NhapKho_MaNhanVien] ON [NhapKho] ([MaNhanVien]);
+GO
+
+
+CREATE INDEX [IX_NhatKyHeThong_MaNhanVien] ON [NhatKyHeThong] ([MaNhanVien]);
+GO
+
+
+CREATE INDEX [IX_NhatKyHeThong_UserId] ON [NhatKyHeThong] ([UserId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_PhanBoCOD_DocumentId_PaymentId] ON [PhanBoCOD] ([DocumentId], [PaymentId]);
+GO
+
+
+CREATE INDEX [IX_PhanBoCOD_PaymentId] ON [PhanBoCOD] ([PaymentId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_PhanCongCa_MaCa_MaNhanVien_NgayLam] ON [PhanCongCa] ([MaCa], [MaNhanVien], [NgayLam]);
+GO
+
+
+CREATE INDEX [IX_PhanCongCa_MaNguoiChot] ON [PhanCongCa] ([MaNguoiChot]);
+GO
+
+
+CREATE INDEX [IX_PhanCongCa_MaNguoiGiaHan] ON [PhanCongCa] ([MaNguoiGiaHan]);
+GO
+
+
+CREATE INDEX [IX_PhanCongCa_MaNhanVien] ON [PhanCongCa] ([MaNhanVien]);
+GO
+
+
+CREATE INDEX [IX_PhanCongKho_MaKhoHang] ON [PhanCongKho] ([MaKhoHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_PhanCongKho_MaNhanVien_MaKhoHang_NgayBatDau] ON [PhanCongKho] ([MaNhanVien], [MaKhoHang], [NgayBatDau]);
+GO
+
+
+CREATE INDEX [IX_PhanCongTuyen_MaNhanVien] ON [PhanCongTuyen] ([MaNhanVien]);
+GO
+
+
+CREATE INDEX [IX_PhanCongTuyen_MaTuyen] ON [PhanCongTuyen] ([MaTuyen]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_SaiLechBanGiao_MaLenhChuyen] ON [SaiLechBanGiao] ([MaLenhChuyen]) WHERE [TrangThai] = N'Chờ xử lý';
+GO
+
+
+CREATE UNIQUE INDEX [IX_SaiLechBanGiao_MaLenhChuyen_GiaiDoan] ON [SaiLechBanGiao] ([MaLenhChuyen], [GiaiDoan]);
+GO
+
+
+CREATE INDEX [IX_SaiLechBanGiao_MaNguoiXuLy] ON [SaiLechBanGiao] ([MaNguoiXuLy]);
+GO
+
+
+CREATE INDEX [IX_ThanhToan_CodJourneyId] ON [ThanhToan] ([CodJourneyId]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_ThanhToan_MaDonHang] ON [ThanhToan] ([MaDonHang]) WHERE [PhuongThucThanhToan] IN (N'COD', N'Tiền mặt (COD)');
+GO
+
+
+CREATE INDEX [IX_ThanhToan_MaNguoiDoiSoat] ON [ThanhToan] ([MaNguoiDoiSoat]);
+GO
+
+
+CREATE INDEX [IX_ThanhToan_MaNguoiNhanNop] ON [ThanhToan] ([MaNguoiNhanNop]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_TonKho_MaDonHang] ON [TonKho] ([MaDonHang]) WHERE [TrangThai] IN (N'Trong kho', N'Tạm giữ');
+GO
+
+
+CREATE INDEX [IX_TuyenGiao_MaKhoHang] ON [TuyenGiao] ([MaKhoHang]);
+GO
+
+
+CREATE UNIQUE INDEX [RoleNameIndex] ON [VaiTro] ([TenVaiTroChuanHoa]) WHERE [TenVaiTroChuanHoa] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_VaiTro_Claim_RoleId] ON [VaiTro_Claim] ([RoleId]);
+GO
+
+
+CREATE INDEX [IX_XuatKho_MaDonHang] ON [XuatKho] ([MaDonHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_XuatKho_MaHanhTrinh] ON [XuatKho] ([MaHanhTrinh]) WHERE [MaHanhTrinh] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_XuatKho_MaKhoHang] ON [XuatKho] ([MaKhoHang]);
+GO
+
+
+CREATE UNIQUE INDEX [IX_XuatKho_MaLenhChuyen] ON [XuatKho] ([MaLenhChuyen]) WHERE [MaLenhChuyen] IS NOT NULL;
+GO
+
+
+CREATE INDEX [IX_XuatKho_MaNhanVien] ON [XuatKho] ([MaNhanVien]);
+GO
+
+
+ALTER TABLE [BanGiaoNhiemVu] ADD CONSTRAINT [FK_BanGiaoNhiemVu_HanhTrinhDonHang_MaHanhTrinhMoi] FOREIGN KEY ([MaHanhTrinhMoi]) REFERENCES [HanhTrinhDonHang] ([MaHanhTrinh]) ON DELETE NO ACTION;
+GO
+
+
+ALTER TABLE [BanGiaoNhiemVu] ADD CONSTRAINT [FK_BanGiaoNhiemVu_HanhTrinhDonHang_MaHanhTrinhNguon] FOREIGN KEY ([MaHanhTrinhNguon]) REFERENCES [HanhTrinhDonHang] ([MaHanhTrinh]) ON DELETE NO ACTION;
+GO
+
+
+ALTER TABLE [HanhTrinhDonHang] ADD CONSTRAINT [FK_HanhTrinhDonHang_XuatKho_MaXuatKhoNguon] FOREIGN KEY ([MaXuatKhoNguon]) REFERENCES [XuatKho] ([MaXuatKho]) ON DELETE NO ACTION;
+GO
+
+
+
+-- Ghi nhận đầy đủ 27 EF Core Migrations để đồng bộ với DatabaseSchemaGuard
+IF OBJECT_ID(N'[__EFMigrationsHistory]', N'U') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260514042848_InitialCreate')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260514042848_InitialCreate', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260520004458_VietHoaDatabase')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260520004458_VietHoaDatabase', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260520051631_VietHoaToanBoDatabase')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260520051631_VietHoaToanBoDatabase', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260521052334_AddTuyenGiaoAndPhanCongTuyen')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260521052334_AddTuyenGiaoAndPhanCongTuyen', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260522154828_UpgradeDatabaseForNewERD')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260522154828_UpgradeDatabaseForNewERD', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260523052923_UpdateQuanLyKhoAndNewERD')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260523052923_UpdateQuanLyKhoAndNewERD', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260523080022_UpdateDatabaseToFinal16Tables')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260523080022_UpdateDatabaseToFinal16Tables', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260529084416_AutoMigration')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260529084416_AutoMigration', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260815174033_UpdateAddressFields')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260815174033_UpdateAddressFields', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20260815181055_AddAddressDetailAndNote')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20260815181055_AddAddressDetailAndNote', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261116052700_RemoveNhanVienPlaintextPassword')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261116052700_RemoveNhanVienPlaintextPassword', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261116082800_SecureOrderDeliveryFlow')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261116082800_SecureOrderDeliveryFlow', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261119073104_WarehouseInventoryControls')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261119073104_WarehouseInventoryControls', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261119074201_SecureAccountsAndProfiles')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261119074201_SecureAccountsAndProfiles', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261123090000_ReplaceLegacyShipperRoles')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261123090000_ReplaceLegacyShipperRoles', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261123091000_AddWarehouseTransferOrders')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261123091000_AddWarehouseTransferOrders', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261126033243_CompleteInterWarehouseTransferFlow')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261126033243_CompleteInterWarehouseTransferFlow', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261130044725_AddDeliveryBatches')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261130044725_AddDeliveryBatches', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261130045927_AddFailedDeliveryAndCodSettlement')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261130045927_AddFailedDeliveryAndCodSettlement', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261130105517_AddExplicitDeliveryRoute')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261130105517_AddExplicitDeliveryRoute', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261201155742_AddDeliveryBatchDispatchPhase')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261201155742_AddDeliveryBatchDispatchPhase', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261203092534_AddTransferStageDiscrepancies')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261203092534_AddTransferStageDiscrepancies', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261207063047_MergeShipperRolesAndSeparateDeliveryHandover')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261207063047_MergeShipperRolesAndSeparateDeliveryHandover', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261207075150_AddWarehouseInspectionAndFeeApproval')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261207075150_AddWarehouseInspectionAndFeeApproval', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261208074418_CompleteDeliveryShiftOperations')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261208074418_CompleteDeliveryShiftOperations', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261210035421_CompleteCodFinancialLedger')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261210035421_CompleteCodFinancialLedger', N'10.0.16');
+IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261217131911_LinkRouteToWarehouse')
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261217131911_LinkRouteToWarehouse', N'10.0.16');
 GO

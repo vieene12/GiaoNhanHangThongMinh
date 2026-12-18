@@ -1,3 +1,7 @@
+// ============================================================================
+// ShipperTaskAccess.cs — Quy tắc kiểm tra quyền truy cập và ràng buộc giữ hàng liên kho của Shipper.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

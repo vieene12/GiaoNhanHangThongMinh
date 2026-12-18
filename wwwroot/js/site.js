@@ -1,3 +1,10 @@
+// ============================================================================
+// site.js — Tiện ích giao diện toàn cục cho SmartDelivery:
+// - Đóng/mở sidebar desktop & mobile, lưu trạng thái accordion nhóm menu.
+// - Hệ thống thông báo Toast (window.sdShowToast), chống XSS (window.escapeHtml).
+// - Khởi tạo widget Chatbox Trợ lý AI nổi toàn cục (ẩn trên trang Tạo đơn & In nhãn).
+// ============================================================================
+
 /* ==========================================================================
    ✨ PREMIUM ACTIONS & CALCULATORS BY ANTIGRAVITY (2026)
    ========================================================================== */

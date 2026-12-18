@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAssistantController.cs — Giao diện & API AJAX cho Trợ lý AI Vận hành (Admin).
+// ============================================================================
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

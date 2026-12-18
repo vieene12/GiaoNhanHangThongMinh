@@ -1,3 +1,9 @@
+// ============================================================================
+// WarehouseController.cs — Nghiệp vụ kho hàng dành cho Admin vận hành:
+// - Nhập hàng / Hoàn kho, quét mã kiểm tra đơn, Kiểm định & xác nhận phí, Trả hàng tại quầy.
+// - Tồn kho, Nhập xuất liên kho, Xuất bàn giao giao khách, Kiểm đếm hoàn nhập ca & Lịch sử chứng từ.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

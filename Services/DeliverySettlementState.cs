@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliverySettlementState.cs — Định nghĩa các trạng thái quyết toán/đối soát COD của đơn hàng.
+// ============================================================================
+
 namespace SDMS.Services;
 
 public static class FailedDeliveryResolutionState

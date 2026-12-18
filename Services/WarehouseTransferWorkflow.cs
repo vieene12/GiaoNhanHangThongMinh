@@ -1,3 +1,7 @@
+// ============================================================================
+// WarehouseTransferWorkflow.cs — Máy trạng thái xử lý xuất kho nguồn, nhận kho đích và biên bản sai lệch liên kho.
+// ============================================================================
+
 using SDMS.Models;
 
 namespace SDMS.Services;

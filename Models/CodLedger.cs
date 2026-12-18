@@ -1,3 +1,8 @@
+// ============================================================================
+// CodLedger.cs — Thực thể sổ chứng từ COD (ChungTuCOD) và bảng phân bổ (PhanBoCOD)
+// phục vụ luồng nộp tiền, đối soát, điều chỉnh và chi trả COD có lưu vết bất biến.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 

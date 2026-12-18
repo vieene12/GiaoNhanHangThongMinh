@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliveryHandoverService.cs — Dịch vụ xuất kho bàn giao cho Shipper và thu hồi/hoàn kho khi giao thất bại.
+// ============================================================================
+
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;

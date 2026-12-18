@@ -1,3 +1,7 @@
+// ============================================================================
+// DatabaseSchemaGuard.cs — Kiểm tra schema CSDL khi khởi động; chặn khởi chạy nếu thiếu migration.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 

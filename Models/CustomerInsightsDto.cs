@@ -1,3 +1,7 @@
+// ============================================================================
+// CustomerInsightsDto.cs — DTO thống kê cá nhân hóa cho khách hàng (đơn hàng, chi phí, tỉnh đến).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record DeliveryRiskHintDto(

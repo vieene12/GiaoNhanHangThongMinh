@@ -1,3 +1,8 @@
+// ============================================================================
+// InterWarehouseController.cs — Màn hình thực thi lệnh chuyển kho liên kho cho Shipper:
+// nhận hàng tại kho nguồn, ghi nhận sai lệch nếu có và bàn giao tại kho đích.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

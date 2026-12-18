@@ -1,3 +1,7 @@
+// ============================================================================
+// OrderCustody.cs — Xác định và mô tả bên đang chịu trách nhiệm giữ hàng thực tế (Kho / Shipper / Khách).
+// ============================================================================
+
 using SDMS.Models;
 
 namespace SDMS.Services;

@@ -1,3 +1,7 @@
+// ============================================================================
+// CustomerInsightsService.cs — Tổng hợp chỉ số thống kê đơn hàng, chi phí và phân bổ địa lý cho khách hàng.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

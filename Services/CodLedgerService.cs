@@ -1,3 +1,8 @@
+// ============================================================================
+// CodLedgerService.cs — Dịch vụ kế toán sổ cái COD (chứng từ bất biến, phân bổ tiền,
+// xử lý thiếu/thừa, chi trả khách hàng, chống trùng RequestId và ràng buộc chốt ca).
+// ============================================================================
+
 using System.Data;
 using System.Security.Cryptography;
 using System.Text;

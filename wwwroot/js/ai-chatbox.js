@@ -1,3 +1,8 @@
+// ============================================================================
+// ai-chatbox.js — Thành phần Chatbox tương tác AJAX cho Trợ lý AI (Admin & Customer),
+// hỗ trợ câu hỏi gợi ý nhanh, hiển thị thẻ kết quả/hành động và chống chèn mã độc (XSS).
+// ============================================================================
+
 (function () {
     "use strict";
 

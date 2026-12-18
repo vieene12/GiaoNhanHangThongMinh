@@ -1,3 +1,7 @@
+// ============================================================================
+// DemandForecastService.cs — Dịch vụ dự báo sản lượng đơn hàng 7–14 ngày tới bằng ML.NET SSA.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.ML;
 using Microsoft.ML.Transforms.TimeSeries;

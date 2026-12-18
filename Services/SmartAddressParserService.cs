@@ -1,3 +1,7 @@
+// ============================================================================
+// SmartAddressParserService.cs — Phân tích chuỗi địa chỉ tiếng Việt tự do thành Tỉnh/Quận/Phường chuẩn hóa.
+// ============================================================================
+
 using System.Text.RegularExpressions;
 using SDMS.Models;
 

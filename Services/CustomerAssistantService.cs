@@ -1,3 +1,8 @@
+// ============================================================================
+// CustomerAssistantService.cs — Bộ xử lý câu hỏi tự nhiên cho Trợ lý AI Khách hàng
+// (tra cứu đơn, phí, COD, hướng dẫn tạo đơn và phản hồi dữ liệu thực từ CSDL).
+// ============================================================================
+
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;

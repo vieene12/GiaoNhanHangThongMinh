@@ -1,3 +1,11 @@
+// ============================================================================
+// Entities.cs — Tập hợp các thực thể cốt lõi (EF Core Entities) của SDMS:
+// - ApplicationUser (NguoiDung), KhachHang, NhanVien, KhoHang, NhomHang, HangHoa
+// - DonHang, ChiTietDonHang, NhapKho, TonKho, XuatKho, PhanCongKho
+// - TuyenGiao, PhanCongTuyen, CaLamViec, PhanCongCa, DotGiaoHang, HanhTrinhDonHang
+// - LenhChuyenKho, SaiLechBanGiao, ThanhToan, NhatKyHeThong
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.AspNetCore.Identity;

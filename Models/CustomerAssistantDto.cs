@@ -1,3 +1,7 @@
+// ============================================================================
+// CustomerAssistantDto.cs — DTO yêu cầu/phản hồi cho Trợ lý AI Khách hàng (Customer).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record CustomerEvidenceDto(

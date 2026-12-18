@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAnalyticsService.cs — Tính toán KPI hiệu suất vận hành, SLA, tồn kho 63 kho và xếp hạng Shipper.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

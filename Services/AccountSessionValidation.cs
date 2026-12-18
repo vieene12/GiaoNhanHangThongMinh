@@ -1,3 +1,8 @@
+// ============================================================================
+// AccountSessionValidation.cs — Kiểm tra hiệu lực phiên đăng nhập cookie (tự động đăng xuất
+// nếu tài khoản bị khóa, đổi vai trò hoặc nhân viên đã nghỉ việc).
+// ============================================================================
+
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;

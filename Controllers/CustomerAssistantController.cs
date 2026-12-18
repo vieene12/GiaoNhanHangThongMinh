@@ -1,3 +1,7 @@
+// ============================================================================
+// CustomerAssistantController.cs — Giao diện & API AJAX cho Trợ lý AI Khách hàng (Customer).
+// ============================================================================
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

@@ -1,3 +1,8 @@
+// ============================================================================
+// DeliveryOperationsService.cs — Dịch vụ lõi điều phối giao nhận, ca làm việc, phân công đơn theo kho & tuyến,
+// bàn giao thực địa, hoàn nhập ca và kiểm soát đồng thời (concurrency/lock).
+// ============================================================================
+
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;

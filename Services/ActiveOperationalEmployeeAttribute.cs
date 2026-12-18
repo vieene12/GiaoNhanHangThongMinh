@@ -1,3 +1,8 @@
+// ============================================================================
+// ActiveOperationalEmployeeAttribute.cs — Filter bảo vệ các action vận hành: chỉ cho phép
+// nhân viên đang ở trạng thái 'Đang làm việc' thao tác nghiệp vụ.
+// ============================================================================
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;

@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliveryTaskKind.cs — Phân loại loại nhiệm vụ giao hàng (Giao khách / Hoàn người gửi).
+// ============================================================================
+
 using SDMS.Models;
 
 namespace SDMS.Services;

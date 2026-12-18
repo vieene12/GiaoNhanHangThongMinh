@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAssistantDto.cs — DTO yêu cầu/phản hồi cho Trợ lý AI Vận hành (Admin).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record AssistantEvidenceDto(

@@ -1,3 +1,7 @@
+// ============================================================================
+// ErrorViewModel.cs — ViewModel hiển thị mã truy vết lỗi (RequestId) trên trang Error.
+// ============================================================================
+
 namespace SDMS.Models
 {
     public class ErrorViewModel

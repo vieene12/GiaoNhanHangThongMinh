@@ -1,3 +1,8 @@
+// ============================================================================
+// HomeController.cs — Điều hướng trang chủ (Landing Page), tra cứu vận đơn công khai,
+// trang Hồ sơ cá nhân (Profile), Chính sách bảo mật và trang báo lỗi.
+// ============================================================================
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Authorization;

@@ -1,3 +1,7 @@
+// ============================================================================
+// OrderTracking.cs — Xây dựng dòng thời gian hành trình đơn hàng để hiển thị cho Khách hàng và tra cứu công khai.
+// ============================================================================
+
 using SDMS.Models;
 
 namespace SDMS.Services;

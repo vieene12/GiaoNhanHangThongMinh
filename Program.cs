@@ -1,3 +1,11 @@
+// ============================================================================
+// Program.cs — Điểm khởi động ứng dụng ASP.NET Core MVC SmartDelivery (SDMS)
+// - Đăng ký DbContext (SQL Server), ASP.NET Core Identity và toàn bộ dịch vụ nghiệp vụ/AI.
+// - Cấu hình ForwardedHeaders (Cloudflare Tunnel), HTTPS, Authentication/Authorization và Routing.
+// - Hỗ trợ các lệnh CLI: --bootstrap-admin (tạo Admin đầu tiên) và --seed-demo (nạp dữ liệu mẫu).
+// - Tự động chạy DatabaseSchemaGuard.EnsureCurrentAsync để đảm bảo schema CSDL luôn khớp.
+// ============================================================================
+
 using System.Net;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;

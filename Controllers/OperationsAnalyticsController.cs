@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAnalyticsController.cs — Trang Phân tích hiệu suất vận hành (SLA, kho, Shipper, cảnh báo).
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SDMS.Services;

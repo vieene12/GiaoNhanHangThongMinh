@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliveryOperationsOptions.cs — Cấu hình vận hành đọc từ appsettings (số lần giao tối đa, tỷ lệ phí hoàn).
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 
 namespace SDMS.Services;

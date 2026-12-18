@@ -1,3 +1,7 @@
+// ============================================================================
+// SmartEtaService.cs — Dự báo thời gian giao hàng dự kiến (ETA) theo khoảng cách vùng và lịch sử vận hành.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;
 using SDMS.Models;

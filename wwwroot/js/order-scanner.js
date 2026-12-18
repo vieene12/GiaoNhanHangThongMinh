@@ -1,3 +1,8 @@
+// ============================================================================
+// order-scanner.js — Modal quét mã vạch / QR đơn hàng dùng chung trên toàn hệ thống
+// (hỗ trợ quét trực tiếp bằng Camera, tải ảnh chứa mã vạch hoặc nhập tay / máy quét USB).
+// ============================================================================
+
 (function () {
     "use strict";
 

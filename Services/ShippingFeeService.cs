@@ -1,3 +1,7 @@
+// ============================================================================
+// ShippingFeeService.cs — Bộ tính cước vận chuyển theo tuyến tỉnh/vùng miền và khối lượng (kg).
+// ============================================================================
+
 namespace SDMS.Services;
 
 public static class ShippingFeeService

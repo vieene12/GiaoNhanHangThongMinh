@@ -1,3 +1,7 @@
+// ============================================================================
+// AdminBootstrapper.cs — Công cụ CLI (--bootstrap-admin) khởi tạo tài khoản Admin đầu tiên an toàn.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Text;

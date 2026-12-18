@@ -1,3 +1,7 @@
+// ============================================================================
+// DeliveryJourneyState.cs — Định nghĩa các trạng thái hành trình giao hàng và xử lý giao thất bại.
+// ============================================================================
+
 namespace SDMS.Services;
 
 public static class DeliveryJourneyState

@@ -1,3 +1,8 @@
+// ============================================================================
+// DemoDataSeeder.cs — Bộ nạp dữ liệu mẫu thực tế (63 kho, 63 tuyến, nhân sự, khách hàng, 1.000 đơn)
+// qua lệnh CLI --seed-demo, bảo toàn tuyệt đối tài khoản Admin hiện có.
+// ============================================================================
+
 using System.Data;
 using System.Diagnostics;
 using System.Globalization;

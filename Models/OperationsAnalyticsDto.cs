@@ -1,3 +1,7 @@
+// ============================================================================
+// OperationsAnalyticsDto.cs — Các DTO phân tích hiệu suất vận hành (SLA, 63 kho, Shipper, cảnh báo).
+// ============================================================================
+
 namespace SDMS.Models;
 
 public sealed record DeliveryOutcomeSummaryDto(

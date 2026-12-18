@@ -1,3 +1,8 @@
+// ============================================================================
+// GoodsInspection.cs — Thực thể KiemDinhHang lưu từng phiên bản kiểm định bưu gửi
+// (khối lượng thực tế, số kiện, bao bì, tình trạng, phí chính thức và căn cứ tính phí JSON).
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 

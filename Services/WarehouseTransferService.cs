@@ -1,3 +1,7 @@
+// ============================================================================
+// WarehouseTransferService.cs — Tạo lệnh chuyển kho liên kho, kiểm tra tồn kho nguồn và ca Shipper hợp lệ.
+// ============================================================================
+
 using System.Data;
 using Microsoft.EntityFrameworkCore;
 using SDMS.Data;

@@ -1,3 +1,8 @@
+// ============================================================================
+// CodController.cs — Quản lý sổ COD và chứng từ đối soát cho Admin, Shipper và Customer:
+// nộp tiền COD, xác nhận thực nhận, ghi nhận chênh lệch, chi trả cho khách và tải chứng từ minh chứng.
+// ============================================================================
+
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

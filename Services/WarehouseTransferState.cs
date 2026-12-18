@@ -1,3 +1,7 @@
+// ============================================================================
+// WarehouseTransferState.cs — Định nghĩa các trạng thái vòng đời Lệnh chuyển kho liên kho.
+// ============================================================================
+
 namespace SDMS.Services;
 
 public static class WarehouseTransferState

@@ -1,3 +1,7 @@
+// ============================================================================
+// RoleMigrationArchive.cs — Thực thể LuuTruChuyenDoiVaiTro lưu vết chuyển đổi vai trò cũ.
+// ============================================================================
+
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 

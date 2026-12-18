@@ -1,3 +1,10 @@
+// ============================================================================
+// ApplicationDbContext.cs — Ngữ cảnh Entity Framework Core chính của hệ thống SDMS
+// - Ánh xạ 33 bảng nghiệp vụ & ASP.NET Core Identity Việt hóa sang SQL Server.
+// - Định nghĩa toàn bộ khóa ngoại, Check Constraint, RowVersion và Filtered Unique Index
+//   nhằm bảo vệ tính toàn vẹn dữ liệu ở tầng cơ sở dữ liệu.
+// ============================================================================
+
     using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
