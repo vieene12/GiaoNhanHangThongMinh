@@ -286,7 +286,10 @@ public class CustomerController : Controller
 
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
-        TempData["Success"] = $"Tạo đơn hàng {order.MaDonHang} thành công!";
+        if (TempData != null)
+        {
+            TempData["Success"] = $"Tạo đơn hàng {order.MaDonHang} thành công!";
+        }
         return RedirectToAction(nameof(Orders));
     }
 

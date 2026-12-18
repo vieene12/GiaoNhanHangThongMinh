@@ -34,17 +34,7 @@ namespace SDMS.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_TuyenGiao_KhoHang_MaKhoHang",
-                table: "TuyenGiao");
-
-            migrationBuilder.DropIndex(
-                name: "IX_TuyenGiao_MaKhoHang",
-                table: "TuyenGiao");
-
-            migrationBuilder.DropColumn(
-                name: "MaKhoHang",
-                table: "TuyenGiao");
+            migrationBuilder.Sql("THROW 51000, N'Forward-only migration: restore from backup instead of downgrading LinkRouteToWarehouse.', 1;");
         }
     }
 }

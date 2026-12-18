@@ -50,16 +50,14 @@ public class WarehouseController : Controller
             .OrderBy(h => h.ThoiGianHoanThanh)
             .ToListAsync();
 
-        var recentOrders = await _context.DonHangs
+        var pendingOrders = await _context.DonHangs
             .Include(d => d.KhachHang)
-            .Where(d => d.TrangThaiDonHang == OrderStateMachine.MoiTao
-                || d.TonKhos.Any(t => allowedWarehouseIds.Contains(t.MaKhoHang))
-                || d.XuatKhos.Any(x => allowedWarehouseIds.Contains(x.MaKhoHang)))
+            .Where(d => d.TrangThaiDonHang == OrderStateMachine.MoiTao)
             .OrderByDescending(d => d.ThoiGianTao)
-            .Take(10)
+            .Take(100)
             .ToListAsync();
 
-        return View(recentOrders);
+        return View(pendingOrders);
     }
 
     public async Task<IActionResult> TaskReturns()

@@ -84,6 +84,11 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         var accounts = await db.Users.AsNoTracking().OrderBy(u => u.Id).Select(u => new { u.Id, u.PasswordHash, u.UserName, u.SecurityStamp, u.ConcurrencyStamp }).ToListAsync();
         var employees = await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync();
         var admins = await db.UserRoles.Where(ur => db.Roles.Any(r => r.Id==ur.RoleId && r.NormalizedName=="ADMIN")).Select(ur=>ur.UserId).OrderBy(id=>id).ToListAsync();
+        var donHangsBefore = await db.DonHangs.CountAsync();
+        var tonKhosBefore = await db.TonKhos.CountAsync();
+        var hanhTrinhsBefore = await db.HanhTrinhDonHangs.CountAsync();
+        var xuatKhosBefore = await db.XuatKhos.CountAsync();
+        var nhapKhosBefore = await db.NhapKhos.CountAsync();
         // The source may already be current; never downgrade a restored database.
         if (!string.IsNullOrWhiteSpace(suppliedBackup))
         {
@@ -119,11 +124,11 @@ public class Phase1CopyAcceptanceTests(ITestOutputHelper output)
         Assert.Equal(admins,await db.UserRoles.Where(ur=>db.Roles.Any(r=>r.Id==ur.RoleId && r.NormalizedName=="ADMIN")).Select(ur=>ur.UserId).OrderBy(id=>id).ToListAsync());
         Assert.Equal(employees, await db.NhanViens.AsNoTracking().OrderBy(n => n.MaNhanVien).Select(n => new { n.MaNhanVien, n.UserId, n.HoTen }).ToListAsync());
         Assert.Equal(new[] { "ADMIN", "CUSTOMER", "SHIPPER" }, await db.Roles.OrderBy(r => r.NormalizedName).Select(r => r.NormalizedName).ToArrayAsync());
-        Assert.Equal(0, await db.DonHangs.CountAsync());
-        Assert.Equal(0, await db.TonKhos.CountAsync());
-        Assert.Equal(0, await db.HanhTrinhDonHangs.CountAsync());
-        Assert.Equal(0, await db.XuatKhos.CountAsync());
-        Assert.Equal(0, await db.NhapKhos.CountAsync());
+        Assert.Equal(donHangsBefore, await db.DonHangs.CountAsync());
+        Assert.Equal(tonKhosBefore, await db.TonKhos.CountAsync());
+        Assert.Equal(hanhTrinhsBefore, await db.HanhTrinhDonHangs.CountAsync());
+        Assert.Equal(xuatKhosBefore, await db.XuatKhos.CountAsync());
+        Assert.Equal(nhapKhosBefore, await db.NhapKhos.CountAsync());
         await db.Database.ExecuteSqlRawAsync("DBCC CHECKCONSTRAINTS WITH ALL_CONSTRAINTS");
 
         // Add isolated UI fixtures only after preservation checks on the current schema.

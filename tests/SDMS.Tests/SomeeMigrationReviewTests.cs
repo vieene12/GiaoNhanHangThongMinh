@@ -41,7 +41,7 @@ public class SomeeMigrationReviewTests
         var differ = db.GetService<IMigrationsModelDiffer>();
         var phases = new List<object>();
         var migrations = assembly.Migrations.OrderBy(m => m.Key).ToArray();
-        Assert.Equal(26, migrations.Length);
+        Assert.Equal(27, migrations.Length);
         IModel previous = null;
         foreach (var (entry, index) in migrations.Select((m, i) => (m, i)))
         {

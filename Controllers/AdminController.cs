@@ -292,7 +292,10 @@ public class AdminController : Controller
     public async Task<IActionResult> WarehouseAssignments()
     {
         var now = DateTime.Now;
-        ViewBag.Warehouses = await _context.KhoHangs.OrderBy(k => k.TenKho).ToListAsync();
+        ViewBag.Warehouses = await _context.KhoHangs
+            .Where(k => k.TrangThai == "Hoạt động")
+            .OrderBy(k => k.TenKho)
+            .ToListAsync();
 
         var assignments = await _context.PhanCongKhos
             .Include(p => p.NhanVien)
@@ -432,15 +435,33 @@ public class AdminController : Controller
         return RedirectToAction(nameof(WarehouseTransfers));
     }
 
+    private async Task<bool> HasActiveShipperObligationsAsync(string maNhanVien)
+    {
+        var hasOpenBatch = await _context.DotGiaoHangs.AnyAsync(b =>
+            DeliveryBatchState.ActiveStates.Contains(b.TrangThai)
+            && b.PhanCongCa != null
+            && b.PhanCongCa.MaNhanVien == maNhanVien);
+        if (hasOpenBatch) return true;
+
+        var hasActiveJourney = await _context.HanhTrinhDonHangs.AnyAsync(h =>
+            h.MaNhanVien == maNhanVien
+            && DeliveryJourneyState.ActiveStates.Contains(h.TrangThai));
+        if (hasActiveJourney) return true;
+
+        return await _context.LenhChuyenKhos.AnyAsync(l =>
+            l.MaShipperLienKho == maNhanVien
+            && WarehouseTransferState.ActiveStates.Contains(l.TrangThai));
+    }
+
     [HttpPost]
     public async Task<IActionResult> AssignWarehouse(string maNhanVien, string maKhoHang)
     {
         var employee = await _context.NhanViens.FirstOrDefaultAsync(n =>
             n.MaNhanVien == maNhanVien && n.ChucVu == RoleNames.Shipper && n.TrangThaiLamViec == "Đang làm việc");
-        var warehouseExists = await _context.KhoHangs.AnyAsync(k => k.MaKhoHang == maKhoHang);
+        var warehouseExists = await _context.KhoHangs.AnyAsync(k => k.MaKhoHang == maKhoHang && k.TrangThai == "Hoạt động");
         if (employee == null || !warehouseExists)
         {
-            TempData["Error"] = "Nhân viên hoặc kho không hợp lệ.";
+            TempData["Error"] = "Nhân viên không hợp lệ hoặc kho không đang hoạt động.";
             return RedirectToAction(nameof(WarehouseAssignments));
         }
 
@@ -513,15 +534,20 @@ public class AdminController : Controller
             .FirstOrDefaultAsync(p => p.MaPhanCongKho == maPhanCongKho
                 && p.TrangThai == "Hoạt động"
                 && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
-        var newWarehouse = await _context.KhoHangs.FirstOrDefaultAsync(k => k.MaKhoHang == maKhoHangMoi);
+        var newWarehouse = await _context.KhoHangs.FirstOrDefaultAsync(k => k.MaKhoHang == maKhoHangMoi && k.TrangThai == "Hoạt động");
         if (current == null || newWarehouse == null)
         {
-            TempData["Error"] = "Phân công hiện tại hoặc kho mới không hợp lệ.";
+            TempData["Error"] = "Phân công hiện tại không hợp lệ hoặc kho mới không đang hoạt động.";
             return RedirectToAction(nameof(WarehouseAssignments));
         }
         if (current.MaKhoHang == maKhoHangMoi)
         {
             TempData["Error"] = "Shipper đang thuộc kho này rồi. Vui lòng chọn kho khác.";
+            return RedirectToAction(nameof(WarehouseAssignments));
+        }
+        if (await HasActiveShipperObligationsAsync(current.MaNhanVien))
+        {
+            TempData["Error"] = "Shipper đang có đợt giao chưa đóng, đơn đang giao hoặc lệnh chuyển liên kho đang xử lý. Vui lòng hoàn tất và đóng đợt trước khi chuyển kho.";
             return RedirectToAction(nameof(WarehouseAssignments));
         }
 
@@ -559,13 +585,19 @@ public class AdminController : Controller
         if (newRoutes.Count == 1)
         {
             var autoRoute = newRoutes[0];
-            _context.PhanCongTuyens.Add(new PhanCongTuyen
+            var hasRoute = await _context.PhanCongTuyens.AnyAsync(p =>
+                p.MaNhanVien == current.MaNhanVien && p.MaTuyen == autoRoute.MaTuyen
+                && p.NgayBatDau <= now && (p.NgayKetThuc == null || p.NgayKetThuc >= now));
+            if (!hasRoute)
             {
-                MaPhanCongTuyen = "PCT" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
-                MaNhanVien = current.MaNhanVien,
-                MaTuyen = autoRoute.MaTuyen,
-                NgayBatDau = now
-            });
+                _context.PhanCongTuyens.Add(new PhanCongTuyen
+                {
+                    MaPhanCongTuyen = "PCT" + Guid.NewGuid().ToString("N")[..15].ToUpperInvariant(),
+                    MaNhanVien = current.MaNhanVien,
+                    MaTuyen = autoRoute.MaTuyen,
+                    NgayBatDau = now
+                });
+            }
             successMessage = $"Đã chuyển {current.NhanVien?.HoTen} sang {newWarehouse.TenKho} và tự động gán tuyến {autoRoute.TenTuyen}.";
         }
         else if (newRoutes.Count > 1)
@@ -593,6 +625,11 @@ public class AdminController : Controller
         if (current == null)
         {
             TempData["Error"] = "Không tìm thấy phân công kho đang hoạt động.";
+            return RedirectToAction(nameof(WarehouseAssignments));
+        }
+        if (await HasActiveShipperObligationsAsync(current.MaNhanVien))
+        {
+            TempData["Error"] = "Shipper đang có đợt giao chưa đóng, đơn đang giao hoặc lệnh chuyển liên kho đang xử lý. Vui lòng hoàn tất và đóng đợt trước khi kết thúc phân công kho.";
             return RedirectToAction(nameof(WarehouseAssignments));
         }
 
@@ -1467,6 +1504,43 @@ public class AdminController : Controller
             return RedirectToAction(nameof(Routes));
         }
 
+        var oldWarehouseId = route.MaKhoHang;
+        var now = DateTime.Now;
+        var closedRouteCount = 0;
+
+        if (cleanWarehouseId != null && !string.Equals(oldWarehouseId, cleanWarehouseId, StringComparison.Ordinal))
+        {
+            var hasActiveJourneyOnRoute = await _context.HanhTrinhDonHangs.AnyAsync(h =>
+                h.MaTuyen == route.MaTuyen
+                && DeliveryJourneyState.ActiveStates.Contains(h.TrangThai));
+            if (hasActiveJourneyOnRoute)
+            {
+                TempData["Error"] = "Không thể đổi kho phụ trách vì đang có Shipper thực hiện đơn trên tuyến này.";
+                return RedirectToAction(nameof(Routes));
+            }
+
+            var activeAssignments = await _context.PhanCongTuyens
+                .Where(p => p.MaTuyen == route.MaTuyen
+                    && p.NgayBatDau <= now
+                    && (p.NgayKetThuc == null || p.NgayKetThuc >= now))
+                .ToListAsync();
+            if (activeAssignments.Count > 0)
+            {
+                var allowedShippers = await _context.PhanCongKhos
+                    .Where(k => k.MaKhoHang == cleanWarehouseId
+                        && k.TrangThai == "Hoạt động"
+                        && k.NgayBatDau <= now
+                        && (k.NgayKetThuc == null || k.NgayKetThuc >= now))
+                    .Select(k => k.MaNhanVien)
+                    .ToHashSetAsync();
+                foreach (var assignment in activeAssignments.Where(a => !allowedShippers.Contains(a.MaNhanVien)))
+                {
+                    assignment.NgayKetThuc = now;
+                    closedRouteCount++;
+                }
+            }
+        }
+
         route.TenTuyen = tenTuyen;
         route.KhuVuc = khuVuc;
         route.MoTa = cleanDesc;
@@ -1475,7 +1549,9 @@ public class AdminController : Controller
         try
         {
             await _context.SaveChangesAsync();
-            TempData["Success"] = "Cập nhật tuyến đường thành công!";
+            TempData["Success"] = closedRouteCount > 0
+                ? $"Cập nhật tuyến đường thành công! Đã tự động đóng {closedRouteCount} phân công tuyến của Shipper không thuộc kho mới."
+                : "Cập nhật tuyến đường thành công!";
         }
         catch (DbUpdateException)
         {
