@@ -1,0 +1,79 @@
+@model SDMS.Models.ShipperShiftGuardDto
+@{
+    var borderColor = Model.RiskLevel == "Cao" ? "var(--sd-danger)" : Model.RiskLevel == "Cảnh báo" ? "var(--sd-warning)" : "var(--sd-success)";
+    var badgeClass = Model.RiskLevel == "Cao" ? "badge-danger" : Model.RiskLevel == "Cảnh báo" ? "badge-warning" : "badge-success";
+}
+
+<div class="glass" id="shipper-shift-cod-guard" style="padding: 1.2rem 1.4rem; margin-bottom: 1.25rem; border-left: 4px solid @borderColor; display: flex; flex-direction: column; gap: 0.75rem;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <h2 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i class="fas fa-shield-alt" style="color: @borderColor;"></i>
+            Trợ lý cảnh báo Ca làm việc &amp; COD (AI)
+        </h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center;">
+            <span class="badge @badgeClass">Mức độ: @Model.RiskLevel</span>
+            @if (Model.CanCleanlyCloseShift)
+            {
+                <span class="badge badge-success">Đủ điều kiện chốt ca</span>
+            }
+            else
+            {
+                <span class="badge badge-warning">Chưa thể chốt ca ngay</span>
+            }
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.65rem; font-size: 0.86rem;">
+        <div style="padding: 0.6rem 0.75rem; border: 1px solid var(--sd-border); border-radius: var(--sd-radius-sm);">
+            <div style="color: var(--sd-ink-muted);">Thời gian còn lại của ca</div>
+            <div class="sd-mono" style="font-weight: 700; font-size: 1rem;">
+                @if (Model.MinutesRemaining.HasValue)
+                {
+                    @(Model.MinutesRemaining.Value > 0 ? $"{Model.MinutesRemaining.Value} phút (đến {Model.ShiftEndAt:HH:mm})" : $"Đã quá giờ ({Model.ShiftEndAt:HH:mm})")
+                }
+                else
+                {
+                    <span>Chưa có ca mở</span>
+                }
+            </div>
+        </div>
+        <div style="padding: 0.6rem 0.75rem; border: 1px solid var(--sd-border); border-radius: var(--sd-radius-sm);">
+            <div style="color: var(--sd-ink-muted);">Ước tính hoàn tất @Model.ActiveDeliveriesCount đơn</div>
+            <div class="sd-mono" style="font-weight: 700; font-size: 1rem; color: @(Model.IsLikelyToOverrunShift ? "var(--sd-danger)" : "var(--sd-ink)");">
+                @Model.EstimatedMinutesNeeded phút
+            </div>
+            <div style="font-size: 0.76rem; color: var(--sd-ink-muted);">@Model.PaceBasis</div>
+        </div>
+        <div style="padding: 0.6rem 0.75rem; border: 1px solid var(--sd-border); border-radius: var(--sd-radius-sm);">
+            <div style="color: var(--sd-ink-muted);">Tiền COD đang giữ</div>
+            <div class="sd-mono" style="font-weight: 700; font-size: 1rem; color: @(Model.CodHeldAmount > 0 ? "var(--sd-warning)" : "var(--sd-success)");">
+                @Model.CodHeldAmount.ToString("N0") đ
+            </div>
+        </div>
+        @if (Model.ShiftWeightLimitKg.HasValue)
+        {
+            <div style="padding: 0.6rem 0.75rem; border: 1px solid var(--sd-border); border-radius: var(--sd-radius-sm);">
+                <div style="color: var(--sd-ink-muted);">Tải trọng hiện giữ</div>
+                <div class="sd-mono" style="font-weight: 700; font-size: 1rem;">
+                    @Model.CurrentBatchWeightKg.ToString("N1") / @Model.ShiftWeightLimitKg.Value.ToString("N1") kg (@Model.WeightUtilizationPercent?.ToString("N1")%)
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (Model.Alerts.Count > 0)
+    {
+        <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.88rem; color: @(Model.RiskLevel == "Cao" ? "#991b1b" : "#92400e");">
+            @foreach (var alert in Model.Alerts)
+            {
+                <li><strong>@alert</strong></li>
+            }
+        </ul>
+    }
+    else
+    {
+        <div style="font-size: 0.88rem; color: var(--sd-success);">
+            <i class="fas fa-check-circle"></i> Tiến độ ca làm việc và trạng thái COD hiện đều an toàn, không có cảnh báo cản trở chốt ca.
+        </div>
+    }
+</div>

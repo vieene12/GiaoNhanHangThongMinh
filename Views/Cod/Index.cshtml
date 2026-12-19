@@ -5,7 +5,7 @@
     var admin = User.IsInRole(RoleNames.Admin);
     var shipper = User.IsInRole(RoleNames.Shipper);
     var customer = !admin && !shipper;
-    ViewData["Title"] = customer ? "Tiền thu hộ COD của tôi" : "COD và đối soát";
+    ViewData["Title"] = customer ? "Đối soát tiền thu hộ COD" : "COD và đối soát";
 
     var all = (List<CodBalance>)ViewBag.Balances;
     var uncollected = ((IEnumerable<DonHang>)(ViewBag.Uncollected ?? Array.Empty<DonHang>())).ToList();

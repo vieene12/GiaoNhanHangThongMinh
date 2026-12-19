@@ -1,7 +1,7 @@
 @model SDMS.Models.CustomerAssistantViewModel
 @using System.Text.Json
 @{
-    ViewData["Title"] = "Trợ lý AI tra cứu";
+    ViewData["Title"] = "Trợ lý AI hỗ trợ khách hàng";
     var suggestionsJson = JsonSerializer.Serialize(Model.SuggestedQuestions);
     string? initialTurnJson = null;
     if (Model.Answer is { } ans && !string.IsNullOrWhiteSpace(Model.Question))
@@ -47,7 +47,7 @@
             <div class="sd-chat-header-info">
                 <span class="sd-chat-header-avatar" aria-hidden="true"><i class="fas fa-robot"></i></span>
                 <div>
-                    <h1 class="sd-chat-title">Trợ lý AI tra cứu đơn hàng</h1>
+                    <h1 class="sd-chat-title">Trợ lý AI hỗ trợ khách hàng</h1>
                     <div class="sd-chat-subtitle">
                         <span class="sd-chat-online-dot" aria-hidden="true"></span>
                         Trực tuyến · Chỉ hiển thị dữ liệu thuộc tài khoản của bạn

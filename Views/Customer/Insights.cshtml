@@ -1,18 +1,18 @@
 @model SDMS.Models.CustomerInsightsDto
 @{
-    ViewData["Title"] = "Thống kê gửi hàng & COD";
+    ViewData["Title"] = "Báo cáo hiệu quả & Tối ưu gửi hàng";
 }
 
 <div class="sd-cust-wrap">
     <section class="sd-cust-hero">
         <div class="sd-cust-hero-main">
             <span class="sd-cust-hero-eyebrow"><i class="fas fa-chart-pie" aria-hidden="true"></i> Phân tích thông minh (AI)</span>
-            <h1>Thống kê gửi hàng &amp; dòng tiền COD</h1>
+            <h1>Báo cáo hiệu quả &amp; Tối ưu gửi hàng</h1>
             <p>Hiệu suất giao nhận, cảnh báo rủi ro hoàn hàng và dòng tiền COD dành riêng cho <strong>@Model.CustomerName</strong> (cập nhật @Model.GeneratedAt.ToString("dd/MM/yyyy HH:mm")).</p>
         </div>
         <div class="sd-cust-hero-actions">
             <a asp-action="Orders" class="sd-cust-hero-ghost">
-                <i class="fas fa-boxes-stacked" aria-hidden="true"></i> Đơn hàng của tôi
+                <i class="fas fa-boxes-stacked" aria-hidden="true"></i> Quản lý đơn hàng
             </a>
             <a asp-controller="CustomerAssistant" asp-action="Index" class="sd-btn sd-btn-accent">
                 <i class="fas fa-robot" aria-hidden="true"></i> Hỏi Trợ lý AI

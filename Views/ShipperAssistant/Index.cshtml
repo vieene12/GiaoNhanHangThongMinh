@@ -1,0 +1,160 @@
+@model SDMS.Models.ShipperAssistantViewModel
+@{
+    ViewData["Title"] = "Trợ lý AI Shipper";
+}
+
+<style>
+    .sa-shell { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+    .sa-hero { padding: 1.35rem 1.5rem; border-top: 3px solid var(--sd-primary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .sa-hero h1 { margin: 0 0 0.25rem; font-size: 1.4rem; display: flex; align-items: center; gap: 0.55rem; }
+    .sa-hero p { margin: 0; font-size: 0.9rem; color: var(--sd-ink-muted); }
+    .sa-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .sa-chip { border: 1px solid var(--sd-border); background: var(--sd-surface); color: var(--sd-ink); border-radius: 999px; padding: 0.4rem 0.85rem; font-size: 0.84rem; cursor: pointer; transition: all 0.15s ease; }
+    .sa-chip:hover { border-color: var(--sd-primary); color: var(--sd-primary); }
+    .sa-form { display: flex; gap: 0.65rem; flex-wrap: wrap; }
+    .sa-form input { flex: 1; min-width: 240px; min-height: 44px; }
+    .sa-answer { padding: 1.35rem 1.5rem; display: flex; flex-direction: column; gap: 0.9rem; border-left: 4px solid var(--sd-primary); }
+    .sa-evidence-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .sa-evidence-table th, .sa-evidence-table td { padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--sd-border); text-align: left; }
+    .sa-links { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+</style>
+
+<div class="sa-shell">
+    <div class="glass sa-hero">
+        <div>
+            <h1><i class="fas fa-robot" style="color: var(--sd-primary);"></i> Trợ lý AI Shipper</h1>
+            <p>Xin chào <strong>@Model.ShipperName</strong> — hỏi nhanh về đơn đang giao, thứ tự lộ trình, tiền COD, lịch ca &amp; hiệu suất cá nhân (chỉ đọc, 100% từ dữ liệu thực tế của bạn).</p>
+        </div>
+        <a asp-controller="Shipper" asp-action="Insights" class="btn-register-outline">
+            <i class="fas fa-chart-line"></i> Thống kê cá nhân
+        </a>
+    </div>
+
+    <div class="glass" style="padding: 1.25rem 1.4rem; display: flex; flex-direction: column; gap: 0.9rem;">
+        <form asp-action="Ask" method="post" class="sa-form" id="shipper-ai-form">
+            @Html.AntiForgeryToken()
+            <input type="text" name="question" id="shipper-ai-input" class="form-control" value="@Model.Question" placeholder="Ví dụ: Tôi còn bao nhiêu đơn chưa giao? Nên giao đơn nào trước?" autocomplete="off" />
+            <button type="submit" class="btn-premium" style="min-height: 44px;">
+                <i class="fas fa-paper-plane"></i> Hỏi trợ lý
+            </button>
+        </form>
+
+        <div class="sa-chips">
+            @foreach (var q in Model.SuggestedQuestions)
+            {
+                <button type="button" class="sa-chip" data-question="@q">@q</button>
+            }
+        </div>
+    </div>
+
+    <div id="shipper-ai-result">
+        @if (Model.Answer != null)
+        {
+            var a = Model.Answer;
+            <div class="glass sa-answer">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                    <span class="badge @(a.IsMutationRefused ? "badge-danger" : a.IsClarification ? "badge-warning" : "badge-info")">@a.IntentLabel</span>
+                    <span class="sd-mono" style="font-size: 0.8rem; color: var(--sd-ink-muted);">Cập nhật: @a.GeneratedAt.ToString("HH:mm:ss dd/MM/yyyy")</span>
+                </div>
+                <div style="font-size: 1rem; font-weight: 600; color: var(--sd-ink);">@a.Summary</div>
+
+                @if (a.Highlights.Count > 0)
+                {
+                    <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.92rem;">
+                        @foreach (var h in a.Highlights)
+                        {
+                            <li>@h</li>
+                        }
+                    </ul>
+                }
+
+                @if (a.Evidence.Count > 0)
+                {
+                    <div>
+                        <div style="font-size: 0.82rem; font-weight: 700; color: var(--sd-ink-muted); margin-bottom: 0.35rem;">Bằng chứng dữ liệu</div>
+                        <table class="sa-evidence-table">
+                            <thead><tr><th>Nguồn</th><th>Chỉ số</th><th>Giá trị</th><th>Thời điểm</th></tr></thead>
+                            <tbody>
+                                @foreach (var e in a.Evidence)
+                                {
+                                    <tr>
+                                        <td>@e.Source</td>
+                                        <td>@e.Item</td>
+                                        <td class="sd-mono"><strong>@e.Value</strong></td>
+                                        <td class="sd-mono">@e.Timestamp</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+
+                @if (a.ActionLinks.Count > 0)
+                {
+                    <div class="sa-links">
+                        @foreach (var link in a.ActionLinks)
+                        {
+                            <a asp-controller="@link.Controller" asp-action="@link.Action" class="btn-register-outline" style="font-size: 0.85rem;">
+                                <i class="fas fa-arrow-right"></i> @link.Label
+                            </a>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const form = document.getElementById('shipper-ai-form');
+        const input = document.getElementById('shipper-ai-input');
+        const resultBox = document.getElementById('shipper-ai-result');
+
+        document.querySelectorAll('.sa-chip').forEach(btn => {
+            btn.addEventListener('click', () => {
+                input.value = btn.getAttribute('data-question') || '';
+                form.requestSubmit();
+            });
+        });
+
+        function esc(s) {
+            return (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fd = new FormData(form);
+            const resp = await fetch(form.action, {
+                method: 'POST',
+                body: fd,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            if (!resp.ok) { form.submit(); return; }
+            const d = await resp.json();
+            const badgeClass = d.isMutationRefused ? 'badge-danger' : d.isClarification ? 'badge-warning' : 'badge-info';
+            const highlightsHtml = (d.highlights && d.highlights.length)
+                ? `<ul style="margin:0;padding-left:1.2rem;display:flex;flex-direction:column;gap:0.35rem;font-size:0.92rem;">${d.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>`
+                : '';
+            const evidenceHtml = (d.evidence && d.evidence.length)
+                ? `<div><div style="font-size:0.82rem;font-weight:700;color:var(--sd-ink-muted);margin-bottom:0.35rem;">Bằng chứng dữ liệu</div>
+                   <table class="sa-evidence-table"><thead><tr><th>Nguồn</th><th>Chỉ số</th><th>Giá trị</th><th>Thời điểm</th></tr></thead>
+                   <tbody>${d.evidence.map(ev => `<tr><td>${esc(ev.source)}</td><td>${esc(ev.metric)}</td><td class="sd-mono"><strong>${esc(ev.value)}</strong></td><td class="sd-mono">${esc(ev.timeWindow)}</td></tr>`).join('')}</tbody></table></div>`
+                : '';
+            const linksHtml = (d.actionLinks && d.actionLinks.length)
+                ? `<div class="sa-links">${d.actionLinks.map(l => `<a href="${esc(l.url)}" class="btn-register-outline" style="font-size:0.85rem;"><i class="fas fa-arrow-right"></i> ${esc(l.label)}</a>`).join('')}</div>`
+                : '';
+
+            resultBox.innerHTML = `<div class="glass sa-answer">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                    <span class="badge ${badgeClass}">${esc(d.intentLabel)}</span>
+                    <span class="sd-mono" style="font-size:0.8rem;color:var(--sd-ink-muted);">Cập nhật: ${esc(d.generatedAt)}</span>
+                </div>
+                <div style="font-size:1rem;font-weight:600;color:var(--sd-ink);">${esc(d.summary)}</div>
+                ${highlightsHtml}${evidenceHtml}${linksHtml}
+            </div>`;
+        });
+    })();
+</script>
+}

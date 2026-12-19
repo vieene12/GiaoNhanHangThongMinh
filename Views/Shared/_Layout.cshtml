@@ -5,7 +5,7 @@
 
     bool inCatalogGroup = currentController == "Admin" && new[] { "Staff", "Customers", "Warehouses", "Categories", "Routes", "Shifts" }.Contains(currentAction);
     bool inDispatchGroup = currentController == "Admin" && new[] { "WarehouseAssignments", "DeliveryAssignments", "WarehouseTransfers" }.Contains(currentAction);
-    bool inOpsGroup = currentController == "Warehouse" || currentController == "Shipper" || currentController == "InterWarehouse" || (currentController == "Admin" && currentAction == "ShiftOperations");
+    bool inOpsGroup = currentController == "Warehouse" || currentController == "Shipper" || currentController == "ShipperAssistant" || currentController == "InterWarehouse" || (currentController == "Admin" && currentAction == "ShiftOperations");
     bool inSystemGroup = currentController == "DemandForecast" || currentController == "OperationsAnalytics" || currentController == "OperationsAssistant" || (currentController == "Admin" && new[] { "OrderReport", "AuditLogs" }.Contains(currentAction)) || (currentController == "Home" && currentAction == "Profile");
 
     string currentGroupLabel = inCatalogGroup ? "Quản lý Danh mục"
@@ -160,6 +160,12 @@
                                 <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho">
                                     <i class="fas fa-exchange-alt" aria-hidden="true"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
                                 </a>
+                                <a class="sidebar-item @(currentController == "ShipperAssistant" && currentAction == "Index" ? "active" : "")" asp-controller="ShipperAssistant" asp-action="Index" title="Trợ lý AI Shipper">
+                                    <i class="fas fa-robot" aria-hidden="true"></i> <span class="sd-nav-label">Trợ lý AI</span>
+                                </a>
+                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "Insights" ? "active" : "")" asp-controller="Shipper" asp-action="Insights" title="Thống kê năng suất cá nhân">
+                                    <i class="fas fa-chart-line" aria-hidden="true"></i> <span class="sd-nav-label">Năng suất cá nhân</span>
+                                </a>
                             }
                         </div>
                     </div>
@@ -272,22 +278,22 @@
             <nav class="nav-links" aria-label="Điều hướng chính">
                 @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Customer"))
                 {
-                    <a asp-controller="Customer" asp-action="Index" class="nav-item @(currentController == "Customer" && currentAction == "Index" ? "active" : "")">Trang chủ</a>
+                    <a asp-controller="Customer" asp-action="Index" class="nav-item @(currentController == "Customer" && currentAction == "Index" ? "active" : "")">Tổng quan</a>
                 }
                 else
                 {
                     <a asp-controller="Home" asp-action="Index" class="nav-item @(currentController == "Home" && currentAction == "Index" ? "active" : "")">Trang chủ</a>
                 }
-                <a asp-controller="Home" asp-action="Pricing" class="nav-item @(currentController == "Home" && currentAction == "Pricing" ? "active" : "")">Bảng giá</a>
+                <a asp-controller="Home" asp-action="Pricing" class="nav-item @(currentController == "Home" && currentAction == "Pricing" ? "active" : "")">Bảng giá cước</a>
 
                 @if (User.IsInRole("Customer") || User.IsInRole("Admin"))
                 {
-                    <a class="nav-item @(currentController == "Customer" && currentAction == "Orders" ? "active" : "")" asp-controller="Customer" asp-action="Orders">Đơn hàng của tôi</a>
-                    <a class="nav-item @(currentController == "Customer" && currentAction == "Fees" ? "active" : "")" asp-controller="Customer" asp-action="Fees">Xác nhận phí</a>
+                    <a class="nav-item @(currentController == "Customer" && currentAction == "Orders" ? "active" : "")" asp-controller="Customer" asp-action="Orders">Quản lý đơn hàng</a>
+                    <a class="nav-item @(currentController == "Customer" && currentAction == "Fees" ? "active" : "")" asp-controller="Customer" asp-action="Fees">Duyệt cước phí</a>
                     @if (User.IsInRole("Customer"))
                     {
-                        <a class="nav-item @(currentController == "Cod" ? "active" : "")" asp-controller="Cod" asp-action="Index">COD của tôi</a>
-                        <a class="nav-item @(currentController == "Customer" && currentAction == "Insights" ? "active" : "")" asp-controller="Customer" asp-action="Insights">Thống kê</a>
+                        <a class="nav-item @(currentController == "Cod" ? "active" : "")" asp-controller="Cod" asp-action="Index">Đối soát COD</a>
+                        <a class="nav-item @(currentController == "Customer" && currentAction == "Insights" ? "active" : "")" asp-controller="Customer" asp-action="Insights">Báo cáo &amp; Tối ưu</a>
                         <a class="nav-item @(currentController == "CustomerAssistant" ? "active" : "")" asp-controller="CustomerAssistant" asp-action="Index">Trợ lý AI</a>
                     }
                 }
@@ -299,7 +305,7 @@
             @if (!isStaffOrAdmin)
             {
                 <a asp-controller="Customer" asp-action="CreateOrder" class="btn-premium sd-create-order-cta">
-                    <i class="fas fa-plus" aria-hidden="true"></i> <span>Tạo đơn mới</span>
+                    <i class="fas fa-plus" aria-hidden="true"></i> <span>Tạo vận đơn</span>
                 </a>
             }
         </div>
@@ -544,7 +550,7 @@
         var floatEndpoint = isAdminChatUser ? Url.Action("Ask", "OperationsAssistant") : Url.Action("Ask", "CustomerAssistant");
         var floatFullUrl = isAdminChatUser ? Url.Action("Index", "OperationsAssistant") : Url.Action("Index", "CustomerAssistant");
         var floatKey = isAdminChatUser ? "sdms_chat_admin_v1" : "sdms_chat_customer_v1";
-        var floatTitle = isAdminChatUser ? "Trợ lý AI vận hành" : "Trợ lý AI tra cứu";
+        var floatTitle = isAdminChatUser ? "Trợ lý AI vận hành" : "Trợ lý AI hỗ trợ";
         var floatGreeting = isAdminChatUser
             ? "Xin chào Admin! Hỏi nhanh tình trạng 63 kho, cảnh báo quá tải hoặc hiệu suất Shipper:"
             : "Xin chào! Nhập mã đơn hàng hoặc hỏi về tiến độ giao, phí cần xác nhận và tiền COD của bạn:";

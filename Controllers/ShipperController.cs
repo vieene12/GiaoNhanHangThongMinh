@@ -25,19 +25,28 @@ public class ShipperController : Controller
     private readonly DeliveryShiftService _deliveryShiftService;
     private readonly DeliveryHandoverService _handoverService;
     private readonly DeliveryOperationsService _operations;
+    private readonly ShipperRouteAdvisorService _routeAdvisor;
+    private readonly ShipperInsightsService _insightsService;
+    private readonly ShipperShiftGuardService _shiftGuard;
 
     public ShipperController(
         ApplicationDbContext context,
         IWebHostEnvironment environment,
         DeliveryShiftService deliveryShiftService,
         DeliveryHandoverService handoverService,
-        DeliveryOperationsService operations)
+        DeliveryOperationsService operations,
+        ShipperRouteAdvisorService? routeAdvisor = null,
+        ShipperInsightsService? insightsService = null,
+        ShipperShiftGuardService? shiftGuard = null)
     {
         _context = context;
         _environment = environment;
         _deliveryShiftService = deliveryShiftService;
         _handoverService = handoverService;
         _operations = operations;
+        _routeAdvisor = routeAdvisor ?? new ShipperRouteAdvisorService(context, TimeProvider.System);
+        _insightsService = insightsService ?? new ShipperInsightsService(context, TimeProvider.System);
+        _shiftGuard = shiftGuard ?? new ShipperShiftGuardService(context, TimeProvider.System);
     }
 
     public async Task<IActionResult> Index()
@@ -78,6 +87,7 @@ public class ShipperController : Controller
                 && (t.PhuongThucThanhToan == "COD" || t.PhuongThucThanhToan == "Tiền mặt (COD)"))
             .OrderByDescending(t => t.ThoiGianThanhToan).ToListAsync();
         ViewBag.CodHeld = await new CodLedgerService(_context).HeldAsync(employee.MaNhanVien);
+        ViewBag.ShiftGuard = await _shiftGuard.EvaluateAsync(employee.MaNhanVien);
         return View(payments);
     }
 
@@ -100,7 +110,23 @@ public class ShipperController : Controller
                 .FirstOrDefaultAsync(d => d.PhanCongCa!.MaNhanVien == shipper.MaNhanVien
                     && DeliveryBatchState.ActiveStates.Contains(d.TrangThai));
 
+        ViewBag.RoutePlan = await _routeAdvisor.BuildPlanAsync(deliveries);
+
         return View(deliveries);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Insights(CancellationToken cancellationToken)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var shipper = await _context.NhanViens.AsNoTracking()
+            .FirstOrDefaultAsync(n => n.UserId == userId
+                && n.ChucVu == RoleNames.Shipper
+                && n.TrangThaiLamViec == "Đang làm việc", cancellationToken);
+        if (shipper == null) return Forbid();
+
+        var insights = await _insightsService.GetInsightsAsync(shipper.MaNhanVien, shipper.HoTen, cancellationToken);
+        return View(insights);
     }
 
     [HttpPost]
@@ -505,6 +531,7 @@ public class ShipperController : Controller
             && (DeliveryJourneyState.ActiveStates.Contains(h.TrangThai) || ((h.TrangThai == DeliveryJourneyState.Failed || h.TrangThai == DeliveryTaskKind.ReturnFailed)
                 && h.TrangThaiXuLyThatBai != FailedDeliveryResolutionState.Returned))).ToListAsync();
         ViewBag.EmployeeId = employee.MaNhanVien;
+        ViewBag.ShiftGuard = await _shiftGuard.EvaluateAsync(employee.MaNhanVien);
         return View(await _context.TaskHandovers.AsNoTracking().Include(b => b.HanhTrinhNguon).ThenInclude(h => h!.DonHang)
             .Where(b => b.MaShipperGiao == employee.MaNhanVien || b.MaShipperNhan == employee.MaNhanVien)
             .OrderByDescending(b => b.ThoiGianTao).Take(200).ToListAsync());

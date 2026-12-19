@@ -74,6 +74,10 @@ builder.Services.AddScoped<SmartEtaService>();
 builder.Services.AddScoped<SmartFeeAdvisorService>();
 builder.Services.AddScoped<CustomerInsightsService>();
 builder.Services.AddScoped<CustomerAssistantService>();
+builder.Services.AddScoped<ShipperRouteAdvisorService>();
+builder.Services.AddScoped<ShipperInsightsService>();
+builder.Services.AddScoped<ShipperAssistantService>();
+builder.Services.AddScoped<ShipperShiftGuardService>();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders =

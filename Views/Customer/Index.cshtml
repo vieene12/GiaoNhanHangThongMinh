@@ -1,6 +1,6 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
-    ViewData["Title"] = "Trang chủ Khách hàng";
+    ViewData["Title"] = "Tổng quan gửi hàng";
     var pendingFeeCount = Model.Count(o => o.TrangThaiXacNhanPhi == SDMS.Services.WarehouseRules.AwaitingApproval);
     var reducedFeeCount = Model.Count(o => o.PhiChinhThuc < o.PhiTamTinh);
 }
@@ -31,7 +31,7 @@
     <section class="sd-cust-hero">
         <div class="sd-cust-hero-main">
             <span class="sd-cust-hero-eyebrow"><i class="fas fa-sparkles" aria-hidden="true"></i> Cổng khách hàng SmartDelivery</span>
-            <h1>Tổng quan gửi hàng &amp; Báo cáo</h1>
+            <h1>Tổng quan gửi hàng</h1>
             <p>Theo dõi vận đơn, hiệu suất giao nhận và đối soát chi phí theo kỳ ngay trên một màn hình.</p>
         </div>
         <div class="sd-cust-hero-actions">
@@ -39,7 +39,7 @@
                 <i class="fas fa-plus" aria-hidden="true"></i> Tạo vận đơn mới
             </a>
             <a asp-action="Orders" class="sd-cust-hero-ghost">
-                <i class="fas fa-boxes-stacked" aria-hidden="true"></i> Đơn hàng của tôi
+                <i class="fas fa-boxes-stacked" aria-hidden="true"></i> Quản lý đơn hàng
             </a>
         </div>
     </section>
@@ -48,19 +48,19 @@
     <div class="sd-cust-shortcuts" aria-label="Lối tắt chức năng">
         <a asp-action="Orders" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: var(--sd-primary-soft); color: var(--sd-primary);"><i class="fas fa-route" aria-hidden="true"></i></span>
-            <span><strong>Theo dõi đơn</strong><small>Smart ETA &amp; tiến độ</small></span>
+            <span><strong>Quản lý đơn hàng</strong><small>Smart ETA &amp; tiến độ giao</small></span>
         </a>
         <a asp-action="Fees" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: #FEF3C7; color: #B45309;"><i class="fas fa-receipt" aria-hidden="true"></i></span>
-            <span><strong>Xác nhận phí</strong><small>@(pendingFeeCount > 0 ? $"{pendingFeeCount} đơn chờ duyệt" : "Phí kiểm định kho")</small></span>
+            <span><strong>Duyệt cước phí</strong><small>@(pendingFeeCount > 0 ? $"{pendingFeeCount} đơn chờ duyệt" : "Phí kiểm định kho")</small></span>
         </a>
         <a asp-controller="Cod" asp-action="Index" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: #DCFCE7; color: #059669;"><i class="fas fa-wallet" aria-hidden="true"></i></span>
-            <span><strong>COD của tôi</strong><small>Tiền thu hộ &amp; chi trả</small></span>
+            <span><strong>Đối soát COD</strong><small>Tiền thu hộ &amp; chi trả</small></span>
         </a>
         <a asp-action="Insights" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: #E0F2FE; color: #0284C7;"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>
-            <span><strong>Thống kê AI</strong><small>Rủi ro &amp; hiệu suất tỉnh</small></span>
+            <span><strong>Báo cáo &amp; Tối ưu</strong><small>Rủi ro &amp; hiệu suất tỉnh</small></span>
         </a>
     </div>
 

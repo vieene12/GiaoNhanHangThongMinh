@@ -3,9 +3,12 @@
 @{
     ViewData["Title"] = "Nhiệm vụ Giao hàng";
     var activeBatch = ViewBag.ActiveBatch as SDMS.Models.DotGiaoHang;
+    var routePlan = ViewBag.RoutePlan as SDMS.Models.ShipperRoutePlanDto;
     var waitingPickup = Model.Where(m => DeliveryJourneyState.IsWaitingForPickup(m.TrangThai)).ToList();
     var receivedOrders = Model.Where(m => m.TrangThai == DeliveryJourneyState.Received).ToList();
-    var deliveringOrders = Model.Where(m => m.TrangThai == "Đang giao").ToList();
+    var deliveringOrders = Model.Where(m => m.TrangThai == "Đang giao")
+        .OrderBy(m => routePlan != null && routePlan.StopsByJourneyId.TryGetValue(m.MaHanhTrinh, out var s) ? s.StopOrder : int.MaxValue)
+        .ToList();
 }
 
 <style>
@@ -58,6 +61,47 @@
         flex-direction: column;
         gap: 0.9rem;
         margin-bottom: 1.75rem;
+    }
+    .sd-ai-route-panel {
+        padding: 1.15rem 1.35rem;
+        margin-bottom: 1.5rem;
+        border-left: 4px solid var(--sd-primary);
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .sd-ai-route-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    .sd-ai-stop-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.05);
+        border: 1px solid var(--sd-border);
+        font-size: 0.82rem;
+    }
+    .sd-ai-risk-box {
+        margin-top: 0.55rem;
+        padding: 0.55rem 0.75rem;
+        border-radius: 0.55rem;
+        font-size: 0.83rem;
+        line-height: 1.4;
+    }
+    .sd-ai-risk-high {
+        background: rgba(220, 38, 38, 0.08);
+        border: 1px solid rgba(220, 38, 38, 0.3);
+        color: #991b1b;
+    }
+    .sd-ai-risk-medium {
+        background: rgba(217, 119, 6, 0.09);
+        border: 1px solid rgba(217, 119, 6, 0.3);
+        color: #92400e;
+    }
     }
     .sd-del-group-head {
         display: flex;
@@ -416,18 +460,77 @@
 
     @foreach (var item in receivedOrders)
     {
+        SDMS.Models.ShipperStopAdviceDto? stopAdvice = null;
+        routePlan?.StopsByJourneyId.TryGetValue(item.MaHanhTrinh, out stopAdvice);
         <div class="glass sd-del-card is-received">
             <div class="sd-del-card-info">
-                <div class="sd-del-code sd-mono sd-tabular">@item.MaDonHang</div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;">
+                    @if (stopAdvice != null)
+                    {
+                        <span class="badge badge-info sd-mono">#@stopAdvice.StopOrder</span>
+                        <span class="badge badge-secondary">@stopAdvice.ClusterLabel</span>
+                    }
+                    <div class="sd-del-code sd-mono sd-tabular">@item.MaDonHang</div>
+                </div>
                 <div class="sd-del-meta is-muted">
                     <i class="fas fa-map-marker-alt"></i>
                     <span>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan)</span>
                 </div>
+                @if (stopAdvice != null && stopAdvice.RiskLevel != "Thấp")
+                {
+                    <div class="sd-ai-risk-box @(stopAdvice.RiskLevel == "Cao" ? "sd-ai-risk-high" : "sd-ai-risk-medium")">
+                        <strong><i class="fas fa-exclamation-circle"></i> Rủi ro giao hàng @stopAdvice.RiskLevel:</strong>
+                        @string.Join(" ", stopAdvice.RiskReasons)
+                        <div style="margin-top: 0.2rem;"><em>Gợi ý: @stopAdvice.SuggestedAction</em></div>
+                    </div>
+                }
             </div>
             <span class="badge badge-info">Đã quét nhận — chưa xuất phát giao khách</span>
         </div>
     }
 </div>
+
+@if (routePlan != null && routePlan.TotalActiveStops > 0)
+{
+    <div class="glass sd-ai-route-panel" id="shipper-ai-route-plan">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <h2 style="margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i class="fas fa-route" style="color: var(--sd-primary);"></i>
+                Lộ trình giao hàng gợi ý (AI)
+            </h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem;">
+                <span class="badge badge-info sd-mono">@routePlan.ClusterCount cụm</span>
+                @if (routePlan.UrgentStopCount > 0)
+                {
+                    <span class="badge badge-warning sd-mono">@routePlan.UrgentStopCount ưu tiên</span>
+                }
+                @if (routePlan.HighRiskCount > 0)
+                {
+                    <span class="badge badge-danger sd-mono">@routePlan.HighRiskCount rủi ro cao</span>
+                }
+            </div>
+        </div>
+        <div style="font-size: 0.88rem; color: var(--sd-ink-secondary);">@routePlan.SummaryNote</div>
+        <div class="sd-ai-route-list">
+            @foreach (var stop in routePlan.OrderedStops)
+            {
+                <span class="sd-ai-stop-chip">
+                    <strong class="sd-mono" style="color: var(--sd-primary);">#@stop.StopOrder</strong>
+                    <span class="sd-mono">@stop.OrderId</span>
+                    <span style="color: var(--sd-ink-muted);">(@stop.ClusterLabel)</span>
+                    @if (stop.RiskLevel == "Cao")
+                    {
+                        <span class="badge badge-danger" style="font-size: 0.72rem;">Rủi ro cao</span>
+                    }
+                    else if (stop.RiskLevel == "Trung bình")
+                    {
+                        <span class="badge badge-warning" style="font-size: 0.72rem;">Lưu ý</span>
+                    }
+                </span>
+            }
+        </div>
+    </div>
+}
 
 <div class="sd-del-group">
     <div class="sd-del-group-head">
@@ -437,9 +540,22 @@
 
     @foreach (var item in deliveringOrders)
     {
+        SDMS.Models.ShipperStopAdviceDto? stopAdvice = null;
+        routePlan?.StopsByJourneyId.TryGetValue(item.MaHanhTrinh, out stopAdvice);
         <div class="glass sd-del-card is-delivering">
             <div class="sd-del-card-info">
-                <div class="sd-del-code sd-mono sd-tabular">@item.MaDonHang</div>
+                <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem;">
+                    @if (stopAdvice != null)
+                    {
+                        <span class="badge badge-primary sd-mono">#@stopAdvice.StopOrder</span>
+                        <span class="badge badge-secondary">@stopAdvice.ClusterLabel</span>
+                        @if (stopAdvice.PriorityScore >= 35)
+                        {
+                            <span class="badge badge-warning">@stopAdvice.PriorityLabel</span>
+                        }
+                    }
+                    <div class="sd-del-code sd-mono sd-tabular">@item.MaDonHang</div>
+                </div>
                 <div class="sd-del-meta">
                     <i class="fas fa-user"></i>
                     <span>Người nhận: <strong>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.TenNguoiNhanHoan : item.DonHang?.TenNguoiNhan)</strong></span>
@@ -448,6 +564,25 @@
                     <i class="fas fa-phone"></i>
                     <span class="sd-mono sd-tabular">@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.SoDienThoaiNhanHoan : item.DonHang?.SoDienThoaiNguoiNhan)</span>
                 </div>
+                <div class="sd-del-meta is-muted">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan)</span>
+                </div>
+                @if (stopAdvice != null && stopAdvice.PriorityReasons.Count > 0)
+                {
+                    <div style="font-size: 0.82rem; color: var(--sd-ink-secondary); margin-top: 0.25rem;">
+                        <i class="fas fa-bolt" style="color: var(--sd-warning);"></i>
+                        <strong>Ưu tiên:</strong> @string.Join(" · ", stopAdvice.PriorityReasons)
+                    </div>
+                }
+                @if (stopAdvice != null && stopAdvice.RiskLevel != "Thấp")
+                {
+                    <div class="sd-ai-risk-box @(stopAdvice.RiskLevel == "Cao" ? "sd-ai-risk-high" : "sd-ai-risk-medium")">
+                        <strong><i class="fas fa-exclamation-triangle"></i> Cảnh báo đơn khó giao (@stopAdvice.RiskLevel):</strong>
+                        @string.Join(" ", stopAdvice.RiskReasons)
+                        <div style="margin-top: 0.2rem;"><em>Gợi ý: @stopAdvice.SuggestedAction</em></div>
+                    </div>
+                }
             </div>
             <div class="sd-del-card-action">
                 <a asp-action="UpdateStatus" asp-route-id="@item.MaHanhTrinh" class="btn-register-outline">

@@ -31,6 +31,11 @@
     <a asp-controller="InterWarehouse" asp-action="Index"><i class="fas fa-exchange-alt" aria-hidden="true"></i> Nhiệm vụ liên kho</a>
 </nav>
 
+@if (ViewBag.ShiftGuard is SDMS.Models.ShipperShiftGuardDto shiftGuard)
+{
+    <partial name="_ShiftCodGuardPanel" model="shiftGuard" />
+}
+
 <h2 class="sd-section-title">Lịch và thời gian làm thực tế</h2>
 <div class="warehouse-table-wrap">
     <table class="premium-table">

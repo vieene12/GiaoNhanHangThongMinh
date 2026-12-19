@@ -1,6 +1,6 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
-    ViewData["Title"] = "Đơn hàng của tôi";
+    ViewData["Title"] = "Quản lý đơn hàng";
     var smartEtas = ViewBag.SmartEtas as Dictionary<string, SDMS.Models.SmartEtaDto>;
     var deliveryRisks = ViewBag.DeliveryRisks as Dictionary<string, SDMS.Models.DeliveryRiskHintDto>;
     var list = Model.ToList();
@@ -22,15 +22,15 @@
 <div class="sd-cust-wrap">
     <div class="sd-page-header" style="margin-bottom: 0;">
         <div>
-            <h1>Đơn hàng của tôi</h1>
+            <h1>Quản lý đơn hàng</h1>
             <p>Theo dõi trạng thái, dự kiến giao thông minh (Smart ETA) và cảnh báo đơn hàng theo thời gian thực.</p>
         </div>
         <div class="sd-page-header-actions">
             <a asp-action="Fees" class="sd-btn sd-btn-outline sd-btn-sm">
-                <i class="fas fa-receipt" aria-hidden="true"></i> Xác nhận phí
+                <i class="fas fa-receipt" aria-hidden="true"></i> Duyệt cước phí
             </a>
             <a asp-action="CreateOrder" class="sd-btn sd-btn-accent">
-                <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn mới
+                <i class="fas fa-plus" aria-hidden="true"></i> Tạo vận đơn mới
             </a>
         </div>
     </div>

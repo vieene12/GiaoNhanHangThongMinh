@@ -1,0 +1,109 @@
+@model SDMS.Models.ShipperInsightsDto
+@{
+    ViewData["Title"] = "Thống kê năng suất cá nhân";
+}
+
+<style>
+    .si-shell { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
+    .si-hero { padding: 1.35rem 1.5rem; border-top: 3px solid var(--sd-primary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .si-hero h1 { margin: 0 0 0.25rem; font-size: 1.4rem; display: flex; align-items: center; gap: 0.55rem; }
+    .si-hero p { margin: 0; font-size: 0.9rem; color: var(--sd-ink-muted); }
+    .si-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
+    .si-kpi { padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
+    .si-kpi-label { font-size: 0.82rem; color: var(--sd-ink-muted); font-weight: 600; }
+    .si-kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--sd-ink); }
+    .si-kpi-sub { font-size: 0.8rem; color: var(--sd-ink-secondary); }
+    .si-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .si-table th, .si-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--sd-border); text-align: left; }
+</style>
+
+<div class="si-shell">
+    <div class="glass si-hero">
+        <div>
+            <h1><i class="fas fa-chart-line" style="color: var(--sd-primary);"></i> Thống kê năng suất cá nhân</h1>
+            <p>Shipper <strong>@Model.ShipperName</strong> (<span class="sd-mono">@Model.ShipperId</span>) · Dữ liệu thực tế cập nhật lúc <span class="sd-mono">@Model.GeneratedAt.ToString("HH:mm dd/MM/yyyy")</span></p>
+        </div>
+        <div style="display: flex; gap: 0.55rem; flex-wrap: wrap;">
+            <a asp-controller="ShipperAssistant" asp-action="Index" class="btn-premium">
+                <i class="fas fa-robot"></i> Hỏi trợ lý AI
+            </a>
+            <a asp-controller="Shipper" asp-action="MyDeliveries" class="btn-register-outline">
+                <i class="fas fa-shipping-fast"></i> Đơn đang giao
+            </a>
+        </div>
+    </div>
+
+    <div class="si-grid">
+        <div class="glass si-kpi">
+            <div class="si-kpi-label">Tỷ lệ thành công (7 ngày)</div>
+            <div class="si-kpi-value sd-mono">@Model.Last7DaysSuccessRate.ToString("N1")%</div>
+            <div class="si-kpi-sub">@Model.Last7DaysDelivered thành công / @Model.Last7DaysTotal hoàn tất (@Model.Last7DaysFailed thất bại)</div>
+        </div>
+        <div class="glass si-kpi">
+            <div class="si-kpi-label">Tỷ lệ thành công (30 ngày)</div>
+            <div class="si-kpi-value sd-mono">@Model.Last30DaysSuccessRate.ToString("N1")%</div>
+            <div class="si-kpi-sub">@Model.Last30DaysDelivered thành công / @Model.Last30DaysTotal hoàn tất (@Model.Last30DaysFailed thất bại)</div>
+        </div>
+        <div class="glass si-kpi">
+            <div class="si-kpi-label">Năng suất trung bình / ca (30 ngày)</div>
+            <div class="si-kpi-value sd-mono">@Model.AvgDeliveredPerShift.ToString("N1")</div>
+            <div class="si-kpi-sub">Trên @Model.Last30DaysShiftsWorked ca · TB @(Model.AvgDeliveryMinutes.HasValue ? $"{Model.AvgDeliveryMinutes.Value:N1} phút/đơn" : "chưa đủ dữ liệu")</div>
+        </div>
+        <div class="glass si-kpi">
+            <div class="si-kpi-label">Tiền COD đang giữ</div>
+            <div class="si-kpi-value sd-mono" style="color: @(Model.CodHeldAmount > 0 ? "var(--sd-warning)" : "var(--sd-success)");">@Model.CodHeldAmount.ToString("N0") đ</div>
+            <div class="si-kpi-sub">Đã thu 30 ngày: @Model.Last30DaysCodCollected.ToString("N0") đ</div>
+        </div>
+        <div class="glass si-kpi">
+            <div class="si-kpi-label">Nhiệm vụ đang mở</div>
+            <div class="si-kpi-value sd-mono">@Model.ActiveDeliveriesCount</div>
+            <div class="si-kpi-sub">Đơn giao khách · @Model.ActiveTransfersCount lệnh chuyển kho</div>
+        </div>
+    </div>
+
+    <div class="glass" style="padding: 1.25rem 1.4rem;">
+        <h2 style="margin: 0 0 0.75rem; font-size: 1.05rem;"><i class="fas fa-lightbulb" style="color: var(--sd-warning);"></i> Gợi ý cải thiện vận hành (AI)</h2>
+        <ul style="margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.93rem;">
+            @foreach (var tip in Model.ImprovementTips)
+            {
+                <li>@tip</li>
+            }
+        </ul>
+    </div>
+
+    <div class="glass" style="padding: 1.25rem 1.4rem;">
+        <h2 style="margin: 0 0 0.75rem; font-size: 1.05rem;"><i class="fas fa-map-marked-alt" style="color: var(--sd-info);"></i> Hiệu suất theo khu vực (30 ngày)</h2>
+        @if (Model.TopAreas.Count == 0)
+        {
+            <p style="margin: 0; color: var(--sd-ink-muted); font-size: 0.9rem;">Chưa có dữ liệu hành trình hoàn tất trong 30 ngày gần nhất.</p>
+        }
+        else
+        {
+            <div style="overflow-x: auto;">
+                <table class="si-table">
+                    <thead>
+                        <tr>
+                            <th>Khu vực</th>
+                            <th>Tổng lượt giao</th>
+                            <th>Thành công</th>
+                            <th>Thất bại</th>
+                            <th>Tỷ lệ thành công</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var area in Model.TopAreas)
+                        {
+                            <tr>
+                                <td><strong>@area.AreaName</strong></td>
+                                <td class="sd-mono">@area.TotalJourneys</td>
+                                <td class="sd-mono" style="color: var(--sd-success);">@area.DeliveredCount</td>
+                                <td class="sd-mono" style="color: @(area.FailedCount > 0 ? "var(--sd-danger)" : "var(--sd-ink-muted)");">@area.FailedCount</td>
+                                <td class="sd-mono"><strong>@area.SuccessRatePercent.ToString("N1")%</strong></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
