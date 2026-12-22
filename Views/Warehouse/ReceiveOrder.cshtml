@@ -38,13 +38,13 @@
             </select>
         </label>
         <label class="sd-field-label">Vị trí lưu hoặc quầy tiếp nhận
-            <input name="ViTri" maxlength="100" class="form-control" required />
+            <input name="ViTri" maxlength="100" class="form-control" autofocus required placeholder="VD: Kệ A1-02 hoặc Quầy 1" />
         </label>
         <label class="sd-field-label">Số kiện thực tế
-            <input name="SoKien" type="number" min="0" max="100000" class="form-control sd-mono" required />
+            <input name="SoKien" type="number" inputmode="numeric" min="0" max="100000" class="form-control sd-mono" value="1" required />
         </label>
         <label class="sd-field-label">Khối lượng thực tế (kg)
-            <input name="KhoiLuong" type="number" min="0" max="100000" step="0.01" class="form-control sd-mono" value="@Model.TongKhoiLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+            <input name="KhoiLuong" type="number" inputmode="decimal" min="0" max="100000" step="0.01" class="form-control sd-mono" value="@Model.TongKhoiLuong.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
         </label>
         <label class="sd-field-label">Phân loại
             <select name="MaPhanLoaiHang" class="form-select" required>
@@ -55,13 +55,23 @@
             </select>
         </label>
         <label class="sd-field-label">Bao bì
-            <input name="BaoBi" maxlength="100" class="form-control" required placeholder="Nguyên vẹn, móp, rách…" />
+            <input id="wh-baobi-input" name="BaoBi" maxlength="100" class="form-control" required placeholder="Nguyên vẹn, móp, rách…" />
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem;">
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-baobi-input" data-fill-val="Nguyên vẹn">Nguyên vẹn</button>
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-baobi-input" data-fill-val="Móp nhẹ">Móp nhẹ</button>
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-baobi-input" data-fill-val="Rách vỏ">Rách vỏ</button>
+            </div>
         </label>
         <label class="sd-field-label">Tình trạng hàng
-            <input name="TinhTrang" maxlength="100" class="form-control" required placeholder="Bình thường, hư hỏng…" />
+            <input id="wh-tinhtrang-input" name="TinhTrang" maxlength="100" class="form-control" required placeholder="Bình thường, hư hỏng…" />
+            <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.4rem;">
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-tinhtrang-input" data-fill-val="Bình thường">Bình thường</button>
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-tinhtrang-input" data-fill-val="Dễ vỡ">Dễ vỡ</button>
+                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-fill-target="wh-tinhtrang-input" data-fill-val="Nghi hư hỏng">Nghi hư hỏng</button>
+            </div>
         </label>
         <label class="sd-field-label">Kết quả
-            <select name="KetQua" class="form-select" required>
+            <select id="wh-ketqua-select" name="KetQua" class="form-select" required>
                 <option value="Đạt">Đạt kiểm định</option>
                 <option value="Tạm giữ">Tạm giữ để xử lý</option>
                 <option value="Từ chối">Từ chối tiếp nhận / chờ trả</option>
@@ -76,8 +86,8 @@
         <label class="sd-field-label">Lưu ý xử lý
             <textarea name="LuuYXuLy" maxlength="500" class="form-control" placeholder="Bắt buộc với hàng đặc thù được vận chuyển"></textarea>
         </label>
-        <label class="sd-field-label">Ghi chú / xử lý ngoại lệ
-            <textarea name="GhiChu" maxlength="500" class="form-control" placeholder="Bắt buộc khi tạm giữ, từ chối hoặc giải phóng hàng tạm giữ"></textarea>
+        <label class="sd-field-label">Ghi chú / xử lý ngoại lệ <span id="wh-ghichu-req" class="badge badge-warning" style="display: none; margin-left: 0.35rem;">Bắt buộc</span>
+            <textarea id="wh-ghichu-input" name="GhiChu" maxlength="500" class="form-control" placeholder="Bắt buộc khi tạm giữ, từ chối hoặc giải phóng hàng tạm giữ"></textarea>
         </label>
     </div>
     <div style="margin-top: 1.25rem;">
@@ -87,3 +97,27 @@
     </div>
     <p style="margin: 0.75rem 0 0; font-size: 0.85rem; color: var(--sd-ink-muted);">Phí được tính trên server theo khối lượng cân thực tế; không tự cộng phụ phí phân loại. Khách phải chấp thuận mức tăng trước khi xuất kho.</p>
 </form>
+
+<script>
+    (function () {
+        document.querySelectorAll('[data-fill-target]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const input = document.getElementById(this.dataset.fillTarget);
+                if (input) {
+                    input.value = this.dataset.fillVal;
+                    input.focus();
+                }
+            });
+        });
+        const resultSelect = document.getElementById('wh-ketqua-select');
+        const noteInput = document.getElementById('wh-ghichu-input');
+        const reqBadge = document.getElementById('wh-ghichu-req');
+        function syncExceptionRequirement() {
+            const needNote = resultSelect && resultSelect.value !== 'Đạt';
+            if (noteInput) noteInput.required = !!needNote;
+            if (reqBadge) reqBadge.style.display = needNote ? 'inline-flex' : 'none';
+        }
+        resultSelect?.addEventListener('change', syncExceptionRequirement);
+        syncExceptionRequirement();
+    })();
+</script>

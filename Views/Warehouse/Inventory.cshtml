@@ -44,9 +44,42 @@
     </div>
 </div>
 
+@{
+    var warehouses = Model
+        .Select(i => i.KhoHang?.TenKho)
+        .Where(n => !string.IsNullOrWhiteSpace(n))
+        .Distinct()
+        .OrderBy(n => n)
+        .ToList();
+}
+
 <div class="glass" style="padding: 1.5rem;">
+    @if (Model.Any())
+    {
+        <div style="display: flex; flex-wrap: wrap; gap: 0.65rem; align-items: center; margin-bottom: 1.15rem;">
+            <div style="flex: 1; min-width: 220px; display: flex; gap: 0.5rem;">
+                <input id="inv-search-input" type="search" class="form-control" placeholder="Tìm mã đơn, vị trí lưu trữ, trạng thái..." aria-label="Tìm kiếm tồn kho" />
+                <button type="button" class="sd-btn sd-btn-outline sd-scan-btn" data-scan-target="#inv-search-input" title="Quét mã đơn hàng" style="white-space: nowrap;">
+                    <i class="fas fa-qrcode" aria-hidden="true"></i> Quét mã
+                </button>
+            </div>
+            @if (warehouses.Count > 1)
+            {
+                <select id="inv-warehouse-filter" class="form-select" style="width: auto; min-width: 200px;" aria-label="Lọc theo kho">
+                    <option value="">Tất cả kho (@warehouses.Count)</option>
+                    @foreach (var wh in warehouses)
+                    {
+                        <option value="@wh">@wh</option>
+                    }
+                </select>
+            }
+            <span id="inv-result-count" style="font-size: 0.85rem; color: var(--sd-ink-muted); font-weight: 600;">
+                Hiển thị <strong class="sd-mono">@Model.Count()</strong> / @Model.Count() đơn
+            </span>
+        </div>
+    }
     <div style="overflow-x: auto;">
-        <table class="premium-table">
+        <table class="premium-table" id="inv-table" data-no-search="1">
             <thead>
                 <tr>
                     <th>Mã đơn</th>
@@ -61,7 +94,7 @@
             <tbody>
                 @foreach (var item in Model)
                 {
-                    <tr>
+                    <tr data-inv-row data-wh="@(item.KhoHang?.TenKho ?? "")">
                         <td><strong class="sd-mono sd-tabular" style="color: var(--sd-primary);">@item.MaDonHang</strong></td>
                         <td>@item.KhoHang?.TenKho</td>
                         <td><span class="badge badge-neutral sd-mono">@item.ViTriLuuTru</span></td>
@@ -84,3 +117,38 @@
         </table>
     </div>
 </div>
+
+<script>
+    (function () {
+        const searchInput = document.getElementById('inv-search-input');
+        const whFilter = document.getElementById('inv-warehouse-filter');
+        const counter = document.getElementById('inv-result-count');
+        const rows = Array.from(document.querySelectorAll('#inv-table tbody tr[data-inv-row]'));
+        if (!rows.length) return;
+
+        function norm(s) {
+            return (s || '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        }
+
+        function applyFilter() {
+            const q = norm(searchInput?.value?.trim());
+            const wh = whFilter?.value || '';
+            let visible = 0;
+            rows.forEach(function (row) {
+                const matchText = !q || norm(row.textContent).includes(q);
+                const matchWh = !wh || row.dataset.wh === wh;
+                const show = matchText && matchWh;
+                row.style.display = show ? '' : 'none';
+                if (show) visible++;
+            });
+            if (counter) {
+                counter.innerHTML = 'Hiển thị <strong class="sd-mono">' + visible + '</strong> / ' + rows.length + ' đơn';
+            }
+        }
+
+        searchInput?.addEventListener('input', applyFilter);
+        searchInput?.addEventListener('change', applyFilter);
+        whFilter?.addEventListener('change', applyFilter);
+    })();
+</script>

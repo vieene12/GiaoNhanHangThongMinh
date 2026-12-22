@@ -1190,11 +1190,22 @@ public class AdminController : Controller
     }
 
     // --- Audit Logs ---
-    public async Task<IActionResult> AuditLogs()
+    public async Task<IActionResult> AuditLogs(DateTime? date = null)
     {
-        var logs = await _context.NhatKyHeThongs
+        var query = _context.NhatKyHeThongs
             .Include(l => l.NhanVien)
             .Include(l => l.NguoiThucHien)
+            .AsQueryable();
+
+        if (date.HasValue)
+        {
+            var startOfDay = date.Value.Date;
+            var endOfDay = startOfDay.AddDays(1);
+            query = query.Where(l => l.ThoiGian >= startOfDay && l.ThoiGian < endOfDay);
+            ViewBag.SelectedDate = startOfDay.ToString("yyyy-MM-dd");
+        }
+
+        var logs = await query
             .OrderByDescending(l => l.ThoiGian)
             .ToListAsync();
         return View(logs);

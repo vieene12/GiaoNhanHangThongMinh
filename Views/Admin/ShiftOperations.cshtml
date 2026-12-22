@@ -42,6 +42,10 @@
             </tr>
         </thead>
         <tbody>
+        @if (!Model.Any())
+        {
+            <tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--sd-ink-muted);">Chưa có phân công ca nào.</td></tr>
+        }
         @foreach (var shift in Model)
         {
             <tr>
@@ -52,35 +56,40 @@
                     <span class="badge badge-info" style="margin-top: 0.25rem;">@shift.TrangThai</span>
                 </td>
                 <td>
-                    Vào: <span class="sd-mono">@shift.GioVaoThucTe</span><br />
-                    Ra: <span class="sd-mono">@shift.GioRaThucTe</span><br />
-                    Khối lượng giới hạn: <strong class="sd-mono">@shift.GioiHanKhoiLuong kg</strong>
+                    Vào: <span class="sd-mono">@(shift.GioVaoThucTe?.ToString("dd/MM HH:mm") ?? "—")</span><br />
+                    Ra: <span class="sd-mono">@(shift.GioRaThucTe?.ToString("dd/MM HH:mm") ?? "—")</span><br />
+                    Khối lượng giới hạn: <strong class="sd-mono">@(shift.GioiHanKhoiLuong?.ToString() ?? "Chưa đặt") kg</strong>
                 </td>
                 <td>
-                    Đến: <span class="sd-mono">@shift.ChoPhepNhanDen</span><br />
-                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@shift.LyDoGiaHan</span>
+                    @if (shift.ChoPhepNhanDen != null)
+                    {
+                        <div>Đến: <span class="sd-mono">@shift.ChoPhepNhanDen?.ToString("dd/MM/yyyy HH:mm")</span></div>
+                        <div style="color: var(--sd-ink-muted); font-size: 0.85rem; margin-bottom: 0.45rem;">@shift.LyDoGiaHan</div>
+                    }
+                    else
+                    {
+                        <div style="color: var(--sd-ink-subtle); font-size: 0.85rem; margin-bottom: 0.45rem;">Chưa gia hạn</div>
+                    }
                     @if (shift.GioRaThucTe == null && shift.ThoiGianChot == null)
                     {
-                        <form asp-action="ExtendShift" method="post" class="warehouse-form">
-                            <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
-                            <label>Nhận nhiệm vụ đến <input name="denLuc" type="datetime-local" required /></label>
-                            <label>Lý do <textarea name="lyDo" maxlength="255" required></textarea></label>
-                            <button type="submit" class="btn-secondary-premium sd-btn-sm">Duyệt gia hạn</button>
-                        </form>
+                        <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" onclick="openExtendShiftModal('@shift.MaPhanCongCa', '@(shift.NhanVien?.HoTen?.Replace("'", "\\'") ?? "")')">
+                            <i class="fas fa-clock" aria-hidden="true"></i> Duyệt gia hạn
+                        </button>
                     }
                 </td>
                 <td>
-                    <span class="sd-mono">@shift.ThoiGianChot</span><br />
-                    @shift.MaNguoiChot<br />
-                    COD giữ: <strong class="sd-mono">@shift.CodDangGiuLucChot</strong><br />
-                    <span style="color: var(--sd-ink-muted); font-size: 0.86rem;">@shift.GhiChuBanGiao</span>
-                    @if (shift.ThoiGianChot == null)
+                    @if (shift.ThoiGianChot != null)
                     {
-                        <form asp-action="CloseShift" method="post" class="warehouse-form">
-                            <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
-                            <label>Nội dung bàn giao/đối chiếu ca <textarea name="ghiChu" maxlength="500" required></textarea></label>
-                            <button type="submit" class="btn-premium sd-btn-sm">Đối chiếu và chốt ca</button>
-                        </form>
+                        <div class="sd-mono">@shift.ThoiGianChot?.ToString("dd/MM/yyyy HH:mm")</div>
+                        <div style="font-size: 0.85rem;">Người chốt: <span class="sd-mono">@shift.MaNguoiChot</span></div>
+                        <div style="font-size: 0.85rem;">COD giữ: <strong class="sd-mono">@(shift.CodDangGiuLucChot?.ToString("N0") ?? "0") đ</strong></div>
+                        <div style="color: var(--sd-ink-muted); font-size: 0.84rem;">@shift.GhiChuBanGiao</div>
+                    }
+                    else
+                    {
+                        <button type="button" class="sd-btn sd-btn-primary sd-btn-sm" onclick="openCloseShiftModal('@shift.MaPhanCongCa', '@(shift.NhanVien?.HoTen?.Replace("'", "\\'") ?? "")')">
+                            <i class="fas fa-check-double" aria-hidden="true"></i> Đối chiếu &amp; chốt ca
+                        </button>
                     }
                 </td>
             </tr>
@@ -90,7 +99,17 @@
 </div>
 
 <h2 class="sd-section-title">Phê duyệt bàn giao nhiệm vụ đang giao</h2>
-@foreach (var task in (IEnumerable<HanhTrinhDonHang>)ViewBag.Running)
+@{
+    var runningTasks = ((IEnumerable<HanhTrinhDonHang>)ViewBag.Running).ToList();
+    var handoversList = ((IEnumerable<TaskHandover>)ViewBag.Handovers).ToList();
+}
+@if (!runningTasks.Any())
+{
+    <div class="sd-empty-state" style="padding: 1.5rem;">
+        <p style="margin: 0;">Không có nhiệm vụ đang giao cần phê duyệt bàn giao.</p>
+    </div>
+}
+@foreach (var task in runningTasks)
 {
     <section class="warehouse-section">
         <h3 class="sd-mono">@task.MaHanhTrinh / @task.MaDonHang — @DeliveryTaskKind.Label(task)</h3>
@@ -126,7 +145,11 @@
             </tr>
         </thead>
         <tbody>
-        @foreach (var item in (IEnumerable<TaskHandover>)ViewBag.Handovers)
+        @if (!handoversList.Any())
+        {
+            <tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--sd-ink-muted);">Chưa có biên bản bàn giao nào.</td></tr>
+        }
+        @foreach (var item in handoversList)
         {
             <tr>
                 <td>
@@ -147,7 +170,7 @@
                 <td>
                     @if (TaskHandoverState.Active.Contains(item.TrangThai))
                     {
-                        <form asp-action="CancelTaskHandover" method="post" class="warehouse-form">
+                        <form asp-action="CancelTaskHandover" method="post" class="warehouse-form" onsubmit="return confirm('Xác nhận hủy biên bản bàn giao @item.MaBanGiao sau khi đối chiếu người giữ?');">
                             <input type="hidden" name="maBanGiao" value="@item.MaBanGiao" />
                             <label>Số kiện người giao vẫn giữ <input name="soKienConGiu" type="number" min="1" required /></label>
                             <label>Lý do hủy / đối chiếu <textarea name="lyDo" maxlength="255" required></textarea></label>
@@ -160,3 +183,100 @@
         </tbody>
     </table>
 </div>
+
+<!-- Modal Gia hạn ca -->
+<div id="extend-shift-modal" class="sd-scan-overlay" hidden>
+    <div class="sd-scan-dialog" role="dialog" aria-modal="true" aria-labelledby="extend-shift-title" style="max-width: 460px;">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <h3 id="extend-shift-title">Duyệt gia hạn ca</h3>
+            </div>
+            <button type="button" class="sd-scan-close" onclick="closeShiftModals()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="sd-scan-body">
+            <p style="margin: 0 0 1rem; font-size: 0.9rem; color: var(--sd-ink-muted);">
+                Ca: <strong id="ext-shift-label" class="sd-mono" style="color: var(--sd-primary);"></strong>
+            </p>
+            <form asp-action="ExtendShift" method="post">
+                <input type="hidden" name="maPhanCongCa" id="ext-shift-id" />
+                <div style="margin-bottom: 1rem;">
+                    <label for="ext-shift-until" class="sd-field-label">Cho phép nhận nhiệm vụ đến</label>
+                    <input id="ext-shift-until" name="denLuc" type="datetime-local" class="form-control sd-mono" required />
+                </div>
+                <div style="margin-bottom: 1.25rem;">
+                    <label for="ext-shift-reason" class="sd-field-label">Lý do gia hạn</label>
+                    <textarea id="ext-shift-reason" name="lyDo" maxlength="255" class="form-control" rows="3" required></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                    <button type="button" class="sd-btn sd-btn-outline" onclick="closeShiftModals()">Hủy</button>
+                    <button type="submit" class="sd-btn sd-btn-primary">Xác nhận gia hạn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Chốt ca -->
+<div id="close-shift-modal" class="sd-scan-overlay" hidden>
+    <div class="sd-scan-dialog" role="dialog" aria-modal="true" aria-labelledby="close-shift-title" style="max-width: 460px;">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-check-double" aria-hidden="true"></i>
+                <h3 id="close-shift-title">Đối chiếu &amp; chốt ca</h3>
+            </div>
+            <button type="button" class="sd-scan-close" onclick="closeShiftModals()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="sd-scan-body">
+            <p style="margin: 0 0 1rem; font-size: 0.9rem; color: var(--sd-ink-muted);">
+                Ca: <strong id="cls-shift-label" class="sd-mono" style="color: var(--sd-primary);"></strong>
+            </p>
+            <form asp-action="CloseShift" method="post" onsubmit="return confirm('Xác nhận đối chiếu và chốt ca làm việc này?');">
+                <input type="hidden" name="maPhanCongCa" id="cls-shift-id" />
+                <div style="margin-bottom: 1.25rem;">
+                    <label for="cls-shift-note" class="sd-field-label">Nội dung bàn giao / đối chiếu ca</label>
+                    <textarea id="cls-shift-note" name="ghiChu" maxlength="500" class="form-control" rows="4" required placeholder="Ghi nhận tình trạng hàng hóa và COD còn giữ khi chốt ca..."></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                    <button type="button" class="sd-btn sd-btn-outline" onclick="closeShiftModals()">Hủy</button>
+                    <button type="submit" class="sd-btn sd-btn-primary">Xác nhận chốt ca</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openExtendShiftModal(id, shipperName) {
+        document.getElementById('ext-shift-id').value = id;
+        document.getElementById('ext-shift-label').textContent = id + (shipperName ? ' — ' + shipperName : '');
+        document.getElementById('ext-shift-reason').value = '';
+        document.getElementById('extend-shift-modal').hidden = false;
+        setTimeout(() => document.getElementById('ext-shift-until')?.focus(), 50);
+    }
+    function openCloseShiftModal(id, shipperName) {
+        document.getElementById('cls-shift-id').value = id;
+        document.getElementById('cls-shift-label').textContent = id + (shipperName ? ' — ' + shipperName : '');
+        document.getElementById('cls-shift-note').value = '';
+        document.getElementById('close-shift-modal').hidden = false;
+        setTimeout(() => document.getElementById('cls-shift-note')?.focus(), 50);
+    }
+    function closeShiftModals() {
+        const m1 = document.getElementById('extend-shift-modal');
+        const m2 = document.getElementById('close-shift-modal');
+        if (m1) m1.hidden = true;
+        if (m2) m2.hidden = true;
+    }
+    ['extend-shift-modal', 'close-shift-modal'].forEach(function (id) {
+        document.getElementById(id)?.addEventListener('click', function (e) {
+            if (e.target === this) closeShiftModals();
+        });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeShiftModals();
+    });
+</script>

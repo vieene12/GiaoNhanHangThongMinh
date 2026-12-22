@@ -1,11 +1,12 @@
 -- ============================================================================
--- SMARTDELIVERY (SDMS) - FULL SQL SERVER DATABASE SCRIPT (SCHEMA HIỆN TẠI)
+-- SMARTDELIVERY (SDMS) - FULL SQL SERVER DATABASE SCRIPT (SCHEMA + SEED DATA)
 -- Đồng bộ 100% theo mô hình hiện tại (27 EF Core Migrations, mới nhất: 20261217131911_LinkRouteToWarehouse)
+-- Đã bao gồm đầy đủ dữ liệu danh mục & dữ liệu vận hành mẫu (idempotent IF NOT EXISTS).
 -- Không chứa mật khẩu cứng. Chạy trực tiếp trên SQL Server / SQLEXPRESS.
 --
--- HƯỚNG DẪN KHỞI TẠO SAU KHI CHẠY SCRIPT:
+-- HƯỚNG DẪN KHỞI TẠO TÀI KHOẢN ĐĂNG NHẬP SAU KHI CHẠY SCRIPT:
 --   1. Tạo tài khoản Admin đầu tiên:  dotnet run -- --bootstrap-admin
---   2. (Tuỳ chọn) Tạo dữ liệu mẫu:    dotnet run -- --seed-demo
+--   2. (Tuỳ chọn) Tạo tài khoản demo: dotnet run -- --seed-demo
 -- ============================================================================
 
 SET ANSI_NULLS ON;
@@ -1062,4 +1063,287 @@ IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'202
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261210035421_CompleteCodFinancialLedger', N'10.0.16');
 IF NOT EXISTS (SELECT 1 FROM [__EFMigrationsHistory] WHERE [MigrationId] = N'20261217131911_LinkRouteToWarehouse')
     INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion]) VALUES (N'20261217131911_LinkRouteToWarehouse', N'10.0.16');
+GO
+
+
+-- ============================================================================
+-- PHẦN 3: DỮ LIỆU KHỞI TẠO DANH MỤC & DỮ LIỆU VẬN HÀNH MẪU (IDEMPOTENT)
+-- Toàn bộ câu lệnh đều kiểm tra IF NOT EXISTS để có thể chạy lại an toàn.
+-- ============================================================================
+
+-- 3.1 Vai trò hệ thống (ASP.NET Core Identity Roles)
+IF NOT EXISTS (SELECT 1 FROM [VaiTro] WHERE [TenVaiTroChuanHoa] = N'ADMIN')
+    INSERT INTO [VaiTro] ([MaVaiTro], [TenVaiTro], [TenVaiTroChuanHoa], [DauDongThoi])
+    VALUES (N'ROLE_ADMIN', N'Admin', N'ADMIN', N'role-admin-stamp-01');
+IF NOT EXISTS (SELECT 1 FROM [VaiTro] WHERE [TenVaiTroChuanHoa] = N'SHIPPER')
+    INSERT INTO [VaiTro] ([MaVaiTro], [TenVaiTro], [TenVaiTroChuanHoa], [DauDongThoi])
+    VALUES (N'ROLE_SHIPPER', N'Shipper', N'SHIPPER', N'role-shipper-stamp-01');
+IF NOT EXISTS (SELECT 1 FROM [VaiTro] WHERE [TenVaiTroChuanHoa] = N'CUSTOMER')
+    INSERT INTO [VaiTro] ([MaVaiTro], [TenVaiTro], [TenVaiTroChuanHoa], [DauDongThoi])
+    VALUES (N'ROLE_CUSTOMER', N'Customer', N'CUSTOMER', N'role-customer-stamp-01');
+GO
+
+-- 3.2 Nhóm hàng & Phân loại kiểm định kho (khớp WarehouseRules.Classifications)
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_THUONG')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_THUONG', N'Hàng thông thường', N'Hàng hóa tiêu chuẩn không yêu cầu điều kiện bảo quản đặc biệt');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_DEVO')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_DEVO', N'Hàng dễ vỡ', N'Gốm sứ, thủy tinh, màn hình cần chống sốc');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_LONG')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_LONG', N'Hàng chất lỏng', N'Mỹ phẩm, dung dịch, thực phẩm dạng lỏng cần niêm phong kín');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_CONGKENH')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_CONGKENH', N'Hàng cồng kềnh', N'Thiết bị gia dụng, nội thất kích thước lớn');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_GIATRI')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_GIATRI', N'Hàng giá trị cao', N'Điện thoại, laptop, linh kiện điện tử giá trị cao');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'XL_BAOQUAN')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'XL_BAOQUAN', N'Hàng cần điều kiện bảo quản đặc biệt', N'Dược phẩm, thực phẩm khô, thiết bị nhạy cảm nhiệt độ');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'DT')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'DT', N'Hàng Điện Tử', N'Điện thoại, Laptop, Máy tính bảng, Phụ kiện công nghệ');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'DV')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'DV', N'Hàng Dễ Vỡ', N'Gốm sứ trang trí, đồ thủy tinh pha lê');
+IF NOT EXISTS (SELECT 1 FROM [NhomHang] WHERE [MaNhomHang] = N'TC')
+    INSERT INTO [NhomHang] ([MaNhomHang], [TenNhomHang], [MoTa]) VALUES (N'TC', N'Hàng Cồng Kềnh', N'Thiết bị điện gia dụng kích thước lớn');
+GO
+
+-- 3.3 Kho bãi / Bưu cục trọng điểm 3 miền (KhoHang)
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K01')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K01', N'Kho Trung Chuyển Miền Nam (TP. HCM)', N'55 Lê Lợi, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh', 5000.00, 10000, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K02')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K02', N'Kho Trung Chuyển Miền Bắc (Hà Nội)', N'202 Cầu Giấy, Phường Quan Hoa, Quận Cầu Giấy, Hà Nội', 4500.00, 9000, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K03')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K03', N'Kho Trung Chuyển Miền Trung (Đà Nẵng)', N'120 Nguyễn Văn Linh, Quận Hải Châu, Đà Nẵng', 3200.00, 6500, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K04')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K04', N'Kho Bưu Cục Cần Thơ', N'88 Đường 30/4, Quận Ninh Kiều, Cần Thơ', 2200.00, 4500, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K05')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K05', N'Kho Bưu Cục Hải Phòng', N'45 Lạch Tray, Quận Ngô Quyền, Hải Phòng', 2400.00, 5000, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K06')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K06', N'Kho Bưu Cục Bình Dương', N'230 Đại lộ Bình Dương, TP. Thủ Dầu Một, Bình Dương', 2800.00, 6000, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K07')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K07', N'Kho Bưu Cục Đồng Nai', N'15 Phạm Văn Thuận, TP. Biên Hòa, Đồng Nai', 2600.00, 5500, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [KhoHang] WHERE [MaKhoHang] = N'K08')
+    INSERT INTO [KhoHang] ([MaKhoHang], [TenKho], [DiaChiKho], [DienTichKho], [SucChuaKho], [TrangThai])
+    VALUES (N'K08', N'Kho Bưu Cục Thừa Thiên Huế', N'32 Hùng Vương, TP. Huế, Thừa Thiên Huế', 1800.00, 3500, N'Hoạt động');
+GO
+
+-- 3.4 Tuyến giao hàng (TuyenGiao — liên kết khóa ngoại MaKhoHang)
+IF NOT EXISTS (SELECT 1 FROM [TuyenGiao] WHERE [MaTuyen] = N'TG01')
+    INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa], [MaKhoHang])
+    VALUES (N'TG01', N'Tuyến Quận 1 - Trung tâm TP. HCM', N'Quận 1, TP. Hồ Chí Minh', N'Phụ trách các trục Lê Lợi, Nguyễn Huệ, Đồng Khởi, Hàm Nghi', N'K01');
+IF NOT EXISTS (SELECT 1 FROM [TuyenGiao] WHERE [MaTuyen] = N'TG02')
+    INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa], [MaKhoHang])
+    VALUES (N'TG02', N'Tuyến Thủ Đức - Bình Thạnh', N'TP. Thủ Đức & Bình Thạnh, TP. HCM', N'Tuyến giao khu Đông TP. Hồ Chí Minh', N'K01');
+IF NOT EXISTS (SELECT 1 FROM [TuyenGiao] WHERE [MaTuyen] = N'TG03')
+    INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa], [MaKhoHang])
+    VALUES (N'TG03', N'Tuyến Cầu Giấy - Đống Đa', N'Cầu Giấy, Hà Nội', N'Tuyến giao nội thành khu Tây Hà Nội', N'K02');
+IF NOT EXISTS (SELECT 1 FROM [TuyenGiao] WHERE [MaTuyen] = N'TG04')
+    INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa], [MaKhoHang])
+    VALUES (N'TG04', N'Tuyến Hải Châu - Thanh Khê', N'Hải Châu, Đà Nẵng', N'Tuyến giao trung tâm TP. Đà Nẵng', N'K03');
+IF NOT EXISTS (SELECT 1 FROM [TuyenGiao] WHERE [MaTuyen] = N'TG05')
+    INSERT INTO [TuyenGiao] ([MaTuyen], [TenTuyen], [KhuVuc], [MoTa], [MaKhoHang])
+    VALUES (N'TG05', N'Tuyến Ninh Kiều - Cần Thơ', N'Ninh Kiều, Cần Thơ', N'Tuyến giao khu vực trung tâm Cần Thơ', N'K04');
+GO
+
+-- 3.5 Ca làm việc (CaLamViec)
+IF NOT EXISTS (SELECT 1 FROM [CaLamViec] WHERE [MaCa] = N'CA_SANG')
+    INSERT INTO [CaLamViec] ([MaCa], [TenCa], [GioBatDau], [GioKetThuc])
+    VALUES (N'CA_SANG', N'Ca Sáng (08:00 - 12:00)', '2026-01-01T08:00:00', '2026-01-01T12:00:00');
+IF NOT EXISTS (SELECT 1 FROM [CaLamViec] WHERE [MaCa] = N'CA_CHIEU')
+    INSERT INTO [CaLamViec] ([MaCa], [TenCa], [GioBatDau], [GioKetThuc])
+    VALUES (N'CA_CHIEU', N'Ca Chiều (13:00 - 17:00)', '2026-01-01T13:00:00', '2026-01-01T17:00:00');
+IF NOT EXISTS (SELECT 1 FROM [CaLamViec] WHERE [MaCa] = N'CA_TOI')
+    INSERT INTO [CaLamViec] ([MaCa], [TenCa], [GioBatDau], [GioKetThuc])
+    VALUES (N'CA_TOI', N'Ca Tối (18:00 - 22:00)', '2026-01-01T18:00:00', '2026-01-01T22:00:00');
+GO
+
+-- 3.6 Danh mục Hàng hóa mẫu (HangHoa)
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_DT_01')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_DT_01', N'DT', N'iPhone 15 Pro Max', N'Cái', 0.25, N'16 x 8 x 2 cm', N'Điện thoại thông minh nguyên seal');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_DT_02')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_DT_02', N'DT', N'Laptop Dell XPS 15', N'Cái', 1.96, N'35 x 24 x 3 cm', N'Máy tính xách tay kèm sạc');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_DT_03')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_DT_03', N'DT', N'Tai nghe AirPods Pro', N'Hộp', 0.15, N'10 x 10 x 5 cm', N'Phụ kiện âm thanh không dây');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_DV_01')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_DV_01', N'DV', N'Bộ ấm chén Bát Tràng', N'Bộ', 1.40, N'30 x 20 x 15 cm', N'Gốm sứ dễ vỡ đã bọc chống sốc');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_DV_02')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_DV_02', N'DV', N'Bình hoa thủy tinh', N'Cái', 0.90, N'15 x 15 x 28 cm', N'Thủy tinh trang trí dễ vỡ');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_TC_01')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_TC_01', N'TC', N'Lò vi sóng Sharp 23L', N'Chiếc', 12.50, N'51 x 38 x 30 cm', N'Thiết bị gia dụng nguyên thùng');
+IF NOT EXISTS (SELECT 1 FROM [HangHoa] WHERE [MaHangHoa] = N'HH_TH_01')
+    INSERT INTO [HangHoa] ([MaHangHoa], [MaNhomHang], [TenHangHoa], [DonViTinh], [KhoiLuong], [KichThuoc], [MoTaChiTiet])
+    VALUES (N'HH_TH_01', N'XL_THUONG', N'Áo khoác thời trang', N'Cái', 0.60, N'30 x 25 x 5 cm', N'Hàng may mặc tiêu chuẩn');
+GO
+
+-- 3.7 Hồ sơ Nhân viên mẫu (NhanVien — UserId để NULL để không nhúng mật khẩu cứng)
+IF NOT EXISTS (SELECT 1 FROM [NhanVien] WHERE [MaNhanVien] = N'NV001')
+    INSERT INTO [NhanVien] ([MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId])
+    VALUES (N'NV001', N'Nguyễn Quản Trị', N'Nam', '1992-05-15', N'Admin', N'0901000001', N'55 Lê Lợi, Quận 1, TP. HCM', N'admin@sdms.com', N'Đang làm việc', NULL);
+IF NOT EXISTS (SELECT 1 FROM [NhanVien] WHERE [MaNhanVien] = N'NV002')
+    INSERT INTO [NhanVien] ([MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId])
+    VALUES (N'NV002', N'Nguyễn Văn Shipper', N'Nam', '1995-08-20', N'Shipper', N'0901000002', N'120 Điện Biên Phủ, Bình Thạnh, TP. HCM', N'shipper1@sdms.com', N'Đang làm việc', NULL);
+IF NOT EXISTS (SELECT 1 FROM [NhanVien] WHERE [MaNhanVien] = N'NV003')
+    INSERT INTO [NhanVien] ([MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId])
+    VALUES (N'NV003', N'Trần Văn Bưu Tá', N'Nam', '1996-03-12', N'Shipper', N'0901000003', N'88 Xuân Thủy, Cầu Giấy, Hà Nội', N'shipper2@sdms.com', N'Đang làm việc', NULL);
+IF NOT EXISTS (SELECT 1 FROM [NhanVien] WHERE [MaNhanVien] = N'NV004')
+    INSERT INTO [NhanVien] ([MaNhanVien], [HoTen], [GioiTinh], [NgaySinh], [ChucVu], [SoDienThoai], [DiaChi], [Email], [TrangThaiLamViec], [UserId])
+    VALUES (N'NV004', N'Lê Minh Trung Chuyển', N'Nam', '1994-11-02', N'Shipper', N'0901000004', N'45 Nguyễn Văn Linh, Hải Châu, Đà Nẵng', N'shipper3@sdms.com', N'Đang làm việc', NULL);
+GO
+
+-- 3.8 Hồ sơ Khách hàng mẫu (KhachHang)
+IF NOT EXISTS (SELECT 1 FROM [KhachHang] WHERE [MaKhachHang] = N'KH001')
+    INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])
+    VALUES (N'KH001', N'Lê Thị Minh Anh', N'0912345678', N'456 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh', N'minhanh@example.com', NULL);
+IF NOT EXISTS (SELECT 1 FROM [KhachHang] WHERE [MaKhachHang] = N'KH002')
+    INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])
+    VALUES (N'KH002', N'Nguyễn Văn Long', N'0938472910', N'18 Tôn Đức Thắng, Quận 1, TP. Hồ Chí Minh', N'longnv@example.com', NULL);
+IF NOT EXISTS (SELECT 1 FROM [KhachHang] WHERE [MaKhachHang] = N'KH003')
+    INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])
+    VALUES (N'KH003', N'Hoàng Bích Ngọc', N'0977112233', N'12 Xuân Thủy, Quận Cầu Giấy, Hà Nội', N'ngochb@example.com', NULL);
+IF NOT EXISTS (SELECT 1 FROM [KhachHang] WHERE [MaKhachHang] = N'KH004')
+    INSERT INTO [KhachHang] ([MaKhachHang], [HoTen], [SoDienThoai], [DiaChi], [Email], [UserId])
+    VALUES (N'KH004', N'Phạm Minh Hoàng', N'0908123456', N'75 Bạch Đằng, Quận Hải Châu, Đà Nẵng', N'hoangpm@example.com', NULL);
+GO
+
+-- 3.9 Phân công Kho, Tuyến & Ca làm việc cho Shipper
+IF NOT EXISTS (SELECT 1 FROM [PhanCongKho] WHERE [MaPhanCongKho] = N'PCK001')
+    INSERT INTO [PhanCongKho] ([MaPhanCongKho], [MaNhanVien], [MaKhoHang], [NgayBatDau], [NgayKetThuc], [TrangThai])
+    VALUES (N'PCK001', N'NV002', N'K01', '2026-12-01T00:00:00', NULL, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [PhanCongKho] WHERE [MaPhanCongKho] = N'PCK002')
+    INSERT INTO [PhanCongKho] ([MaPhanCongKho], [MaNhanVien], [MaKhoHang], [NgayBatDau], [NgayKetThuc], [TrangThai])
+    VALUES (N'PCK002', N'NV003', N'K02', '2026-12-01T00:00:00', NULL, N'Hoạt động');
+IF NOT EXISTS (SELECT 1 FROM [PhanCongKho] WHERE [MaPhanCongKho] = N'PCK003')
+    INSERT INTO [PhanCongKho] ([MaPhanCongKho], [MaNhanVien], [MaKhoHang], [NgayBatDau], [NgayKetThuc], [TrangThai])
+    VALUES (N'PCK003', N'NV004', N'K03', '2026-12-01T00:00:00', NULL, N'Hoạt động');
+
+IF NOT EXISTS (SELECT 1 FROM [PhanCongTuyen] WHERE [MaPhanCongTuyen] = N'PCT001')
+    INSERT INTO [PhanCongTuyen] ([MaPhanCongTuyen], [MaNhanVien], [MaTuyen], [NgayBatDau], [NgayKetThuc])
+    VALUES (N'PCT001', N'NV002', N'TG01', '2026-12-01T00:00:00', NULL);
+IF NOT EXISTS (SELECT 1 FROM [PhanCongTuyen] WHERE [MaPhanCongTuyen] = N'PCT002')
+    INSERT INTO [PhanCongTuyen] ([MaPhanCongTuyen], [MaNhanVien], [MaTuyen], [NgayBatDau], [NgayKetThuc])
+    VALUES (N'PCT002', N'NV003', N'TG03', '2026-12-01T00:00:00', NULL);
+IF NOT EXISTS (SELECT 1 FROM [PhanCongTuyen] WHERE [MaPhanCongTuyen] = N'PCT003')
+    INSERT INTO [PhanCongTuyen] ([MaPhanCongTuyen], [MaNhanVien], [MaTuyen], [NgayBatDau], [NgayKetThuc])
+    VALUES (N'PCT003', N'NV004', N'TG04', '2026-12-01T00:00:00', NULL);
+
+IF NOT EXISTS (SELECT 1 FROM [PhanCongCa] WHERE [MaPhanCongCa] = N'PCC001')
+    INSERT INTO [PhanCongCa] ([MaPhanCongCa], [MaCa], [MaNhanVien], [NgayLam], [TrangThai], [GioVaoThucTe], [GioRaThucTe], [GioiHanKhoiLuong])
+    VALUES (N'PCC001', N'CA_SANG', N'NV002', '2026-12-20T00:00:00', N'Đã hoàn thành', '2026-12-20T07:55:00', '2026-12-20T12:05:00', 80.00);
+IF NOT EXISTS (SELECT 1 FROM [PhanCongCa] WHERE [MaPhanCongCa] = N'PCC002')
+    INSERT INTO [PhanCongCa] ([MaPhanCongCa], [MaCa], [MaNhanVien], [NgayLam], [TrangThai], [GioVaoThucTe], [GioRaThucTe], [GioiHanKhoiLuong])
+    VALUES (N'PCC002', N'CA_SANG', N'NV002', '2026-12-22T00:00:00', N'Đang làm việc', '2026-12-22T08:00:00', NULL, 80.00);
+IF NOT EXISTS (SELECT 1 FROM [PhanCongCa] WHERE [MaPhanCongCa] = N'PCC003')
+    INSERT INTO [PhanCongCa] ([MaPhanCongCa], [MaCa], [MaNhanVien], [NgayLam], [TrangThai], [GioVaoThucTe], [GioRaThucTe], [GioiHanKhoiLuong])
+    VALUES (N'PCC003', N'CA_CHIEU', N'NV003', '2026-12-22T00:00:00', N'Đã phân công', NULL, NULL, 75.00);
+GO
+
+-- 3.10 Đơn hàng mẫu đa trạng thái (DonHang)
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260001')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [KhoiLuongThucTe], [KhoiLuongTinhCuoc], [PhiTamTinh], [PhiChinhThuc], [TrangThaiXacNhanPhi], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [MaPhanLoaiHang], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao])
+    VALUES (N'DH20260001', N'KH001', N'Trần Quốc Bảo', N'0903111222', N'123 Lê Lợi, Quận 1, TP. Hồ Chí Minh', N'123 Lê Lợi', N'TP. Hồ Chí Minh', 0.25, 22000, 0.25, 0.25, 0.25, 22000, 22000, N'Không cần xác nhận', 1, 1, 0, N'XL_GIATRI', 1500000, N'COD', N'Giao hàng thành công', '2026-12-20T17:00:00', '2026-12-20T10:30:00', '2026-12-19T09:00:00');
+
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260002')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [KhoiLuongThucTe], [KhoiLuongTinhCuoc], [PhiTamTinh], [PhiChinhThuc], [TrangThaiXacNhanPhi], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [MaPhanLoaiHang], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao])
+    VALUES (N'DH20260002', N'KH002', N'Phạm Thanh Trúc', N'0903222333', N'88 Đồng Khởi, Quận 1, TP. Hồ Chí Minh', N'88 Đồng Khởi', N'TP. Hồ Chí Minh', 1.40, 25000, 1.40, 1.40, 1.40, 25000, 25000, N'Không cần xác nhận', 1, 1, 0, N'XL_DEVO', 450000, N'COD', N'Đang giao', '2026-12-22T17:00:00', NULL, '2026-12-21T14:20:00');
+
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260003')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [KhoiLuongThucTe], [KhoiLuongTinhCuoc], [PhiTamTinh], [PhiChinhThuc], [TrangThaiXacNhanPhi], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [MaPhanLoaiHang], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao])
+    VALUES (N'DH20260003', N'KH001', N'Đặng Minh Quân', N'0903333444', N'45 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh', N'45 Nguyễn Huệ', N'TP. Hồ Chí Minh', 1.96, 28000, 1.96, 1.96, 1.96, 28000, 28000, N'Không cần xác nhận', 1, 0, 0, N'XL_GIATRI', 0, N'Chuyển khoản', N'Trong kho', '2026-12-23T17:00:00', NULL, '2026-12-22T08:15:00');
+
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260004')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [KhoiLuongThucTe], [KhoiLuongTinhCuoc], [PhiTamTinh], [PhiChinhThuc], [TrangThaiXacNhanPhi], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [MaPhanLoaiHang], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [NgayHoanThanh], [ThoiGianTao])
+    VALUES (N'DH20260004', N'KH003', N'Vũ Hải Nam', N'0903444555', N'202 Cầu Giấy, Quận Cầu Giấy, Hà Nội', N'202 Cầu Giấy', N'Hà Nội', 12.50, 95000, 10.00, 12.50, 12.50, 80000, 95000, N'Chờ khách xác nhận', 1, 0, 0, N'XL_CONGKENH', 1200000, N'COD', N'Chờ xác nhận phí', '2026-12-24T17:00:00', NULL, '2026-12-22T09:00:00');
+
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260005')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [PhiTamTinh], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [ThoiGianTao])
+    VALUES (N'DH20260005', N'KH004', N'Ngô Lan Phương', N'0903555666', N'150 Lê Duẩn, Quận Hải Châu, Đà Nẵng', N'150 Lê Duẩn', N'Đà Nẵng', 0.60, 22000, 0.60, 22000, 0, 0, 0, 320000, N'COD', N'Mới tạo', '2026-12-25T17:00:00', '2026-12-22T10:30:00');
+
+IF NOT EXISTS (SELECT 1 FROM [DonHang] WHERE [MaDonHang] = N'DH20260006')
+    INSERT INTO [DonHang] ([MaDonHang], [MaKhachHang], [TenNguoiNhan], [SoDienThoaiNguoiNhan], [DiaChiNguoiNhan], [AddressDetail], [ProvinceName], [TongKhoiLuong], [PhiGiaoHang], [KhoiLuongKhaiBao], [KhoiLuongThucTe], [KhoiLuongTinhCuoc], [PhiTamTinh], [PhiChinhThuc], [TrangThaiXacNhanPhi], [PhienBanPhi], [SoLanGiaoKhach], [MienPhiHoan], [MaPhanLoaiHang], [SoTienCOD], [HinhThucThanhToan], [TrangThaiDonHang], [NgayGiaoDuKien], [ThoiGianTao])
+    VALUES (N'DH20260006', N'KH002', N'Lê Gia Huy', N'0903666777', N'75 Nguyễn Văn Linh, Quận Hải Châu, Đà Nẵng', N'75 Nguyễn Văn Linh', N'Đà Nẵng', 0.90, 32000, 0.90, 0.90, 0.90, 32000, 32000, N'Không cần xác nhận', 1, 0, 0, N'XL_DEVO', 580000, N'COD', N'Đang chuyển kho', '2026-12-24T17:00:00', '2026-12-21T16:00:00');
+GO
+
+-- 3.11 Chi tiết đơn hàng (ChiTietDonHang)
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_DT_01' AND [MaDonHang] = N'DH20260001')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_DT_01', N'DH20260001', 1, N'Nguyên vẹn');
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_DV_01' AND [MaDonHang] = N'DH20260002')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_DV_01', N'DH20260002', 1, N'Bọc chống sốc kỹ');
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_DT_02' AND [MaDonHang] = N'DH20260003')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_DT_02', N'DH20260003', 1, N'Nguyên hộp');
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_TC_01' AND [MaDonHang] = N'DH20260004')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_TC_01', N'DH20260004', 1, N'Nguyên thùng xốp');
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_TH_01' AND [MaDonHang] = N'DH20260005')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_TH_01', N'DH20260005', 1, N'Đóng túi niêm phong');
+IF NOT EXISTS (SELECT 1 FROM [ChiTietDonHang] WHERE [MaHangHoa] = N'HH_DV_02' AND [MaDonHang] = N'DH20260006')
+    INSERT INTO [ChiTietDonHang] ([MaHangHoa], [MaDonHang], [SoLuong], [TinhTrangHangHoa]) VALUES (N'HH_DV_02', N'DH20260006', 1, N'Đóng thùng chống sốc');
+GO
+
+-- 3.12 Kiểm định, Nhập kho & Tồn kho (KiemDinhHang, NhapKho, TonKho)
+IF NOT EXISTS (SELECT 1 FROM [KiemDinhHang] WHERE [MaKiemDinh] = N'KD20260001')
+    INSERT INTO [KiemDinhHang] ([MaKiemDinh], [MaDonHang], [MaNhanVien], [MaKhoHang], [MaPhanLoaiHang], [SoKien], [KhoiLuong], [KetQua], [BaoBi], [TinhTrang], [GhiChu], [LuuYXuLy], [DaGiuHang], [PhienBan], [ThoiGian], [PhiChinhThuc])
+    VALUES (N'KD20260001', N'DH20260003', N'NV001', N'K01', N'XL_GIATRI', 1, 1.96, N'Đạt', N'Nguyên vẹn', N'Bình thường', N'Đủ kiện, đúng khối lượng khai báo', N'Hàng giá trị cao, bàn giao tận tay', 1, 1, '2026-12-22T08:30:00', 28000);
+IF NOT EXISTS (SELECT 1 FROM [KiemDinhHang] WHERE [MaKiemDinh] = N'KD20260002')
+    INSERT INTO [KiemDinhHang] ([MaKiemDinh], [MaDonHang], [MaNhanVien], [MaKhoHang], [MaPhanLoaiHang], [SoKien], [KhoiLuong], [KetQua], [BaoBi], [TinhTrang], [GhiChu], [LuuYXuLy], [DaGiuHang], [PhienBan], [ThoiGian], [PhiChinhThuc])
+    VALUES (N'KD20260002', N'DH20260004', N'NV001', N'K02', N'XL_CONGKENH', 1, 12.50, N'Đạt', N'Nguyên vẹn', N'Bình thường', N'Cân thực tế tăng 2.5kg so với khai báo', N'Chờ khách xác nhận cước phí mới', 1, 1, '2026-12-22T09:20:00', 95000);
+
+IF NOT EXISTS (SELECT 1 FROM [NhapKho] WHERE [MaNhapKho] = N'NK20260001')
+    INSERT INTO [NhapKho] ([MaNhapKho], [MaDonHang], [MaKhoHang], [MaNhanVien], [ThoiGianNhap], [ViTriLuuTru], [TrangThaiKho], [KhoiLuongThucTe], [SoLuongKienHang], [TinhTrangDonHang])
+    VALUES (N'NK20260001', N'DH20260003', N'K01', N'NV001', '2026-12-22T08:35:00', N'Kệ A1-01', N'Đã nhập kho', 1.96, 1, N'Nguyên vẹn');
+IF NOT EXISTS (SELECT 1 FROM [NhapKho] WHERE [MaNhapKho] = N'NK20260002')
+    INSERT INTO [NhapKho] ([MaNhapKho], [MaDonHang], [MaKhoHang], [MaNhanVien], [ThoiGianNhap], [ViTriLuuTru], [TrangThaiKho], [KhoiLuongThucTe], [SoLuongKienHang], [TinhTrangDonHang])
+    VALUES (N'NK20260002', N'DH20260004', N'K02', N'NV001', '2026-12-22T09:25:00', N'Kệ B2-04', N'Chờ xác nhận phí', 12.50, 1, N'Nguyên thùng');
+
+IF NOT EXISTS (SELECT 1 FROM [TonKho] WHERE [MaKhoHang] = N'K01' AND [MaDonHang] = N'DH20260003')
+    INSERT INTO [TonKho] ([MaKhoHang], [MaDonHang], [SoLuongKienHang], [KhoiLuongThucTe], [ViTriLuuTru], [TrangThai], [ThoiGianCapNhat])
+    VALUES (N'K01', N'DH20260003', 1, 1.96, N'Kệ A1-01', N'Trong kho', '2026-12-22T08:35:00');
+IF NOT EXISTS (SELECT 1 FROM [TonKho] WHERE [MaKhoHang] = N'K02' AND [MaDonHang] = N'DH20260004')
+    INSERT INTO [TonKho] ([MaKhoHang], [MaDonHang], [SoLuongKienHang], [KhoiLuongThucTe], [ViTriLuuTru], [TrangThai], [ThoiGianCapNhat])
+    VALUES (N'K02', N'DH20260004', 1, 12.50, N'Kệ B2-04', N'Tạm giữ', '2026-12-22T09:25:00');
+GO
+
+-- 3.13 Đợt giao hàng, Hành trình giao, Xuất kho & Lệnh chuyển kho
+IF NOT EXISTS (SELECT 1 FROM [DotGiaoHang] WHERE [MaDotGiaoHang] = N'DOT20260001')
+    INSERT INTO [DotGiaoHang] ([MaDotGiaoHang], [MaPhanCongCa], [SoThuTu], [TrangThai], [ThoiGianMo], [ThoiGianXuatPhat], [ThoiGianDong])
+    VALUES (N'DOT20260001', N'PCC001', 1, N'Đã đóng', '2026-12-20T08:00:00', '2026-12-20T08:30:00', '2026-12-20T12:00:00');
+IF NOT EXISTS (SELECT 1 FROM [DotGiaoHang] WHERE [MaDotGiaoHang] = N'DOT20260002')
+    INSERT INTO [DotGiaoHang] ([MaDotGiaoHang], [MaPhanCongCa], [SoThuTu], [TrangThai], [ThoiGianMo], [ThoiGianXuatPhat], [ThoiGianDong])
+    VALUES (N'DOT20260002', N'PCC002', 1, N'Đang giao', '2026-12-22T08:05:00', '2026-12-22T08:40:00', NULL);
+
+IF NOT EXISTS (SELECT 1 FROM [HanhTrinhDonHang] WHERE [MaHanhTrinh] = N'HT20260001')
+    INSERT INTO [HanhTrinhDonHang] ([MaHanhTrinh], [LoaiNhiemVu], [LanGiao], [NguoiNhanThucTe], [MaDonHang], [MaNhanVien], [MaDotGiaoHang], [MaTuyen], [ThoiGianTiepNhan], [ThoiGianNhanHang], [SoKienThucNhan], [ThoiGianHoanThanh], [TrangThai], [ViTriHienTai])
+    VALUES (N'HT20260001', N'GiaoKhach', 1, N'Trần Quốc Bảo', N'DH20260001', N'NV002', N'DOT20260001', N'TG01', '2026-12-20T08:10:00', '2026-12-20T08:20:00', 1, '2026-12-20T10:30:00', N'Giao hàng thành công', N'123 Lê Lợi, Quận 1, TP. Hồ Chí Minh');
+IF NOT EXISTS (SELECT 1 FROM [HanhTrinhDonHang] WHERE [MaHanhTrinh] = N'HT20260002')
+    INSERT INTO [HanhTrinhDonHang] ([MaHanhTrinh], [LoaiNhiemVu], [LanGiao], [MaDonHang], [MaNhanVien], [MaDotGiaoHang], [MaTuyen], [ThoiGianTiepNhan], [ThoiGianNhanHang], [SoKienThucNhan], [TrangThai], [ViTriHienTai])
+    VALUES (N'HT20260002', N'GiaoKhach', 1, N'DH20260002', N'NV002', N'DOT20260002', N'TG01', '2026-12-22T08:15:00', '2026-12-22T08:30:00', 1, N'Đang giao', N'Khu vực Quận 1, TP. Hồ Chí Minh');
+
+IF NOT EXISTS (SELECT 1 FROM [XuatKho] WHERE [MaXuatKho] = N'XK20260001')
+    INSERT INTO [XuatKho] ([MaXuatKho], [GhiChu], [MaDonHang], [MaKhoHang], [MaNhanVien], [MaHanhTrinh], [MaLenhChuyen], [ThoiGianXuat], [SoLuongKienHang], [TrangThai])
+    VALUES (N'XK20260001', N'Xuất kho bàn giao Shipper đợt 1', N'DH20260002', N'K01', N'NV001', N'HT20260002', NULL, '2026-12-22T08:25:00', 1, N'Đã bàn giao');
+
+IF NOT EXISTS (SELECT 1 FROM [LenhChuyenKho] WHERE [MaLenhChuyen] = N'LCK20260001')
+    INSERT INTO [LenhChuyenKho] ([MaLenhChuyen], [MaDonHang], [MaKhoNguon], [MaKhoDich], [MaShipperLienKho], [MaPhanCongCa], [MaNguoiTao], [SoThuTuChang], [ThoiGianTao], [TrangThai], [GhiChu], [SoKienXuat], [ThoiGianXuatKho], [MaNguoiXuatKho])
+    VALUES (N'LCK20260001', N'DH20260006', N'K01', N'K03', N'NV004', N'PCC002', N'NV001', 1, '2026-12-21T16:30:00', N'Đang vận chuyển', N'Trung chuyển chặng TP. HCM -> Đà Nẵng', 1, '2026-12-21T17:00:00', N'NV001');
+GO
+
+-- 3.14 Thanh toán COD & Nhật ký hệ thống (ThanhToan, NhatKyHeThong)
+IF NOT EXISTS (SELECT 1 FROM [ThanhToan] WHERE [MaThanhToan] = N'TT20260001')
+    INSERT INTO [ThanhToan] ([MaThanhToan], [CodExpected], [CodCollected], [CodJourneyId], [CodRevision], [MaDonHang], [MaShipper], [SoTienThanhToan], [PhuongThucThanhToan], [ThoiGianThanhToan], [TrangThaiThanhToan])
+    VALUES (N'TT20260001', 1500000, 1500000, N'HT20260001', 1, N'DH20260001', N'NV002', 1500000, N'COD', '2026-12-20T10:30:00', N'Shipper đã thu');
+
+IF NOT EXISTS (SELECT 1 FROM [NhatKyHeThong] WHERE [MaNhatKy] = N'NKHT0001')
+    INSERT INTO [NhatKyHeThong] ([MaNhatKy], [MaNhanVien], [HanhDong], [DuLieuTacDong], [ThoiGian])
+    VALUES (N'NKHT0001', N'NV001', N'Khởi tạo dữ liệu hệ thống', N'Danh mục 8 kho, 5 tuyến, 6 đơn hàng mẫu', '2026-12-22T08:00:00');
+IF NOT EXISTS (SELECT 1 FROM [NhatKyHeThong] WHERE [MaNhatKy] = N'NKHT0002')
+    INSERT INTO [NhatKyHeThong] ([MaNhatKy], [MaNhanVien], [HanhDong], [DuLieuTacDong], [ThoiGian])
+    VALUES (N'NKHT0002', N'NV001', N'Kiểm định & nhập kho', N'DH20260003 (K01), DH20260004 (K02)', '2026-12-22T09:25:00');
 GO

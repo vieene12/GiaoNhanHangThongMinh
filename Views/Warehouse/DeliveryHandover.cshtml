@@ -65,13 +65,12 @@
                             <span>Shipper từ chối: @journey.LyDoTuChoiNhan (@journey.SoKienTuChoiNhan kiện kiểm đếm). Admin cần đối chiếu, thu hồi trước khi kiểm định lại.</span>
                         </div>
                     }
-                    <span class="badge badge-warning">Chờ Shipper kiểm đếm nhận.</span>
-                    <form asp-action="RecallDeliveryExport" method="post" class="warehouse-form">
-                        <input type="hidden" name="maHanhTrinh" value="@journey.MaHanhTrinh" />
-                        <label>Số kiện nhập lại <input name="soKienThucNhan" type="number" min="0" max="100000" required /></label>
-                        <label>Ghi chú đối chiếu <textarea name="ghiChu" maxlength="255"></textarea></label>
-                        <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm">Thu hồi trước bàn giao</button>
-                    </form>
+                    <div style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start;">
+                        <span class="badge badge-warning">Chờ Shipper kiểm đếm nhận</span>
+                        <button type="button" class="sd-btn sd-btn-danger-outline sd-btn-sm" onclick="openRecallModal('@journey.MaHanhTrinh', '@journey.MaDonHang', @(count ?? 1))">
+                            <i class="fas fa-rotate-left" aria-hidden="true"></i> Thu hồi trước bàn giao
+                        </button>
+                    </div>
                 }
                 else if (heldByShipper && journey.SoKienThucNhan == null)
                 {
@@ -88,3 +87,59 @@
         </tbody>
     </table>
 </div>
+
+<!-- Modal Thu hồi xuất kho trước bàn giao -->
+<div id="recall-export-modal" class="sd-scan-overlay" hidden>
+    <div class="sd-scan-dialog" role="dialog" aria-modal="true" aria-labelledby="recall-export-title" style="max-width: 460px;">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-rotate-left" aria-hidden="true"></i>
+                <h3 id="recall-export-title">Thu hồi trước bàn giao</h3>
+            </div>
+            <button type="button" class="sd-scan-close" onclick="closeRecallModal()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="sd-scan-body">
+            <p style="margin: 0 0 1rem; font-size: 0.9rem; color: var(--sd-ink-muted);">
+                Đơn hàng: <strong id="recall-order-label" class="sd-mono" style="color: var(--sd-primary);"></strong>
+            </p>
+            <form asp-action="RecallDeliveryExport" method="post" onsubmit="return confirm('Xác nhận thu hồi phiếu xuất và nhập lại hàng về kho?');">
+                <input type="hidden" name="maHanhTrinh" id="recall-journey-id" />
+                <div style="margin-bottom: 1rem;">
+                    <label for="recall-count" class="sd-field-label">Số kiện nhập lại kho</label>
+                    <input id="recall-count" name="soKienThucNhan" type="number" inputmode="numeric" min="0" max="100000" class="form-control sd-mono" required />
+                </div>
+                <div style="margin-bottom: 1.25rem;">
+                    <label for="recall-note" class="sd-field-label">Ghi chú đối chiếu</label>
+                    <textarea id="recall-note" name="ghiChu" maxlength="255" class="form-control" rows="3" placeholder="Nhập lý do thu hồi hoặc ghi chú kiểm đếm..."></textarea>
+                </div>
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                    <button type="button" class="sd-btn sd-btn-outline" onclick="closeRecallModal()">Hủy</button>
+                    <button type="submit" class="sd-btn sd-btn-danger-outline">Xác nhận thu hồi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function openRecallModal(journeyId, orderId, defaultCount) {
+        document.getElementById('recall-journey-id').value = journeyId;
+        document.getElementById('recall-order-label').textContent = orderId + ' (' + journeyId + ')';
+        document.getElementById('recall-count').value = defaultCount ?? 1;
+        document.getElementById('recall-note').value = '';
+        document.getElementById('recall-export-modal').hidden = false;
+        setTimeout(() => document.getElementById('recall-count')?.focus(), 50);
+    }
+    function closeRecallModal() {
+        const modal = document.getElementById('recall-export-modal');
+        if (modal) modal.hidden = true;
+    }
+    document.getElementById('recall-export-modal')?.addEventListener('click', function (e) {
+        if (e.target === this) closeRecallModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeRecallModal();
+    });
+</script>

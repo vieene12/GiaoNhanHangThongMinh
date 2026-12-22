@@ -100,19 +100,19 @@
                 </label>
             </div>
 
+            <div id="cod-section" class="sd-upd-field">
+                <label for="upd-cod" class="sd-field-label">Số tiền thu hộ (COD) cần thu - VNĐ</label>
+                <input id="upd-cod" type="number" class="form-control sd-mono sd-tabular" style="font-size: 1.1rem; font-weight: 700; background: var(--sd-bg);" value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? 0 : Model.DonHang?.SoTienCOD)" readonly />
+            </div>
+
             <div class="sd-upd-field">
                 <label for="actual-cod" class="sd-field-label">COD thực thu (nhập rõ số tiền khi giao thành công đơn có COD; không thu khi hoàn/giao thất bại)</label>
-                <input name="codThucThu" type="number" min="0" max="1000000000" step="0.01" id="actual-cod" class="form-control sd-mono sd-tabular" />
+                <input name="codThucThu" type="number" inputmode="numeric" min="0" max="1000000000" step="0.01" id="actual-cod" class="form-control sd-mono sd-tabular" />
             </div>
 
             <div class="sd-upd-field">
                 <label for="actual-recipient" class="sd-field-label">Người thực nhận (bắt buộc khi thành công)</label>
                 <input name="nguoiNhanThucTe" id="actual-recipient" maxlength="100" required class="form-control" />
-            </div>
-
-            <div id="cod-section" class="sd-upd-field">
-                <label for="upd-cod" class="sd-field-label">Số tiền thu hộ (COD) - VNĐ</label>
-                <input id="upd-cod" type="number" class="form-control sd-mono sd-tabular" style="font-size: 1.1rem; font-weight: 700; background: var(--sd-bg);" value="@(SDMS.Services.DeliveryTaskKind.IsReturn(Model) ? 0 : Model.DonHang?.SoTienCOD)" readonly />
             </div>
 
             <div class="sd-upd-field">
@@ -122,7 +122,7 @@
 
             <div class="sd-upd-field">
                 <label for="upd-proofImageFile" class="sd-field-label">Ảnh minh chứng thực tế</label>
-                <input id="upd-proofImageFile" type="file" name="proofImageFile" required accept="image/jpeg,image/png,image/webp" class="form-control" />
+                <input id="upd-proofImageFile" type="file" name="proofImageFile" required accept="image/jpeg,image/png,image/webp" capture="environment" class="form-control" />
                 <span style="display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--sd-ink-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc cho kết quả giao và hoàn hàng.</span>
             </div>
 

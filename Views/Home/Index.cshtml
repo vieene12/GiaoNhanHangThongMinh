@@ -218,7 +218,10 @@
                             <i class="fas fa-plus" aria-hidden="true"></i> Tạo đơn hàng mới
                         </a>
                         <a asp-controller="Customer" asp-action="Orders" class="sd-portal-hub-link">
-                            <i class="fas fa-list-ul" aria-hidden="true"></i> Lịch sử gửi hàng
+                            <i class="fas fa-list-ul" aria-hidden="true"></i> Quản lý đơn hàng
+                        </a>
+                        <a asp-controller="Customer" asp-action="Fees" class="sd-portal-hub-link">
+                            <i class="fas fa-receipt" aria-hidden="true"></i> Duyệt cước phí
                         </a>
                     </div>
                 </div>
@@ -226,14 +229,17 @@
                 <div class="sd-portal-hub-card">
                     <div class="sd-portal-hub-head">
                         <span class="sd-adm-quick-ico"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
-                        <h3>Thống kê &amp; Đối soát</h3>
+                        <h3>Đối soát &amp; Phân tích</h3>
                     </div>
                     <div class="sd-portal-hub-links">
-                        <a asp-controller="Customer" asp-action="Index" class="sd-portal-hub-link">
-                            <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Thống kê &amp; Báo cáo
+                        <a asp-controller="Cod" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-money-bill-wave" aria-hidden="true"></i> Đối soát COD
                         </a>
-                        <a asp-controller="Home" asp-action="Pricing" class="sd-portal-hub-link">
-                            <i class="fas fa-calculator" aria-hidden="true"></i> Bảng giá &amp; Tính cước
+                        <a asp-controller="Customer" asp-action="Insights" class="sd-portal-hub-link">
+                            <i class="fas fa-chart-pie" aria-hidden="true"></i> Báo cáo &amp; Tối ưu
+                        </a>
+                        <a asp-controller="Customer" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-file-invoice-dollar" aria-hidden="true"></i> Tổng quan gửi hàng
                         </a>
                     </div>
                 </div>
@@ -241,14 +247,17 @@
                 <div class="sd-portal-hub-card">
                     <div class="sd-portal-hub-head">
                         <span class="sd-adm-quick-ico"><i class="fas fa-user-shield" aria-hidden="true"></i></span>
-                        <h3>Tài khoản</h3>
+                        <h3>Hỗ trợ &amp; Tài khoản</h3>
                     </div>
                     <div class="sd-portal-hub-links">
+                        <a asp-controller="CustomerAssistant" asp-action="Index" class="sd-portal-hub-link">
+                            <i class="fas fa-robot" aria-hidden="true"></i> Trợ lý AI hỗ trợ
+                        </a>
+                        <a asp-controller="Home" asp-action="Pricing" class="sd-portal-hub-link">
+                            <i class="fas fa-calculator" aria-hidden="true"></i> Bảng giá &amp; Tính cước
+                        </a>
                         <a asp-controller="Home" asp-action="Profile" class="sd-portal-hub-link">
                             <i class="fas fa-user-edit" aria-hidden="true"></i> Thông tin tài khoản
-                        </a>
-                        <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="sd-portal-hub-link">
-                            <i class="fas fa-weight-hanging" aria-hidden="true"></i> Biểu phí vượt cân
                         </a>
                     </div>
                 </div>

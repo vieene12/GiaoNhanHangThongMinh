@@ -364,58 +364,44 @@
         </div>
     </footer>
 
-    <!-- Pricing Selector Modal for Mobile -->
-    <div id="pricingModal" class="pricing-modal-overlay">
-        <div class="pricing-modal-card glass">
-            <button type="button" class="pricing-modal-close" id="closePricingModal" aria-label="Đóng hộp thoại">&times;</button>
-            <div class="pricing-modal-header">
-                <div class="pricing-modal-icon">
-                    <i class="fas fa-tags" aria-hidden="true"></i>
-                </div>
-                <h3>Chọn khu vực xem bảng giá</h3>
-                <p>Vui lòng lựa chọn nhóm biểu phí bên dưới để xem bảng cước vận chuyển chi tiết.</p>
-            </div>
-            <div class="pricing-modal-options">
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="co-ban" class="pricing-modal-option-card opt-red" id="btnPricingCoBan">
-                    <div class="opt-icon"><i class="fas fa-box-open" aria-hidden="true"></i></div>
-                    <div class="opt-details">
-                        <h4>Biểu phí cơ bản</h4>
-                        <p>Cước chính áp dụng cho hàng dưới 2kg</p>
-                    </div>
-                    <div class="opt-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></div>
-                </a>
-                <a asp-controller="Home" asp-action="Pricing" asp-route-tab="vuot-can" class="pricing-modal-option-card opt-blue" id="btnPricingVuotCan">
-                    <div class="opt-icon"><i class="fas fa-weight-hanging" aria-hidden="true"></i></div>
-                    <div class="opt-details">
-                        <h4>Hàng trên 2kg</h4>
-                        <p>Phụ phí vượt cân tính lũy tiến theo kg</p>
-                    </div>
-                    <div class="opt-arrow"><i class="fas fa-chevron-right" aria-hidden="true"></i></div>
-                </a>
-            </div>
-        </div>
-    </div>
-
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
     <script>
         // Sidebar responsive drawer control
-        document.getElementById('sidebar-toggle')?.addEventListener('click', function(e) {
-            e.stopPropagation();
-            document.querySelector('.sidebar')?.classList.toggle('open');
-        });
-
-        // Click outside side navigation to auto-close drawer on mobile
-        document.addEventListener('click', function(e) {
+        (function () {
+            const toggleBtn = document.getElementById('sidebar-toggle');
             const sidebar = document.querySelector('.sidebar');
-            const toggleBtn = e.target.closest ? e.target.closest('#sidebar-toggle') : null;
-            if (sidebar && sidebar.classList.contains('open') && !sidebar.contains(e.target) && !toggleBtn) {
-                sidebar.classList.remove('open');
+            if (!toggleBtn || !sidebar) return;
+
+            function setSidebarOpen(open) {
+                sidebar.classList.toggle('open', open);
+                toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
             }
-        });
+
+            toggleBtn.setAttribute('aria-expanded', 'false');
+            toggleBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                setSidebarOpen(!sidebar.classList.contains('open'));
+            });
+
+            document.addEventListener('click', function (e) {
+                const clickedToggle = e.target.closest ? e.target.closest('#sidebar-toggle') : null;
+                if (sidebar.classList.contains('open') && !sidebar.contains(e.target) && !clickedToggle) {
+                    setSidebarOpen(false);
+                }
+            });
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && sidebar.classList.contains('open')) {
+                    setSidebarOpen(false);
+                    toggleBtn.focus();
+                }
+            });
+        })();
 
         // Highlight active link in vertical sidebar (robust client-side fallback)
         document.addEventListener('DOMContentLoaded', function() {
+            if (document.querySelector('.sidebar-item.active')) return;
             const currentPath = window.location.pathname.toLowerCase().replace(/\/$/, "");
             const sidebarItems = document.querySelectorAll('.sidebar-item');
 
@@ -431,46 +417,10 @@
             });
         });
 
-        // Pricing Dropdown (Desktop) & Modal (Mobile) Interactions
-        document.addEventListener('DOMContentLoaded', function() {
-            const pricingDropdown = document.getElementById('pricingDropdown');
-            const dropdownParent = pricingDropdown?.closest('.dropdown');
-            const pricingModal = document.getElementById('pricingModal');
-            const closePricingModal = document.getElementById('closePricingModal');
-
-            pricingDropdown?.addEventListener('click', function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-
-                if (window.innerWidth <= 768) {
-                    pricingModal?.classList.add('active');
-                    dropdownParent?.classList.remove('active');
-                } else {
-                    dropdownParent?.classList.toggle('active');
-                }
-            });
-
-            closePricingModal?.addEventListener('click', function() {
-                pricingModal?.classList.remove('active');
-            });
-
-            pricingModal?.addEventListener('click', function(e) {
-                if (e.target === pricingModal) {
-                    pricingModal.classList.remove('active');
-                }
-            });
-
-            document.addEventListener('click', function(e) {
-                if (dropdownParent && !dropdownParent.contains(e.target)) {
-                    dropdownParent.classList.remove('active');
-                }
-            });
-        });
-
         // Auto-inject Quick Table Search Bar on Admin/Staff tables (client-side only)
         document.addEventListener('DOMContentLoaded', function() {
             if (!document.body.classList.contains('staff-layout')) return;
-            document.querySelectorAll('table.premium-table').forEach(function(table) {
+            document.querySelectorAll('table.premium-table:not([data-no-search="1"])').forEach(function(table) {
                 const tbody = table.querySelector('tbody');
                 if (!tbody) return;
                 const rows = Array.from(tbody.querySelectorAll('tr'));

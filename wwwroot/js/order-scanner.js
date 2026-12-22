@@ -10,6 +10,8 @@
     let libPromise = null;
     let html5Qr = null;
     let activeConfig = null;
+    let decoding = false;
+    let lastTriggerEl = null;
 
     function loadLib() {
         if (typeof window.Html5Qrcode !== "undefined") return Promise.resolve();
@@ -18,7 +20,10 @@
             const s = document.createElement("script");
             s.src = LIB_URL;
             s.onload = () => resolve();
-            s.onerror = () => reject(new Error("Không thể tải thư viện quét mã."));
+            s.onerror = () => {
+                libPromise = null;
+                reject(new Error("Không thể tải thư viện quét mã."));
+            };
             document.head.appendChild(s);
         });
         return libPromise;
@@ -114,18 +119,25 @@
         try { inst.clear(); } catch { }
     }
 
-    async function closeScanner() {
+    async function closeScanner(restoreFocus = true) {
         await stopCamera();
         const overlay = document.getElementById("sd-global-scanner-modal");
         if (overlay) overlay.hidden = true;
         activeConfig = null;
+        decoding = false;
+        if (restoreFocus && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+            lastTriggerEl.focus();
+        }
+        lastTriggerEl = null;
     }
 
     function handleDecoded(rawCode) {
+        if (decoding) return;
         const code = String(rawCode || "").trim();
         if (!code || !activeConfig) return;
+        decoding = true;
         const cfg = activeConfig;
-        closeScanner();
+        closeScanner(false);
 
         const target = typeof cfg.target === "string"
             ? document.querySelector(cfg.target)
@@ -150,7 +162,9 @@
     }
 
     async function openScanner(config) {
+        lastTriggerEl = document.activeElement;
         activeConfig = config;
+        decoding = false;
         const overlay = ensureModal();
         overlay.hidden = false;
         const manualInp = overlay.querySelector("#sd-scan-manual-input");

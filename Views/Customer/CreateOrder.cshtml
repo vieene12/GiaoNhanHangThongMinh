@@ -788,29 +788,14 @@
                         <div class="card-title-left">
                             <i class="fas fa-circle-chevron-right"></i> Người gửi
                         </div>
-                        <a href="javascript:void(0)" onclick="alert('Quản lý thông tin địa chỉ người gửi hàng')" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none; text-transform: none;">
-                            Quản lý thông tin người gửi &rarr;
+                        <a asp-controller="Home" asp-action="Profile" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none; text-transform: none;">
+                            Cập nhật địa chỉ gửi &rarr;
                         </a>
                     </div>
 
-                    <!-- Tùy chọn nơi gửi -->
-                    <div class="form-group-custom">
-                        <div class="form-label-custom">Tùy chọn nơi gửi*</div>
-                        <div class="radio-group-custom">
-                            <label class="radio-label-custom">
-                                <input type="radio" name="sender-place" value="detail" checked /> Theo địa chỉ KH gửi
-                            </label>
-                            <label class="radio-label-custom">
-                                <input type="radio" name="sender-place" value="smart-box" /> Gửi tại tủ Smart Box
-                            </label>
-                            <label class="radio-label-custom">
-                                <input type="radio" name="sender-place" value="post-office" /> Gửi tại bưu cục
-                            </label>
-                        </div>
-                    </div>
-
                     <!-- Chọn thông tin người gửi -->
-                    <div class="form-group-custom">
+                    <div class="form-group-custom" style="margin-bottom: 0;">
+                        <label for="sender-info-select" class="form-label-custom">Địa chỉ lấy hàng*</label>
                         <div class="select-custom-wrapper">
                             <select id="sender-info-select">
                                 <option value="primary" data-province="@ViewBag.SenderProvince">@ViewBag.SenderAddress</option>
@@ -819,21 +804,9 @@
                         @if (string.IsNullOrWhiteSpace(ViewBag.SenderAddress as string))
                         {
                             <div style="font-size: 0.75rem; color: var(--sd-danger); font-weight: 600; margin-top: 0.25rem;">
-                                Người gửi không được để trống
+                                Người gửi không được để trống — vui lòng cập nhật trong Hồ sơ cá nhân.
                             </div>
                         }
-                    </div>
-
-                    <!-- Thời gian hẹn lấy -->
-                    <div class="form-group-custom">
-                        <div class="form-label-custom">Thời gian hẹn lấy</div>
-                        <div class="select-custom-wrapper">
-                            <select id="sender-pickup-time">
-                                <option value="" disabled selected>Chọn thời gian</option>
-                                <option value="ca-sang">Ca Sáng (08:00 - 12:00)</option>
-                                <option value="ca-chieu">Ca Chiều (13:30 - 17:30)</option>
-                            </select>
-                        </div>
                     </div>
                 </div>
 
@@ -883,7 +856,7 @@
                         <div id="smart-address-parser" style="margin-bottom: 0.85rem; padding: 0.75rem 0.9rem; border-radius: var(--sd-radius-sm); border: 1px dashed var(--sd-primary); background: var(--sd-bg);">
                             <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.4rem;">
                                 <span style="font-size:0.8rem;font-weight:700;color:var(--sd-primary);"><i class="fas fa-wand-magic-sparkles" aria-hidden="true"></i> Dán địa chỉ tự động tách (AI)</span>
-                                <span id="addr-parse-badge" class="badge bg-secondary" style="font-size:0.72rem;display:none;"></span>
+                                <span id="addr-parse-badge" class="badge badge-neutral" style="font-size:0.72rem;display:none;"></span>
                             </div>
                             <div style="display:flex;gap:0.5rem;align-items:center;">
                                 <input type="text" id="smart-address-input" class="input-field-custom" style="flex:1;padding:0.45rem 0.65rem;border:1px solid var(--sd-border-strong);border-radius:var(--sd-radius-sm);background:var(--sd-surface);font-size:0.84rem;" placeholder="Dán 1 dòng: VD 25 Lê Lợi, P. Bến Nghé, Q1, TP.HCM" />
@@ -943,18 +916,6 @@
                             </div>
                         </div>
                     </div>
-
-                    <!-- Thời gian hẹn giao -->
-                    <div class="form-group-custom">
-                        <div class="form-label-custom">Thời gian hẹn giao</div>
-                        <div class="select-custom-wrapper">
-                            <select id="recipient-delivery-time">
-                                <option value="ca-ngay" selected>Cả ngày</option>
-                                <option value="gio-hanh-chinh">Giờ hành chính</option>
-                                <option value="buoi-toi">Buổi tối</option>
-                            </select>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- CARD 3: CHỌN DỊCH VỤ -->
@@ -994,23 +955,10 @@
                         </a>
                     </div>
 
-                    <!-- Loại hàng hóa -->
-                    <div class="form-group-custom" style="margin-bottom: 1.25rem;">
-                        <div class="form-label-custom">Loại hàng hóa*</div>
-                        <div class="radio-group-custom">
-                            <label class="radio-label-custom">
-                                <input type="radio" name="cargo-type" value="parcel" checked /> Bưu kiện
-                            </label>
-                            <label class="radio-label-custom">
-                                <input type="radio" name="cargo-type" value="document" /> Tài liệu
-                            </label>
-                        </div>
-                    </div>
-
                     <!-- Inline Goods Add Form -->
                     <div class="goods-form-card">
                         <div class="form-group-custom" style="margin-bottom: 0.5rem;">
-                            <div class="form-label-custom">Tên hàng 1*</div>
+                            <label for="new-item-name" class="form-label-custom">Tên hàng hóa*</label>
                             <div class="input-wrapper-custom">
                                 <input type="text" id="new-item-name" class="input-field-custom" placeholder="Nhập tên hàng hóa" oninput="calculateAllTotals()" />
                             </div>
@@ -1022,14 +970,14 @@
                         <!-- Qty, weight, price inputs in row -->
                         <div class="goods-inline-row">
                             <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
-                                <input type="number" id="new-item-qty" class="input-field-custom sd-mono" value="1" min="1" style="text-align: center;" oninput="calculateAllTotals()" onchange="calculateAllTotals()" />
+                                <input type="number" id="new-item-qty" class="input-field-custom sd-mono" value="1" min="1" inputmode="numeric" aria-label="Số lượng" style="text-align: center;" oninput="calculateAllTotals()" onchange="calculateAllTotals()" />
                             </div>
                             <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
-                                <input type="number" id="new-item-weight" class="input-field-custom sd-mono" placeholder="Trọng lượng" min="1" style="text-align: right;" oninput="calculateAllTotals()" />
+                                <input type="number" id="new-item-weight" class="input-field-custom sd-mono" placeholder="Trọng lượng" min="1" inputmode="numeric" aria-label="Trọng lượng (gram)" style="text-align: right;" oninput="calculateAllTotals()" />
                                 <span class="sd-mono" style="font-size: 0.8rem; font-weight: 700; color: var(--sd-ink-muted); margin-left: 0.25rem;">g</span>
                             </div>
                             <div class="input-wrapper-custom" style="padding: 0 0.5rem;">
-                                <input type="text" id="new-item-price" class="input-field-custom sd-mono" placeholder="Giá trị hàng" style="text-align: right;" oninput="onManualPriceInput(this)" />
+                                <input type="text" id="new-item-price" class="input-field-custom sd-mono" placeholder="Giá trị hàng" inputmode="numeric" aria-label="Giá trị hàng hóa (VNĐ)" style="text-align: right;" oninput="onManualPriceInput(this)" />
                                 <span class="sd-mono" style="font-size: 0.8rem; font-weight: 700; color: var(--sd-ink-muted); margin-left: 0.25rem;">đ</span>
                             </div>
                         </div>
@@ -1054,22 +1002,6 @@
 
                     <!-- Hidden inputs for POST form binding -->
                     <div id="post-products-data-container" style="display:none;"></div>
-
-                    <!-- Dimensions (DxRxC) -->
-                    <div style="margin-top: 1.25rem; border-top: 1.5px solid var(--border-color, #F1F5F9); padding-top: 1.25rem;">
-                        <div class="form-label-custom">Kích thước bưu gửi (DxRxC)</div>
-                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; margin-bottom: 0;">
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="number" id="dim-l" placeholder="Dài (cm)" class="input-field-custom" style="text-align: center;" />
-                            </div>
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="number" id="dim-w" placeholder="Rộng (cm)" class="input-field-custom" style="text-align: center;" />
-                            </div>
-                            <div class="input-wrapper-custom" style="padding: 0.1rem 0.5rem;">
-                                <input type="number" id="dim-h" placeholder="Cao (cm)" class="input-field-custom" style="text-align: center;" />
-                            </div>
-                        </div>
-                    </div>
 
                     <!-- Totals calculated labels -->
                     <div style="border-top: 1px dashed var(--sd-border-strong); padding-top: 1rem; margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; font-weight: 700;">
@@ -1128,55 +1060,11 @@
                         </div>
                     </div>
 
-                    <!-- TÍNH CHẤT HÀNG HÓA ĐẶC BIỆT -->
-                    <div class="form-group-custom" style="margin-bottom: 1.25rem;">
-                        <div class="form-label-custom">Tính chất hàng hóa đặc biệt</div>
-                        <!-- Checkboxes list styled as toggle chips -->
-                        <div class="checkbox-grid-3col">
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Giá trị cao
-                            </label>
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Dễ vỡ
-                            </label>
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Nguyên khối
-                            </label>
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Quá khổ
-                            </label>
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Chất lỏng
-                            </label>
-                            <label class="checkbox-label-custom">
-                                <input type="checkbox" /> Pin, Từ tính
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- GHI CHÚ -->
-                    <div class="form-group-custom" style="margin-bottom: 1rem;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
-                            <span class="form-label-custom" style="margin-bottom: 0;">Ghi chú giao hàng</span>
-                            <a href="javascript:void(0)" onclick="alert('Đã sẵn sàng các mẫu ghi chú')" style="font-size: 0.8rem; color: var(--sd-primary); font-weight: 700; text-decoration: none;">
-                                Ghi chú mẫu &rarr;
-                            </a>
-                        </div>
-                        <div class="input-wrapper-custom" style="padding: 0.5rem 0.75rem;">
-                            <textarea id="order-notes" class="input-field-custom" rows="3" placeholder="Nhập hướng dẫn giao hàng, số điện thoại phụ,..." style="resize: none; font-family: inherit; font-size: 0.875rem;"></textarea>
-                        </div>
-                    </div>
-
-                    <!-- TÙY CHỌN LƯU -->
-                    <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.825rem; font-weight: 600; margin-top: 0.75rem; cursor: pointer; color: var(--sd-ink-muted);">
-                        <input type="checkbox" style="accent-color: var(--sd-primary);" /> Lưu thông tin đơn hàng vào danh mục mẫu
-                    </label>
-
                     <!-- AI SMART FEE & WEIGHT ADVISOR -->
                     <div id="smart-fee-advisor" style="margin-top: 1rem; padding: 0.9rem 1rem; border-radius: var(--sd-radius-sm); border: 1px solid var(--sd-border); background: var(--sd-bg);" aria-live="polite">
                         <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.4rem;">
                             <strong style="font-size:0.85rem;color:var(--sd-ink);"><i class="fas fa-scale-balanced" style="color:var(--sd-primary);margin-right:0.35rem;" aria-hidden="true"></i>Tư vấn cước phí &amp; cảnh báo lệch khối lượng</strong>
-                            <span id="advisor-risk-badge" class="badge bg-secondary" style="font-size:0.75rem;">Chưa đánh giá</span>
+                            <span id="advisor-risk-badge" class="badge badge-neutral" style="font-size:0.75rem;">Chưa đánh giá</span>
                         </div>
                         <div id="advisor-summary" style="font-size:0.825rem;color:var(--sd-ink-muted);">Nhập khối lượng và địa chỉ nhận để kiểm tra rủi ro lệch cân nặng trước khi gửi.</div>
                         <ul id="advisor-warnings" style="margin:0.45rem 0 0;padding-left:1.1rem;font-size:0.8rem;color:#b45309;display:none;"></ul>
@@ -1209,11 +1097,10 @@
                 <!-- Right: actions & agreement -->
                 <div class="sticky-actions-block">
                     <label class="checkbox-agreement">
-                        <input type="checkbox" id="agreement-checkbox" checked /> Tôi đã đọc và đồng ý với <a href="javascript:void(0)" onclick="alert('Xem điều khoản')" style="color: var(--sd-primary); text-decoration: none;">Điều khoản quy định</a>
+                        <input type="checkbox" id="agreement-checkbox" checked /> Tôi đã đọc và đồng ý với <a asp-controller="Home" asp-action="Privacy" target="_blank" rel="noopener" style="color: var(--sd-primary); text-decoration: underline;">Điều khoản quy định</a>
                     </label>
                     
                     <button type="button" class="btn-reset-custom" onclick="resetFormCustom()">Làm mới</button>
-                    <button type="button" class="btn-draft-custom" onclick="alert('Đã lưu nháp bưu gửi thành công!')">Lưu nháp</button>
                     <button type="button" class="btn-create-order" onclick="submitCreateOrderForm()">Gửi ngay</button>
                 </div>
             </div>
@@ -1854,7 +1741,7 @@
         const basis = document.getElementById("advisor-basis");
         if (!badge || !summary || !warnList || !basis) return;
         if (!weightKg || weightKg <= 0) {
-            badge.className = "badge bg-secondary";
+            badge.className = "badge badge-neutral";
             badge.textContent = "Chưa đánh giá";
             summary.textContent = "Nhập khối lượng và địa chỉ nhận để kiểm tra rủi ro lệch cân nặng trước khi gửi.";
             warnList.style.display = "none";
@@ -1870,8 +1757,8 @@
                 const data = await res.json();
                 const fmt = new Intl.NumberFormat('vi-VN');
                 badge.textContent = "Rủi ro: " + data.riskLevel;
-                badge.className = data.riskLevel === "Cao" ? "badge bg-danger"
-                    : data.riskLevel === "Trung bình" ? "badge bg-warning text-dark" : "badge bg-success";
+                badge.className = data.riskLevel === "Cao" ? "badge badge-danger"
+                    : data.riskLevel === "Trung bình" ? "badge badge-warning" : "badge badge-success";
                 const feeNote = data.potentialFeeDelta > 0
                     ? `Phí tạm tính ${fmt.format(data.provisionalFee)} đ · Nguy cơ tăng lên ${fmt.format(data.potentialAdjustedFee)} đ (+${fmt.format(data.potentialFeeDelta)} đ).`
                     : `Phí tạm tính ${fmt.format(data.provisionalFee)} đ · Khối lượng khai báo ổn định.`;
@@ -1983,8 +1870,8 @@
             if (badge) {
                 badge.style.display = "inline-block";
                 badge.textContent = "Độ tin cậy: " + data.confidence;
-                badge.className = data.confidence === "Cao" ? "badge bg-success"
-                    : data.confidence === "Trung bình" ? "badge bg-warning text-dark" : "badge bg-danger";
+                badge.className = data.confidence === "Cao" ? "badge badge-success"
+                    : data.confidence === "Trung bình" ? "badge badge-warning" : "badge badge-danger";
             }
             if (status) {
                 status.style.display = "block";

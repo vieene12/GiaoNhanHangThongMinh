@@ -1,10 +1,23 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @using SDMS.Services
-@{ ViewData["Title"] = "Duyệt cước phí phát sinh"; }
+@{
+    ViewData["Title"] = "Duyệt cước phí phát sinh";
+    var orderedList = Model
+        .OrderByDescending(o => o.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval)
+        .ThenByDescending(o => o.ThoiGianTao)
+        .ToList();
+    var pendingCount = orderedList.Count(o => o.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval);
+}
 
 <div class="sd-page-header">
     <div>
-        <h1>Duyệt cước phí phát sinh</h1>
+        <h1>
+            Duyệt cước phí phát sinh
+            @if (pendingCount > 0)
+            {
+                <span class="badge badge-warning sd-mono" style="vertical-align: middle; margin-left: 0.4rem;">@pendingCount chờ xác nhận</span>
+            }
+        </h1>
         <p>Phí tăng chỉ được dùng để xuất vận chuyển sau khi bạn chấp thuận. Từ chối phí sẽ giữ hàng tại kho để bạn nhận lại.</p>
     </div>
     <div class="sd-page-header-actions">
@@ -29,25 +42,32 @@
     </div>
 }
 
-@foreach (var order in Model)
+@foreach (var order in orderedList)
 {
-    <section class="warehouse-section">
+    var isPending = order.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval;
+    <section class="warehouse-section" style="@(isPending ? "border-color: var(--sd-warning-border); background: #FFFDF7;" : "")">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 0.85rem;">
-            <h2 class="sd-mono" style="margin: 0; color: var(--sd-primary);">@order.MaDonHang</h2>
-            <a asp-action="Track" asp-route-id="@order.MaDonHang" class="btn-secondary-premium sd-btn-sm">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <h2 class="sd-mono" style="margin: 0; color: var(--sd-primary);">@order.MaDonHang</h2>
+                @if (isPending)
+                {
+                    <span class="badge badge-warning">Cần bạn xác nhận</span>
+                }
+            </div>
+            <a asp-action="Track" asp-route-id="@order.MaDonHang" class="sd-btn sd-btn-outline sd-btn-sm">
                 <i class="fas fa-search-location" aria-hidden="true"></i> Theo dõi đơn
             </a>
         </div>
         <partial name="_WarehouseOrderInfo" model="order" />
-        @if (order.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval)
+        @if (isPending)
         {
             <form asp-action="ConfirmFee" method="post" class="warehouse-actions" style="margin-bottom: 0;">
                 <input type="hidden" name="id" value="@order.MaDonHang" />
                 <input type="hidden" name="revision" value="@order.PhienBanPhi" />
-                <button type="submit" name="accept" value="true" class="btn-premium">
+                <button type="submit" name="accept" value="true" class="sd-btn sd-btn-primary">
                     <i class="fas fa-check" aria-hidden="true"></i> Chấp thuận phí @order.PhiChinhThuc?.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN")) đ
                 </button>
-                <button type="submit" name="accept" value="false" class="sd-btn sd-btn-danger-outline">
+                <button type="submit" name="accept" value="false" class="sd-btn sd-btn-danger-outline" onclick="return confirm('Bạn có chắc muốn từ chối cước phí này? Hàng sẽ được giữ tại kho để bạn đến nhận lại.');">
                     <i class="fas fa-times" aria-hidden="true"></i> Từ chối và nhận lại hàng tại kho
                 </button>
             </form>

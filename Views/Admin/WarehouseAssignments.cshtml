@@ -65,9 +65,22 @@
     }
 </div>
 
+@{
+    var activeCount = Model.Count(item => item.TrangThai == "Hoạt động" && (item.NgayKetThuc == null || item.NgayKetThuc >= now));
+    var endedCount = Model.Count() - activeCount;
+}
+
 <div class="glass" style="padding: 1.5rem;">
+    @if (Model.Any())
+    {
+        <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 1rem;" role="group" aria-label="Lọc trạng thái phân công kho">
+            <button type="button" class="sd-btn sd-btn-primary sd-btn-sm" data-wa-filter="all">Tất cả (@Model.Count())</button>
+            <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-wa-filter="active">Đang hoạt động (@activeCount)</button>
+            <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" data-wa-filter="ended">Đã kết thúc (@endedCount)</button>
+        </div>
+    }
     <div style="overflow-x: auto;">
-        <table class="premium-table">
+        <table class="premium-table" id="wa-assignments-table">
             <thead>
                 <tr>
                     <th>Nhân viên</th>
@@ -95,7 +108,7 @@
                             ? "badge-success"
                             : (item.TrangThai == "Đã kết thúc" || item.TrangThai == "Thu hồi" ? "badge-neutral" : "badge-info");
                         var shipperRoutes = isActive && activeRoutesByShipper.TryGetValue(item.MaNhanVien, out var rList) ? rList : new List<string>();
-                        <tr>
+                        <tr data-wa-state="@(isActive ? "active" : "ended")">
                             <td style="font-weight: 700;">@item.NhanVien?.HoTen</td>
                             <td style="font-weight: 600; color: var(--sd-primary);">@item.KhoHang?.TenKho</td>
                             <td style="font-size: 0.85rem; color: var(--sd-ink-muted);">
@@ -183,6 +196,19 @@
         });
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Escape') closeTransferModal();
+        });
+        document.querySelectorAll('[data-wa-filter]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const mode = this.dataset.waFilter;
+                document.querySelectorAll('[data-wa-filter]').forEach(function (b) {
+                    const active = b.dataset.waFilter === mode;
+                    b.classList.toggle('sd-btn-primary', active);
+                    b.classList.toggle('sd-btn-outline', !active);
+                });
+                document.querySelectorAll('#wa-assignments-table tbody tr[data-wa-state]').forEach(function (row) {
+                    row.style.display = (mode === 'all' || row.dataset.waState === mode) ? '' : 'none';
+                });
+            });
         });
     </script>
 }

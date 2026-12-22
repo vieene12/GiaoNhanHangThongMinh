@@ -87,7 +87,20 @@
     }
 </form>
 
-<h2 class="sd-section-title">Kiểm định (@inspections.Count)</h2>
+<div class="sd-hist-tabs" role="tablist" aria-label="Phân loại chứng từ kho" style="display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 1rem;">
+    <button type="button" class="sd-btn sd-btn-primary" role="tab" aria-selected="true" data-wh-tab="inspections">
+        <i class="fas fa-clipboard-check" aria-hidden="true"></i> Kiểm định <span class="badge badge-neutral sd-mono" style="margin-left: 0.25rem;">@inspections.Count</span>
+    </button>
+    <button type="button" class="sd-btn sd-btn-outline" role="tab" aria-selected="false" data-wh-tab="receipts">
+        <i class="fas fa-box-open" aria-hidden="true"></i> Nhập &amp; hoàn kho <span class="badge badge-neutral sd-mono" style="margin-left: 0.25rem;">@receipts.Count</span>
+    </button>
+    <button type="button" class="sd-btn sd-btn-outline" role="tab" aria-selected="false" data-wh-tab="exports">
+        <i class="fas fa-truck-loading" aria-hidden="true"></i> Xuất kho <span class="badge badge-neutral sd-mono" style="margin-left: 0.25rem;">@exports.Count</span>
+    </button>
+</div>
+
+<div data-wh-panel="inspections">
+<h2 class="sd-section-title" style="margin-top: 0;">Kiểm định (@inspections.Count)</h2>
 <div class="warehouse-table-wrap">
     <table class="premium-table">
         <thead>
@@ -179,8 +192,10 @@
         </tbody>
     </table>
 </div>
+</div>
 
-<h2 class="sd-section-title">Nhập và hoàn kho (@receipts.Count)</h2>
+<div data-wh-panel="receipts" hidden>
+<h2 class="sd-section-title" style="margin-top: 0;">Nhập và hoàn kho (@receipts.Count)</h2>
 <div class="warehouse-table-wrap">
     <table class="premium-table">
         <thead>
@@ -231,8 +246,10 @@
         </tbody>
     </table>
 </div>
+</div>
 
-<h2 class="sd-section-title">Xuất kho (@exports.Count)</h2>
+<div data-wh-panel="exports" hidden>
+<h2 class="sd-section-title" style="margin-top: 0;">Xuất kho (@exports.Count)</h2>
 <div class="warehouse-table-wrap">
     <table class="premium-table">
         <thead>
@@ -275,3 +292,25 @@
         </tbody>
     </table>
 </div>
+</div>
+
+<script>
+    (function () {
+        const tabs = Array.from(document.querySelectorAll('[data-wh-tab]'));
+        const panels = Array.from(document.querySelectorAll('[data-wh-panel]'));
+        tabs.forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                const target = this.dataset.whTab;
+                tabs.forEach(function (t) {
+                    const active = t.dataset.whTab === target;
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                    t.classList.toggle('sd-btn-primary', active);
+                    t.classList.toggle('sd-btn-outline', !active);
+                });
+                panels.forEach(function (p) {
+                    p.hidden = p.dataset.whPanel !== target;
+                });
+            });
+        });
+    })();
+</script>

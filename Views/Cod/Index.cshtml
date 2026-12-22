@@ -340,7 +340,7 @@
                                     <button class="btn-premium sd-btn-sm" type="submit"><i class="fas fa-check" aria-hidden="true"></i> Xác nhận thực nhận</button>
                                 </form>
                             }
-                            <form asp-action="Cancel" method="post" class="sd-cod-cancel-row">
+                            <form asp-action="Cancel" method="post" class="sd-cod-cancel-row" onsubmit="return confirm('Bạn có chắc muốn hủy phiếu kê khai @doc.Id?');">
                                 <input type="hidden" name="id" value="@doc.Id" />
                                 <input name="note" maxlength="255" required class="form-control form-control-sm" placeholder="Lý do hủy kê khai chưa nhận..." aria-label="Lý do hủy kê khai" />
                                 <button class="sd-btn sd-btn-danger-outline sd-btn-sm" type="submit"><i class="fas fa-ban" aria-hidden="true"></i> Hủy kê khai</button>

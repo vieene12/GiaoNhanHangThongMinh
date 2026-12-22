@@ -132,13 +132,13 @@
                                 @if (batch.TrangThai == SDMS.Services.DeliveryBatchState.Open && batch.PhanCongCa != null
                                     && SDMS.Services.DeliveryShiftService.HasEnded(batch.PhanCongCa, DateTime.Now))
                                 {
-                                    <form asp-action="WithdrawExpiredBatchAssignments" method="post">
+                                    <form asp-action="WithdrawExpiredBatchAssignments" method="post" onsubmit="return confirm('Xác nhận thu hồi các đơn chưa xuất kho của đợt @batch.MaDotGiaoHang?');">
                                         <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
                                         <button type="submit" class="sd-btn sd-btn-accent" style="min-height: 44px; font-size: 0.85rem;">Thu hồi đơn chưa nhận (hết ca)</button>
                                     </form>
                                     <small style="color: var(--sd-ink-muted); font-size: 0.78rem;">Chỉ thu hồi đơn chưa xuất kho. Hàng đã nhận vẫn giữ nguyên.</small>
                                 }
-                                <form asp-action="CloseDeliveryBatch" method="post">
+                                <form asp-action="CloseDeliveryBatch" method="post" onsubmit="return confirm('Xác nhận đóng đợt giao hàng @batch.MaDotGiaoHang?');">
                                     <input type="hidden" name="maDotGiaoHang" value="@batch.MaDotGiaoHang" />
                                     <button type="submit" class="sd-btn sd-btn-outline" style="min-height: 44px; font-size: 0.85rem;">Đóng đợt</button>
                                 </form>
@@ -206,13 +206,18 @@
                                 </select>
                                 <button type="submit" class="btn-premium" style="min-height: 44px; white-space: nowrap;">Phân công</button>
                             </form>
-                            <p style="margin: 0.5rem 0 0.35rem; font-size: 0.825rem; color: var(--sd-ink-muted);">Đã thực hiện @order.SoLanGiaoKhach / @(order.GioiHanLanGiao?.ToString() ?? "Theo cấu hình") lần giao khách. Phí hoàn riêng: @order.PhiHoanNguoiGui</p>
-                            <form asp-action="MarkSenderReturn" method="post" class="warehouse-form" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; margin-top: 0.25rem;">
-                                <input type="hidden" name="maDonHang" value="@order.MaDonHang" />
-                                <label style="font-size: 0.825rem; display: inline-flex; align-items: center; gap: 0.35rem;">Lý do hoàn/miễn phí <input name="lyDo" maxlength="255" required class="form-control" style="max-width: 220px;" /></label>
-                                <label style="font-size: 0.825rem; display: inline-flex; align-items: center; gap: 0.35rem;"><input type="checkbox" name="loiVanChuyen" value="true" /> Lỗi đơn vị vận chuyển, miễn phí hoàn</label>
-                                <button type="submit" class="sd-btn sd-btn-outline" style="min-height: 36px; font-size: 0.825rem;">Duyệt hoàn người gửi / miễn phí</button>
-                            </form>
+                            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem;">
+                                <span style="font-size: 0.825rem; color: var(--sd-ink-muted);">
+                                    Đã giao: <strong class="sd-mono">@order.SoLanGiaoKhach / @(order.GioiHanLanGiao?.ToString() ?? "Theo cấu hình")</strong> lần
+                                    @if (order.PhiHoanNguoiGui != null)
+                                    {
+                                        <span> · Phí hoàn riêng: <strong class="sd-mono">@order.PhiHoanNguoiGui?.ToString("N0") đ</strong></span>
+                                    }
+                                </span>
+                                <button type="button" class="sd-btn sd-btn-outline sd-btn-sm" onclick="openSenderReturnModal('@order.MaDonHang')">
+                                    <i class="fas fa-undo-alt" aria-hidden="true"></i> Duyệt hoàn / miễn phí
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 }
@@ -227,7 +232,63 @@
     </div>
 </div>
 
+<!-- Modal Duyệt hoàn người gửi / Miễn phí hoàn -->
+<div id="sender-return-modal" class="sd-scan-overlay" hidden>
+    <div class="sd-scan-dialog" role="dialog" aria-modal="true" aria-labelledby="sender-return-title" style="max-width: 480px;">
+        <div class="sd-scan-head">
+            <div class="sd-scan-title-wrap">
+                <i class="fas fa-undo-alt" aria-hidden="true"></i>
+                <h3 id="sender-return-title">Duyệt hoàn người gửi / miễn phí</h3>
+            </div>
+            <button type="button" class="sd-scan-close" onclick="closeSenderReturnModal()" aria-label="Đóng hộp thoại">
+                <i class="fas fa-xmark" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div class="sd-scan-body">
+            <p style="margin: 0 0 1rem; font-size: 0.9rem; color: var(--sd-ink-muted);">
+                Đơn hàng: <strong id="sr-modal-order-label" class="sd-mono" style="color: var(--sd-primary);"></strong>
+            </p>
+            <form asp-action="MarkSenderReturn" method="post" onsubmit="return confirm('Xác nhận duyệt hoàn người gửi cho đơn hàng này?');">
+                <input type="hidden" name="maDonHang" id="sr-modal-order-id" />
+                <div style="margin-bottom: 1rem;">
+                    <label for="sr-modal-reason" class="sd-field-label">Lý do hoàn / miễn phí</label>
+                    <textarea id="sr-modal-reason" name="lyDo" maxlength="255" required class="form-control" rows="3" placeholder="Nhập lý do hoàn người gửi hoặc căn cứ miễn phí..."></textarea>
+                </div>
+                <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; font-weight: 600; margin-bottom: 1.25rem; cursor: pointer;">
+                    <input type="checkbox" name="loiVanChuyen" value="true" id="sr-modal-waive" style="width: 18px; height: 18px;" />
+                    Lỗi đơn vị vận chuyển, miễn phí hoàn
+                </label>
+                <div style="display: flex; justify-content: flex-end; gap: 0.65rem;">
+                    <button type="button" class="sd-btn sd-btn-outline" onclick="closeSenderReturnModal()">Hủy</button>
+                    <button type="submit" class="sd-btn sd-btn-primary">Xác nhận duyệt hoàn</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
+<script>
+    function openSenderReturnModal(orderId) {
+        const modal = document.getElementById('sender-return-modal');
+        document.getElementById('sr-modal-order-id').value = orderId;
+        document.getElementById('sr-modal-order-label').textContent = orderId;
+        document.getElementById('sr-modal-reason').value = '';
+        document.getElementById('sr-modal-waive').checked = false;
+        modal.hidden = false;
+        setTimeout(() => document.getElementById('sr-modal-reason')?.focus(), 50);
+    }
+    function closeSenderReturnModal() {
+        const modal = document.getElementById('sender-return-modal');
+        if (modal) modal.hidden = true;
+    }
+    document.getElementById('sender-return-modal')?.addEventListener('click', function (e) {
+        if (e.target === this) closeSenderReturnModal();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeSenderReturnModal();
+    });
+</script>
     <script>
         (function () {
             const shipperWarehouses = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(shipperWarehouses));

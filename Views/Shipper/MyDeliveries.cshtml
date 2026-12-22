@@ -102,7 +102,6 @@
         border: 1px solid rgba(217, 119, 6, 0.3);
         color: #92400e;
     }
-    }
     .sd-del-group-head {
         display: flex;
         align-items: center;
@@ -384,27 +383,42 @@
 </div>
 
 <div style="margin-bottom: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;">
-    <p style="margin: 0;"><a asp-action="Operations" style="color: var(--sd-primary); font-weight: 600;">Check-in/check-out, giao lại kho và bàn giao nhiệm vụ</a></p>
-    @foreach (var task in Model)
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;">
+        <a asp-action="Operations" class="sd-btn sd-btn-outline sd-btn-sm" style="min-height: 44px;">
+            <i class="fas fa-calendar-check" aria-hidden="true"></i> Điểm danh ca &amp; bàn giao nhiệm vụ
+        </a>
+    </div>
+    @if (Model.Any())
     {
-        <details class="warehouse-section"><summary>@task.MaDonHang — @DeliveryTaskKind.Label(task) — Phân loại và lưu ý xử lý</summary>
-            @if (task.DonHang != null) { <partial name="_WarehouseOrderInfo" model="task.DonHang" /> }
-            @if (DeliveryJourneyState.IsWaitingForPickup(task.TrangThai))
-            {
-                @if (!string.IsNullOrWhiteSpace(task.LyDoTuChoiNhan))
+        <details class="warehouse-section" style="margin: 0;">
+            <summary style="cursor: pointer; font-weight: 700; color: var(--sd-ink);">
+                <i class="fas fa-clipboard-list" style="color: var(--sd-primary); margin-right: 0.4rem;" aria-hidden="true"></i>
+                Phân loại hàng hóa &amp; báo từ chối nhận (@Model.Count() đơn)
+            </summary>
+            <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-top: 0.85rem;">
+                @foreach (var task in Model)
                 {
-                    <div class="alert alert-warning" style="margin-top: 0.75rem;">
-                        <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
-                        <span>@task.LyDoTuChoiNhan</span>
-                    </div>
+                    <details class="warehouse-section" style="margin: 0;"><summary>@task.MaDonHang — @DeliveryTaskKind.Label(task)</summary>
+                        @if (task.DonHang != null) { <partial name="_WarehouseOrderInfo" model="task.DonHang" /> }
+                        @if (DeliveryJourneyState.IsWaitingForPickup(task.TrangThai))
+                        {
+                            @if (!string.IsNullOrWhiteSpace(task.LyDoTuChoiNhan))
+                            {
+                                <div class="alert alert-warning" style="margin-top: 0.75rem;">
+                                    <i class="fas fa-exclamation-triangle" aria-hidden="true"></i>
+                                    <span>@task.LyDoTuChoiNhan</span>
+                                </div>
+                            }
+                            <form asp-action="RefusePickup" method="post" class="warehouse-form" style="margin-top: 0.75rem;">
+                                <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
+                                <label>Số kiện kiểm đếm <input name="soKien" type="number" inputmode="numeric" min="0" max="100000" required /></label>
+                                <label>Lý do từ chối nhận <textarea name="lyDo" maxlength="255" required></textarea></label>
+                                <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm">Báo sai lệch / hư hỏng, từ chối nhận</button>
+                            </form>
+                        }
+                    </details>
                 }
-                <form asp-action="RefusePickup" method="post" class="warehouse-form" style="margin-top: 0.75rem;">
-                    <input type="hidden" name="maHanhTrinh" value="@task.MaHanhTrinh" />
-                    <label>Số kiện kiểm đếm <input name="soKien" type="number" min="0" max="100000" required /></label>
-                    <label>Lý do từ chối nhận <textarea name="lyDo" maxlength="255" required></textarea></label>
-                    <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm">Báo sai lệch / hư hỏng, từ chối nhận</button>
-                </form>
-            }
+            </div>
         </details>
     }
     @if (Model.Any(m => m.TrangThai == DeliveryJourneyState.WaitingForExport))
@@ -441,7 +455,7 @@
                     <input type="hidden" name="maHanhTrinh" value="@item.MaHanhTrinh" />
                     <label style="display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.86rem; font-weight: 600; color: var(--sd-ink-secondary);">
                         Số kiện thực nhận
-                        <input name="soKienThucNhan" type="number" min="1" required class="form-control sd-mono sd-tabular" style="width: 92px; min-height: 44px;" />
+                        <input name="soKienThucNhan" type="number" inputmode="numeric" min="1" required class="form-control sd-mono sd-tabular" style="width: 92px; min-height: 44px;" />
                     </label>
                     <button type="submit" class="btn-premium">
                         <i class="fas fa-qrcode" aria-hidden="true"></i> Xác nhận nhận đủ hàng
@@ -468,7 +482,7 @@
                     @if (stopAdvice != null)
                     {
                         <span class="badge badge-info sd-mono">#@stopAdvice.StopOrder</span>
-                        <span class="badge badge-secondary">@stopAdvice.ClusterLabel</span>
+                        <span class="badge badge-neutral">@stopAdvice.ClusterLabel</span>
                     }
                     <div class="sd-del-code sd-mono sd-tabular">@item.MaDonHang</div>
                 </div>
@@ -542,13 +556,19 @@
     {
         SDMS.Models.ShipperStopAdviceDto? stopAdvice = null;
         routePlan?.StopsByJourneyId.TryGetValue(item.MaHanhTrinh, out stopAdvice);
+        var isReturnTask = DeliveryTaskKind.IsReturn(item);
+        var contactName = isReturnTask ? item.DonHang?.TenNguoiNhanHoan : item.DonHang?.TenNguoiNhan;
+        var contactPhone = isReturnTask ? item.DonHang?.SoDienThoaiNhanHoan : item.DonHang?.SoDienThoaiNguoiNhan;
+        var contactAddress = isReturnTask ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan;
+        var cleanPhone = string.IsNullOrWhiteSpace(contactPhone) ? "" : System.Text.RegularExpressions.Regex.Replace(contactPhone, @"[^\d+]", "");
+        var mapsUrl = string.IsNullOrWhiteSpace(contactAddress) ? "" : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(contactAddress)}";
         <div class="glass sd-del-card is-delivering">
             <div class="sd-del-card-info">
                 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin-bottom: 0.25rem;">
                     @if (stopAdvice != null)
                     {
-                        <span class="badge badge-primary sd-mono">#@stopAdvice.StopOrder</span>
-                        <span class="badge badge-secondary">@stopAdvice.ClusterLabel</span>
+                        <span class="badge badge-info sd-mono">#@stopAdvice.StopOrder</span>
+                        <span class="badge badge-neutral">@stopAdvice.ClusterLabel</span>
                         @if (stopAdvice.PriorityScore >= 35)
                         {
                             <span class="badge badge-warning">@stopAdvice.PriorityLabel</span>
@@ -558,15 +578,22 @@
                 </div>
                 <div class="sd-del-meta">
                     <i class="fas fa-user"></i>
-                    <span>Người nhận: <strong>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.TenNguoiNhanHoan : item.DonHang?.TenNguoiNhan)</strong></span>
+                    <span>Người nhận: <strong>@contactName</strong></span>
                 </div>
                 <div class="sd-del-meta is-muted">
                     <i class="fas fa-phone"></i>
-                    <span class="sd-mono sd-tabular">@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.SoDienThoaiNhanHoan : item.DonHang?.SoDienThoaiNguoiNhan)</span>
+                    @if (!string.IsNullOrEmpty(cleanPhone))
+                    {
+                        <a href="tel:@cleanPhone" class="sd-mono sd-tabular" style="color: var(--sd-primary); font-weight: 700; text-decoration: underline;">@contactPhone</a>
+                    }
+                    else
+                    {
+                        <span class="sd-mono sd-tabular">@contactPhone</span>
+                    }
                 </div>
                 <div class="sd-del-meta is-muted">
                     <i class="fas fa-map-marker-alt"></i>
-                    <span>@(DeliveryTaskKind.IsReturn(item) ? item.DonHang?.DiaChiHoanNguoiGui : item.DonHang?.DiaChiNguoiNhan)</span>
+                    <span>@contactAddress</span>
                 </div>
                 @if (stopAdvice != null && stopAdvice.PriorityReasons.Count > 0)
                 {
@@ -584,9 +611,21 @@
                     </div>
                 }
             </div>
-            <div class="sd-del-card-action">
-                <a asp-action="UpdateStatus" asp-route-id="@item.MaHanhTrinh" class="btn-register-outline">
-                    <i class="fas fa-edit"></i> Cập nhật kết quả
+            <div class="sd-del-card-action" style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                @if (!string.IsNullOrEmpty(cleanPhone))
+                {
+                    <a href="tel:@cleanPhone" class="sd-btn sd-btn-outline" style="min-height: 44px;" aria-label="Gọi @contactName">
+                        <i class="fas fa-phone-alt" aria-hidden="true"></i> Gọi khách
+                    </a>
+                }
+                @if (!string.IsNullOrEmpty(mapsUrl))
+                {
+                    <a href="@mapsUrl" target="_blank" rel="noopener" class="sd-btn sd-btn-outline" style="min-height: 44px;" aria-label="Chỉ đường đến @contactAddress">
+                        <i class="fas fa-diamond-turn-right" aria-hidden="true"></i> Chỉ đường
+                    </a>
+                }
+                <a asp-action="UpdateStatus" asp-route-id="@item.MaHanhTrinh" class="sd-btn sd-btn-primary" style="min-height: 44px;">
+                    <i class="fas fa-edit" aria-hidden="true"></i> Cập nhật kết quả
                 </a>
             </div>
         </div>
@@ -717,7 +756,7 @@
 
             <div style="margin-bottom: 1rem;">
                 <label for="modal-actualCod" class="sd-field-label">COD thực thu (nhập số tiền, không tự lấy COD phải thu)</label>
-                <input name="codThucThu" id="modal-actualCod" type="number" min="0" max="1000000000" step="0.01" class="form-control sd-mono sd-tabular" placeholder="0" />
+                <input name="codThucThu" id="modal-actualCod" type="number" inputmode="numeric" min="0" max="1000000000" step="0.01" class="form-control sd-mono sd-tabular" placeholder="0" />
             </div>
             <!-- GPS location -->
             <div style="margin-bottom: 1rem;">
@@ -728,7 +767,7 @@
             <!-- Proof Image -->
             <div style="margin-bottom: 1rem;">
                 <label for="modal-proofImageFile" class="sd-field-label">Ảnh minh chứng thực tế</label>
-                <input type="file" name="proofImageFile" required id="modal-proofImageFile" accept="image/jpeg,image/png,image/webp" class="form-control" />
+                <input type="file" name="proofImageFile" required id="modal-proofImageFile" accept="image/jpeg,image/png,image/webp" capture="environment" class="form-control" />
                 <span style="display: block; margin-top: 0.3rem; font-size: 0.78rem; color: var(--sd-ink-muted);">JPEG, PNG hoặc WebP; tối đa 5 MB. Bắt buộc cho kết quả giao và hoàn hàng.</span>
             </div>
 

@@ -3,6 +3,40 @@
 @using SDMS.Services
 @{ ViewData["Title"] = "Ca và bàn giao nhiệm vụ"; }
 
+<style>
+    @@media (max-width: 768px) {
+        .sd-mobile-cards-table thead { display: none; }
+        .sd-mobile-cards-table,
+        .sd-mobile-cards-table tbody,
+        .sd-mobile-cards-table tr,
+        .sd-mobile-cards-table td { display: block; width: 100%; }
+        .sd-mobile-cards-table tr {
+            background: var(--sd-surface);
+            border: 1px solid var(--sd-border);
+            border-radius: var(--sd-radius-md);
+            padding: 0.9rem;
+            margin-bottom: 0.85rem;
+        }
+        .sd-mobile-cards-table td {
+            border: none;
+            padding: 0.4rem 0;
+        }
+        .sd-mobile-cards-table td::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--sd-ink-subtle);
+            margin-bottom: 0.2rem;
+        }
+        .sd-mobile-cards-table td[data-label="Thao tác"] button {
+            width: 100%;
+            min-height: 46px;
+        }
+    }
+</style>
+
 <div class="sd-page-header">
     <div>
         <h1>Ca và bàn giao nhiệm vụ</h1>
@@ -38,19 +72,19 @@
 
 <h2 class="sd-section-title">Lịch và thời gian làm thực tế</h2>
 <div class="warehouse-table-wrap">
-    <table class="premium-table">
+    <table class="premium-table sd-mobile-cards-table">
         <thead><tr><th>Ca</th><th>Hiệu lực</th><th>Điểm danh</th><th>Chốt ca</th><th>Thao tác</th></tr></thead>
         <tbody>
         @foreach (var shift in (IEnumerable<PhanCongCa>)ViewBag.Shifts)
         {
             var window = shift.CaLamViec == null ? default : DeliveryShiftService.GetWindow(shift.CaLamViec, shift.NgayLam);
             <tr>
-                <td>
+                <td data-label="Ca">
                     <strong class="sd-mono" style="color: var(--sd-primary);">@shift.MaPhanCongCa</strong><br />
                     @shift.CaLamViec?.TenCa<br />
                     <span class="badge badge-info">@shift.TrangThai</span>
                 </td>
-                <td>
+                <td data-label="Hiệu lực">
                     <span class="sd-mono">@window.Start.ToString("dd/MM/yyyy HH:mm") → @window.End.ToString("dd/MM/yyyy HH:mm")</span>
                     @if (shift.ChoPhepNhanDen != null)
                     {
@@ -58,7 +92,7 @@
                     }
                     <p style="margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--sd-ink-muted);">Giới hạn khối lượng: <strong class="sd-mono">@(shift.GioiHanKhoiLuong?.ToString() ?? "Chưa đặt") kg</strong></p>
                 </td>
-                <td class="sd-mono">
+                <td data-label="Điểm danh" class="sd-mono">
                     Vào: @shift.GioVaoThucTe<br />
                     Ra: @shift.GioRaThucTe
                     @if (shift.GioVaoThucTe != null && shift.GioRaThucTe != null)
@@ -66,24 +100,24 @@
                         <p style="margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--sd-success);">@((shift.GioRaThucTe.Value - shift.GioVaoThucTe.Value).TotalHours.ToString("N2")) giờ thực tế</p>
                     }
                 </td>
-                <td>
+                <td data-label="Chốt ca">
                     <span class="sd-mono">@shift.ThoiGianChot</span><br />
                     @shift.GhiChuBanGiao<br />
                     COD giữ khi chốt: <strong class="sd-mono">@(shift.CodDangGiuLucChot?.ToString("N0") ?? "Chưa đối chiếu")</strong>
                 </td>
-                <td>
+                <td data-label="Thao tác">
                     @if (shift.ThoiGianChot == null && shift.GioVaoThucTe == null)
                     {
                         <form asp-action="CheckIn" method="post">
                             <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
-                            <button class="btn-premium sd-btn-sm" type="submit">Check-in</button>
+                            <button class="sd-btn sd-btn-primary" style="min-height: 44px;" type="submit">Check-in</button>
                         </form>
                     }
                     @if (shift.GioVaoThucTe != null && shift.GioRaThucTe == null && shift.ThoiGianChot == null)
                     {
                         <form asp-action="CheckOut" method="post">
                             <input type="hidden" name="maPhanCongCa" value="@shift.MaPhanCongCa" />
-                            <button class="btn-secondary-premium sd-btn-sm" type="submit">Check-out sau bàn giao</button>
+                            <button class="sd-btn sd-btn-outline" style="min-height: 44px;" type="submit">Check-out sau bàn giao</button>
                         </form>
                     }
                 </td>

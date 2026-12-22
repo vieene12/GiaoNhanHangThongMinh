@@ -25,8 +25,15 @@
         const endpoint = root.dataset.endpoint;
         const storageKey = root.dataset.storageKey || "sdms_ai_chat";
         const greeting = root.dataset.greeting || "Xin chào! Tôi có thể hỗ trợ gì cho bạn?";
-        const suggestions = JSON.parse(root.dataset.suggestions || "[]");
-        const initialTurn = root.dataset.initialTurn ? JSON.parse(root.dataset.initialTurn) : null;
+        let suggestions = [];
+        try {
+            const parsedSuggestions = JSON.parse(root.dataset.suggestions || "[]");
+            if (Array.isArray(parsedSuggestions)) suggestions = parsedSuggestions;
+        } catch { suggestions = []; }
+        let initialTurn = null;
+        try {
+            initialTurn = root.dataset.initialTurn ? JSON.parse(root.dataset.initialTurn) : null;
+        } catch { initialTurn = null; }
 
         const messagesEl = root.querySelector("[data-chat-messages]");
         const formEl = root.querySelector("[data-chat-form]");
@@ -292,18 +299,26 @@
             const chatRoot = widget.querySelector("[data-sd-chatbox]");
             if (!toggleBtn || !panel) return;
 
-            const setOpen = open => {
+            const setOpen = (open, restoreFocus = false) => {
                 panel.hidden = !open;
                 toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
                 if (open && chatRoot) {
                     initSdmsChatbox(chatRoot);
                     const inp = chatRoot.querySelector("[data-chat-input]");
                     if (inp) setTimeout(() => inp.focus(), 60);
+                } else if (!open && restoreFocus) {
+                    toggleBtn.focus();
                 }
             };
 
             toggleBtn.addEventListener("click", () => setOpen(panel.hidden));
-            if (closeBtn) closeBtn.addEventListener("click", () => setOpen(false));
+            if (closeBtn) closeBtn.addEventListener("click", () => setOpen(false, true));
+            document.addEventListener("keydown", e => {
+                if (e.key === "Escape" && !panel.hidden) setOpen(false, true);
+            });
+            document.addEventListener("click", e => {
+                if (!panel.hidden && !widget.contains(e.target)) setOpen(false, false);
+            });
         });
     }
 

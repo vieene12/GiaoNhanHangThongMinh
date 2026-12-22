@@ -13,6 +13,21 @@
     </button>
 </div>
 
+@if (TempData["Success"] is string okMsg)
+{
+    <div class="alert alert-success" role="status" style="margin-bottom: 1rem;">
+        <i class="fas fa-check-circle" aria-hidden="true"></i>
+        <span>@okMsg</span>
+    </div>
+}
+@if (TempData["Error"] is string errMsg)
+{
+    <div class="alert alert-danger" role="alert" style="margin-bottom: 1rem;">
+        <i class="fas fa-exclamation-circle" aria-hidden="true"></i>
+        <span>@errMsg</span>
+    </div>
+}
+
 <div class="glass" style="padding: 1.5rem;">
     <div style="overflow-x: auto;">
         <table class="premium-table">
@@ -49,7 +64,7 @@
                             <button type="button" class="glass" onclick="openEditStaffModal(@System.Text.Json.JsonSerializer.Serialize(staff.MaNhanVien), @System.Text.Json.JsonSerializer.Serialize(staff.HoTen), @System.Text.Json.JsonSerializer.Serialize(staff.SoDienThoai), @System.Text.Json.JsonSerializer.Serialize(staff.Email), @System.Text.Json.JsonSerializer.Serialize(staff.ChucVu))" style="color: var(--sd-primary); margin-right: 0.25rem;" title="Sửa thông tin" aria-label="Sửa thông tin @staff.HoTen">
                                 <i class="fas fa-edit" aria-hidden="true"></i>
                             </button>
-                            <form asp-action="ToggleStaffStatus" method="post" style="display: inline;">
+                            <form asp-action="ToggleStaffStatus" method="post" style="display: inline;" onsubmit="return confirm('@(staff.TrangThaiLamViec == "Đang làm việc" ? "Bạn có chắc muốn khóa tài khoản nhân viên này?" : "Bạn có chắc muốn mở khóa tài khoản nhân viên này?")');">
                                 <input type="hidden" name="id" value="@staff.MaNhanVien" />
                                 <button type="submit" class="glass" style="color: @(staff.TrangThaiLamViec == "Đang làm việc" ? "var(--sd-danger)" : "var(--sd-success)");" title="Khóa/Mở khóa" aria-label="Khóa hoặc mở khóa @staff.HoTen">
                                     <i class="fas @(staff.TrangThaiLamViec == "Đang làm việc" ? "fa-user-lock" : "fa-user-check")" aria-hidden="true"></i>

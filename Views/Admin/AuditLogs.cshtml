@@ -23,12 +23,18 @@
             <h1 style="font-size: 1.6rem; margin: 0;">Nhật ký Vận hành</h1>
             <p style="margin: 0.25rem 0 0; color: var(--sd-ink-muted); font-size: 0.925rem;">Theo dõi chi tiết lịch sử tác động và thay đổi dữ liệu trong hệ thống</p>
         </div>
-        <div style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
-            <input type="date" class="form-control sd-mono" style="width: auto; min-width: 170px;" aria-label="Chọn ngày lọc" />
-            <button type="button" class="btn-premium" style="min-height: 44px;">
+        <form method="get" asp-action="AuditLogs" style="display: flex; gap: 0.65rem; flex-wrap: wrap; align-items: center;">
+            <input type="date" name="date" value="@ViewBag.SelectedDate" class="form-control sd-mono" style="width: auto; min-width: 170px;" aria-label="Chọn ngày lọc" />
+            <button type="submit" class="btn-premium" style="min-height: 44px;">
                 <i class="fas fa-filter" aria-hidden="true"></i> Lọc dữ liệu
             </button>
-        </div>
+            @if (!string.IsNullOrEmpty(ViewBag.SelectedDate as string))
+            {
+                <a asp-action="AuditLogs" class="sd-btn sd-btn-outline" style="min-height: 44px;">
+                    <i class="fas fa-rotate-left" aria-hidden="true"></i> Xóa lọc
+                </a>
+            }
+        </form>
     </div>
 
     <div style="overflow-x: auto;">

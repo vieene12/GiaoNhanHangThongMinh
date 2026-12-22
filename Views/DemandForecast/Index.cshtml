@@ -71,38 +71,38 @@ else
     </section>
 
     <section class="forecast-panel" style="margin-top:1.5rem;padding:1.5rem" aria-label="Dự báo quá tải kho 7 và 30 ngày">
-        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
-            <h2 class="mb-0">Dự báo quá tải kho (7 ngày &amp; 30 ngày)</h2>
-            <span class="badge @(overloadedCount > 0 ? "bg-danger" : "bg-success")">@overloadedCount kho dự kiến quá tải</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+            <h2 style="margin:0;">Dự báo quá tải kho (7 ngày &amp; 30 ngày)</h2>
+            <span class="badge @(overloadedCount > 0 ? "badge-danger" : "badge-success")">@overloadedCount kho dự kiến quá tải</span>
         </div>
-        <div class="table-responsive" style="max-height:420px">
-            <table class="table table-sm align-middle mb-0">
+        <div style="overflow-x:auto;max-height:420px;">
+            <table class="premium-table">
                 <thead>
                     <tr>
                         <th>Kho</th>
-                        <th class="text-end">Sức chứa</th>
-                        <th class="text-end">Tồn hiện tại</th>
-                        <th class="text-end">Kiện/đơn</th>
-                        <th class="text-end">7N (Nhập/Xuất → Dự kiến)</th>
-                        <th class="text-end">30N (Nhập/Xuất → Dự kiến)</th>
+                        <th style="text-align:right;">Sức chứa</th>
+                        <th style="text-align:right;">Tồn hiện tại</th>
+                        <th style="text-align:right;">Kiện/đơn</th>
+                        <th style="text-align:right;">7N (Nhập/Xuất → Dự kiến)</th>
+                        <th style="text-align:right;">30N (Nhập/Xuất → Dự kiến)</th>
                         <th>Trạng thái</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var w in overload.Warehouses)
                     {
-                        var badgeClass = (w.IsOverloaded7 || w.IsOverloaded30) ? "bg-danger"
-                            : (w.Utilization7Percent >= 85m || w.Utilization30Percent >= 85m) ? "bg-warning text-dark" : "bg-success";
+                        var badgeClass = (w.IsOverloaded7 || w.IsOverloaded30) ? "badge-danger"
+                            : (w.Utilization7Percent >= 85m || w.Utilization30Percent >= 85m) ? "badge-warning" : "badge-success";
                         <tr>
                             <td>
                                 <strong>@w.WarehouseName</strong>
-                                <div class="small text-muted sd-mono">@w.WarehouseId</div>
+                                <div class="sd-mono" style="font-size:0.78rem;color:var(--sd-ink-subtle);">@w.WarehouseId</div>
                             </td>
-                            <td class="text-end sd-mono">@w.Capacity</td>
-                            <td class="text-end sd-mono">@w.CurrentPackages</td>
-                            <td class="text-end sd-mono">@w.PackagesPerOrder.ToString("N2")</td>
-                            <td class="text-end sd-mono">+@w.InboundPackages7 / -@w.OutboundPackages7 → <strong>@w.ProjectedPackages7</strong> (@w.Utilization7Percent%)</td>
-                            <td class="text-end sd-mono">+@w.InboundPackages30 / -@w.OutboundPackages30 → <strong>@w.ProjectedPackages30</strong> (@w.Utilization30Percent%)</td>
+                            <td class="sd-mono sd-tabular" style="text-align:right;">@w.Capacity</td>
+                            <td class="sd-mono sd-tabular" style="text-align:right;">@w.CurrentPackages</td>
+                            <td class="sd-mono sd-tabular" style="text-align:right;">@w.PackagesPerOrder.ToString("N2")</td>
+                            <td class="sd-mono sd-tabular" style="text-align:right;">+@w.InboundPackages7 / -@w.OutboundPackages7 → <strong>@w.ProjectedPackages7</strong> (@w.Utilization7Percent%)</td>
+                            <td class="sd-mono sd-tabular" style="text-align:right;">+@w.InboundPackages30 / -@w.OutboundPackages30 → <strong>@w.ProjectedPackages30</strong> (@w.Utilization30Percent%)</td>
                             <td><span class="badge @badgeClass">@w.StatusLabel</span></td>
                         </tr>
                     }
@@ -135,11 +135,11 @@ else
                             </div>
                             @if (!string.IsNullOrEmpty(rec.RecommendedDestinationId))
                             {
-                                <span class="badge bg-info text-dark">Đề xuất chuyển đến: @rec.RecommendedDestinationName (dư @rec.DestinationSparePackages30 kiện)</span>
+                                <span class="badge badge-info">Đề xuất chuyển đến: @rec.RecommendedDestinationName (dư @rec.DestinationSparePackages30 kiện)</span>
                             }
                             else
                             {
-                                <span class="badge bg-warning text-dark">Không có kho nhận phù hợp (các kho khác không đủ sức chứa)</span>
+                                <span class="badge badge-warning">Không có kho nhận phù hợp (các kho khác không đủ sức chứa)</span>
                             }
                         </div>
                         @if (rec.EligibleOrders.Count == 0)
@@ -200,7 +200,7 @@ else
                                 <input type="text" name="lyDo" class="form-control form-control-sm" minlength="3" maxlength="255" required placeholder="Nhập lý do từ chối đề xuất điều chuyển (lưu nhật ký)..." />
                             </div>
                             <div class="col-md-3">
-                                <button type="submit" class="btn btn-sm btn-outline-danger w-100">Từ chối đề xuất</button>
+                                <button type="submit" class="sd-btn sd-btn-danger-outline sd-btn-sm" style="width:100%;">Từ chối đề xuất</button>
                             </div>
                         </form>
                     </div>

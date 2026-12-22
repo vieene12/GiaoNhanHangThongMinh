@@ -29,7 +29,7 @@
     --sd-ink: #0B1F3A;
     --sd-ink-secondary: #334155;
     --sd-ink-muted: #475569;
-    --sd-ink-subtle: #64748B;
+    --sd-ink-subtle: #526071;
 
     --sd-border: #E2E8F0;
     --sd-border-strong: #CBD5E1;
@@ -213,6 +213,18 @@ pre,
 
 .sd-tabular {
     font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
 }
 
 a {
@@ -986,15 +998,15 @@ body.staff-layout .footer-section {
 
 .btn-speed,
 .sd-btn-accent {
-    background: var(--sd-accent);
+    background: #0369A1;
     color: #FFFFFF;
-    border-color: var(--sd-accent);
+    border-color: #0369A1;
 }
 
 .btn-speed:hover,
 .sd-btn-accent:hover {
-    background: var(--sd-accent-hover);
-    border-color: var(--sd-accent-hover);
+    background: #075985;
+    border-color: #075985;
     color: #FFFFFF;
 }
 
@@ -3793,9 +3805,9 @@ body.staff-layout .premium-table td button.glass {
     .nav-links .nav-item {
         white-space: nowrap;
         flex-shrink: 0;
-        min-height: 34px;
-        padding: 0.3rem 0.6rem;
-        font-size: 0.82rem;
+        min-height: 44px;
+        padding: 0.45rem 0.7rem;
+        font-size: 0.84rem;
         display: inline-flex;
         align-items: center;
     }
@@ -3806,7 +3818,10 @@ body.staff-layout .premium-table td button.glass {
     }
 
     .sd-user-pill {
-        padding: 0.25rem;
+        padding: 0.35rem;
+        min-height: 44px;
+        min-width: 44px;
+        justify-content: center;
     }
 
     .sd-user-name,
@@ -3815,14 +3830,15 @@ body.staff-layout .premium-table td button.glass {
     }
 
     .sd-logout-btn {
-        padding: 0.4rem 0.5rem;
-        min-height: 36px;
+        padding: 0.5rem 0.65rem;
+        min-height: 44px;
+        min-width: 44px;
     }
 
     .sd-create-order-cta {
-        padding: 0.42rem 0.7rem;
-        font-size: 0.8rem;
-        min-height: 36px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.84rem;
+        min-height: 44px;
         white-space: nowrap;
     }
 
@@ -3832,9 +3848,9 @@ body.staff-layout .premium-table td button.glass {
 
     .sd-login-actions .nav-item,
     .sd-login-actions .btn-register-outline {
-        padding: 0.35rem 0.6rem;
-        font-size: 0.82rem;
-        min-height: 36px;
+        padding: 0.45rem 0.75rem;
+        font-size: 0.84rem;
+        min-height: 44px;
     }
 
     .main-container {

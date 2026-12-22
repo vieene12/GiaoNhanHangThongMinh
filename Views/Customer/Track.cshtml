@@ -3,20 +3,7 @@
     ViewData["Title"] = "Tra cứu hành trình #" + Model.MaDonHang;
 }
 
-<div style="max-width: 840px; margin: 0 auto 1.25rem;">
-    <partial name="_WarehouseOrderInfo" model="Model" />
-    <details class="warehouse-section" style="margin-top: 0.75rem;"><summary>Lịch sử giao, giao lại, bàn giao và hoàn người gửi</summary>
-        <div class="warehouse-table-wrap"><table class="premium-table"><thead><tr><th>Nhiệm vụ / lần</th><th>Trạng thái / người thực hiện</th><th>Mốc thời gian</th><th>Bàn giao và kết quả</th></tr></thead><tbody>
-        @foreach (var task in Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan))
-        {
-            <tr><td>@SDMS.Services.DeliveryTaskKind.Label(task) / @task.LanGiao<br />@task.MaHanhTrinh</td><td>@task.TrangThai<br />@task.NhanVien?.HoTen</td>
-            <td>Nhận: @task.ThoiGianNhanHang<br />Kết quả: @task.ThoiGianHoanThanh</td><td>Người thực nhận: @task.NguoiNhanThucTe<br />@task.LyDoThatBai<br />Hoàn kho: @task.MaKhoHoan / @task.ThoiGianXuLyThatBai
-            @if (task.HinhAnhThucTe != null) { <a href="@task.HinhAnhThucTe" target="_blank" rel="noopener">Xem minh chứng</a> }</td></tr>
-        }</tbody></table></div>
-    </details>
-</div>
-
-<div class="glass" style="max-width: 840px; margin: 0 auto 2rem; padding: 2rem;">
+<div class="glass" style="max-width: 840px; margin: 0 auto 1.5rem; padding: 2rem;">
     <div id="normal-track-content">
         <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--sd-border); padding-bottom: 1.25rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
             <div>
@@ -46,7 +33,8 @@
             </div>
             <div>
                 <span class="sd-field-label" style="margin-bottom: 0.25rem;">Phí giao hàng &amp; COD</span>
-                <strong class="sd-mono" style="color: var(--sd-ink); display: block;">@Model.PhiGiaoHang.ToString("N0") VNĐ</strong>
+                <strong class="sd-mono" style="color: var(--sd-ink); display: block;">Cước: @Model.PhiGiaoHang.ToString("N0") đ</strong>
+                <span class="sd-mono" style="color: var(--sd-primary); font-size: 0.85rem; font-weight: 700; display: block;">COD: @Model.SoTienCOD.ToString("N0") đ</span>
                 <span class="badge badge-info" style="margin-top: 0.3rem;">@Model.HinhThucThanhToan</span>
             </div>
             <div>
@@ -280,11 +268,13 @@
                     <div style="text-align: left;">
                         <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569;">HÌNH THỨC THANH TOÁN</div>
                         <strong style="font-size: 0.8rem; display: block; margin-top: 0.15rem; color: #000000;">@Model.HinhThucThanhToan</strong>
+                        <div style="font-size: 0.65rem; font-weight: 700; margin-top: 0.5rem; color: #475569;">PHÍ VẬN CHUYỂN (RIÊNG)</div>
+                        <strong class="sd-mono" style="font-size: 0.82rem; display: block; color: #000000;">@Model.PhiGiaoHang.ToString("N0") đ</strong>
                     </div>
                     <div style="text-align: right; border-left: 1px solid #000000; padding-left: 0.5rem;">
                         <div style="font-size: 0.65rem; font-weight: 700; text-transform: uppercase; color: #475569;">TIỀN THU HỘ (COD)</div>
                         <strong class="sd-mono" style="font-size: 1.15rem; font-weight: 700; color: #000000; display: block; margin-top: 0.15rem;">
-                            @Model.PhiGiaoHang.ToString("N0") đ
+                            @Model.SoTienCOD.ToString("N0") đ
                         </strong>
                     </div>
                 </div>
@@ -311,6 +301,76 @@
             </button>
         </div>
     </div>
+</div>
+
+<div id="track-tech-details" style="max-width: 840px; margin: 0 auto 2rem;">
+    <details class="warehouse-section">
+        <summary style="cursor: pointer; font-weight: 700; color: var(--sd-ink);">
+            <i class="fas fa-clipboard-list" style="color: var(--sd-primary); margin-right: 0.4rem;" aria-hidden="true"></i>
+            Chi tiết kiểm định kho, cước phí &amp; lịch sử kỹ thuật
+        </summary>
+        <div style="margin-top: 1rem;">
+            <partial name="_WarehouseOrderInfo" model="Model" />
+        </div>
+        <div class="warehouse-table-wrap" style="margin-top: 1rem;">
+            <table class="premium-table">
+                <thead>
+                    <tr>
+                        <th>Nhiệm vụ / lần</th>
+                        <th>Trạng thái / người thực hiện</th>
+                        <th>Mốc thời gian</th>
+                        <th>Bàn giao và kết quả</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.HanhTrinhDonHangs.Any())
+                    {
+                        <tr>
+                            <td colspan="4" style="text-align: center; color: var(--sd-ink-muted); padding: 1.5rem;">Chưa có bản ghi giao nhận nào.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var task in Model.HanhTrinhDonHangs.OrderByDescending(h => h.ThoiGianTiepNhan))
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@SDMS.Services.DeliveryTaskKind.Label(task)</strong> (Lần @task.LanGiao)
+                                    <div class="sd-mono" style="font-size: 0.78rem; color: var(--sd-ink-subtle);">@task.MaHanhTrinh</div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-neutral">@task.TrangThai</span>
+                                    <div style="font-size: 0.85rem; margin-top: 0.25rem;">@(task.NhanVien?.HoTen ?? "—")</div>
+                                </td>
+                                <td class="sd-mono sd-tabular" style="font-size: 0.82rem; color: var(--sd-ink-muted);">
+                                    <div>Nhận: @(task.ThoiGianNhanHang?.ToString("dd/MM/yyyy HH:mm") ?? "—")</div>
+                                    <div>Kết quả: @(task.ThoiGianHoanThanh?.ToString("dd/MM/yyyy HH:mm") ?? "—")</div>
+                                </td>
+                                <td style="font-size: 0.85rem;">
+                                    @if (!string.IsNullOrWhiteSpace(task.NguoiNhanThucTe))
+                                    {
+                                        <div>Người thực nhận: <strong>@task.NguoiNhanThucTe</strong></div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(task.LyDoThatBai))
+                                    {
+                                        <div style="color: var(--sd-danger);">Lý do: @task.LyDoThatBai</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(task.MaKhoHoan))
+                                    {
+                                        <div style="color: var(--sd-ink-muted);">Hoàn kho: <span class="sd-mono">@task.MaKhoHoan</span> @(task.ThoiGianXuLyThatBai?.ToString("dd/MM/yyyy HH:mm"))</div>
+                                    }
+                                    @if (task.HinhAnhThucTe != null)
+                                    {
+                                        <a href="@task.HinhAnhThucTe" target="_blank" rel="noopener" style="font-weight: 600;">Xem minh chứng</a>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </details>
 </div>
 
 <style>
