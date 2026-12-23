@@ -50,13 +50,9 @@
             <span class="sd-cust-shortcut-ico" style="background: var(--sd-primary-soft); color: var(--sd-primary);"><i class="fas fa-route" aria-hidden="true"></i></span>
             <span><strong>Quản lý đơn hàng</strong><small>Smart ETA &amp; tiến độ giao</small></span>
         </a>
-        <a asp-action="Fees" class="sd-cust-shortcut">
+        <a asp-action="Finance" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: #FEF3C7; color: #B45309;"><i class="fas fa-receipt" aria-hidden="true"></i></span>
-            <span><strong>Duyệt cước phí</strong><small>@(pendingFeeCount > 0 ? $"{pendingFeeCount} đơn chờ duyệt" : "Phí kiểm định kho")</small></span>
-        </a>
-        <a asp-controller="Cod" asp-action="Index" class="sd-cust-shortcut">
-            <span class="sd-cust-shortcut-ico" style="background: #DCFCE7; color: #059669;"><i class="fas fa-wallet" aria-hidden="true"></i></span>
-            <span><strong>Đối soát COD</strong><small>Tiền thu hộ &amp; chi trả</small></span>
+            <span><strong>Cước phí &amp; COD</strong><small>@(pendingFeeCount > 0 ? $"{pendingFeeCount} đơn chờ duyệt phí" : "Duyệt phí, theo dõi tiền thu hộ")</small></span>
         </a>
         <a asp-action="Insights" class="sd-cust-shortcut">
             <span class="sd-cust-shortcut-ico" style="background: #E0F2FE; color: #0284C7;"><i class="fas fa-chart-pie" aria-hidden="true"></i></span>

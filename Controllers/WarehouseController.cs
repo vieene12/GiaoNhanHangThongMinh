@@ -47,7 +47,7 @@ public class WarehouseController : Controller
         };
         ViewBag.Stats = stats;
 
-        ViewBag.PendingReturns = await _context.HanhTrinhDonHangs
+        var pendingReturns = await _context.HanhTrinhDonHangs
             .Include(h => h.DonHang)
             .Where(h => h.TrangThai == DeliveryJourneyState.Failed
                 && h.TrangThaiXuLyThatBai == FailedDeliveryResolutionState.PendingReturn
@@ -55,6 +55,12 @@ public class WarehouseController : Controller
                     && allowedWarehouseIds.Contains(x.MaKhoHang)))
             .OrderBy(h => h.ThoiGianHoanThanh)
             .ToListAsync();
+        ViewBag.PendingReturns = pendingReturns;
+        var journeyIds = pendingReturns.Select(h => h.MaHanhTrinh).ToList();
+        ViewBag.ReadyReturnIds = await _context.TaskHandovers.AsNoTracking()
+            .Where(b => b.Loai == TaskHandoverState.Warehouse && journeyIds.Contains(b.MaHanhTrinhNguon)
+                && (b.TrangThai == TaskHandoverState.Requested || b.TrangThai == TaskHandoverState.Sent))
+            .Select(b => b.MaHanhTrinhNguon).ToHashSetAsync();
 
         var pendingOrders = await _context.DonHangs
             .Include(d => d.KhachHang)
@@ -66,10 +72,22 @@ public class WarehouseController : Controller
         return View(pendingOrders);
     }
 
-    public async Task<IActionResult> TaskReturns()
+    public async Task<IActionResult> TaskReturns(string? status, string? orderId)
     {
-        return View(await _context.TaskHandovers.AsNoTracking().Include(b => b.HanhTrinhNguon).ThenInclude(h => h!.DonHang)
-            .Where(b => b.Loai == TaskHandoverState.Warehouse).OrderByDescending(b => b.ThoiGianTao).Take(200).ToListAsync());
+        var query = _context.TaskHandovers.AsNoTracking().Include(b => b.HanhTrinhNguon).ThenInclude(h => h!.DonHang)
+            .Where(b => b.Loai == TaskHandoverState.Warehouse);
+        if (!string.IsNullOrWhiteSpace(orderId)) query = query.Where(b => b.HanhTrinhNguon!.MaDonHang == orderId.Trim());
+        query = status switch
+        {
+            "pending" => query.Where(b => TaskHandoverState.Active.Contains(b.TrangThai)),
+            "done" => query.Where(b => b.TrangThai == TaskHandoverState.Completed || b.TrangThai == TaskHandoverState.ExceptionAccepted),
+            _ => query
+        };
+        ViewBag.Status = status;
+        ViewBag.OrderId = orderId;
+        return View(await query.OrderBy(b => b.TrangThai == TaskHandoverState.Completed
+                || b.TrangThai == TaskHandoverState.ExceptionAccepted || b.TrangThai == TaskHandoverState.Cancelled)
+            .ThenByDescending(b => b.ThoiGianTao).Take(200).ToListAsync());
     }
 
     [HttpPost, ValidateAntiForgeryToken]

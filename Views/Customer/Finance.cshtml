@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Cước phí & COD";
+    var pendingFees = (int)ViewBag.PendingFees;
+    decimal collected = ViewBag.CodCollected;
+    decimal payable = ViewBag.CodPayable;
+    decimal paid = ViewBag.CodPaid;
+}
+
+<div class="sd-cust-wrap">
+    <div class="sd-page-header">
+        <div>
+            <h1>Cước phí &amp; COD</h1>
+            <p>Theo dõi cước vận chuyển và tiền thu hộ của bạn theo hai nghiệp vụ riêng.</p>
+        </div>
+    </div>
+
+    <section class="warehouse-section">
+        <h2>Cước phí cần duyệt</h2>
+        <p>Cước phát sinh sau kiểm định cần bạn chấp thuận trước khi kho xuất vận chuyển.</p>
+        <p><strong>@pendingFees đơn đang chờ duyệt phí</strong></p>
+        <a asp-action="Fees" class="sd-btn sd-btn-primary">Xem và duyệt cước phí</a>
+    </section>
+
+    <section class="warehouse-section">
+        <h2>Tiền thu hộ COD</h2>
+        <p>Tiền thu hộ được đối soát và chi trả riêng, không tự khấu trừ vào cước vận chuyển.</p>
+        <div class="sd-cod-kpis sd-finance-cod-kpis">
+            <div class="sd-cod-kpi">
+                <div class="sd-cod-kpi-label">Đã ghi nhận thu</div>
+                <div class="sd-cod-kpi-val sd-mono">@collected.ToString("N0") đ</div>
+            </div>
+            <div class="sd-cod-kpi sd-cod-kpi-accent">
+                <div class="sd-cod-kpi-label">Đã duyệt chờ chi trả</div>
+                <div class="sd-cod-kpi-val sd-mono">@payable.ToString("N0") đ</div>
+            </div>
+            <div class="sd-cod-kpi sd-cod-kpi-success">
+                <div class="sd-cod-kpi-label">Đã chi trả</div>
+                <div class="sd-cod-kpi-val sd-mono">@paid.ToString("N0") đ</div>
+            </div>
+        </div>
+        <a asp-controller="Cod" asp-action="Index" class="sd-btn sd-btn-outline">Xem đối soát COD</a>
+    </section>
+</div>

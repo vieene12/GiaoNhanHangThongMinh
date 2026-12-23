@@ -122,6 +122,19 @@ public class CustomerController : Controller
         return Json(SmartAddressParserService.Parse(rawAddress));
     }
 
+    public async Task<IActionResult> Finance([FromServices] CodLedgerService ledger)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        ViewBag.PendingFees = await _context.DonHangs.AsNoTracking().CountAsync(d => d.KhachHang!.UserId == userId
+            && d.TrangThaiXacNhanPhi == WarehouseRules.AwaitingApproval);
+        var balances = (await ledger.Accounts().AsNoTrackingWithIdentityResolution()
+            .Where(p => p.DonHang!.KhachHang!.UserId == userId).ToListAsync()).Select(CodLedgerService.Balance).ToList();
+        ViewBag.CodCollected = balances.Where(b => b.Known).Sum(b => b.Collected);
+        ViewBag.CodPayable = balances.Sum(b => b.Payable);
+        ViewBag.CodPaid = balances.Sum(b => b.Paid);
+        return View();
+    }
+
     public async Task<IActionResult> Fees()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

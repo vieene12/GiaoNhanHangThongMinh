@@ -1,19 +1,19 @@
 @model IEnumerable<SDMS.Models.HanhTrinhDonHang>
 @using SDMS.Services
 @{
-    ViewData["Title"] = "Xuất và bàn giao giao khách";
+    ViewData["Title"] = "Xuất kho giao Shipper";
     var exports = ViewBag.Exports as IReadOnlyDictionary<string, SDMS.Models.XuatKho>
         ?? new Dictionary<string, SDMS.Models.XuatKho>();
 }
 
 <div class="sd-page-header">
     <div>
-        <h1>Xuất và bàn giao giao khách</h1>
+        <h1>Xuất kho giao Shipper</h1>
         <p>Admin xác nhận xuất; Shipper kiểm đếm và xác nhận nhận riêng. Hàng chờ nhận vẫn do Admin kho nguồn giữ.</p>
     </div>
     <div class="sd-page-header-actions">
         <a asp-action="Operations" class="btn-secondary-premium">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Nghiệp vụ kho
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Kiểm định &amp; xử lý đơn
         </a>
     </div>
 </div>

@@ -2,14 +2,14 @@
 @using SDMS.Models
 @using SDMS.Services
 @{
-    ViewData["Title"] = "Quản lý nghiệp vụ kho";
+    ViewData["Title"] = "Kiểm định & xử lý đơn";
     var transfers = ViewBag.Transfers as IEnumerable<LenhChuyenKho> ?? Array.Empty<LenhChuyenKho>();
     var activeFilter = Context.Request.Query["filter"].ToString();
 }
 
 <div class="sd-page-header">
     <div>
-        <h1>Quản lý nghiệp vụ kho</h1>
+        <h1>Kiểm định &amp; xử lý đơn</h1>
         <p>Kiểm định, đối chiếu phí và bàn giao hàng theo trách nhiệm giữ hàng thực tế.</p>
     </div>
 </div>
@@ -36,8 +36,8 @@
     <a asp-action="Operations" asp-route-filter="fees" class="@(activeFilter == "fees" ? "active" : "")">Chờ xác nhận phí</a>
     <a asp-action="Operations" asp-route-filter="stock" class="@(activeFilter == "stock" ? "active" : "")">Tồn kho</a>
     <a asp-action="Operations" asp-route-filter="handover" class="@(activeFilter == "handover" ? "active" : "")">Chờ bàn giao</a>
-    <a asp-action="DeliveryHandover">Xuất và thu hồi bàn giao</a>
-    <a asp-action="History">Lịch sử chứng từ</a>
+    <a asp-action="DeliveryHandover">Xuất kho giao Shipper</a>
+    <a asp-action="History">Lịch sử chứng từ kho</a>
 </nav>
 
 <form method="get" class="warehouse-actions">

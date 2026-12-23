@@ -1,7 +1,8 @@
 @model IEnumerable<SDMS.Models.DonHang>
 @{
-    ViewData["Title"] = "Nhập hàng / Hoàn kho";
+    ViewData["Title"] = "Tiếp nhận & hàng hoàn";
     var pendingReturns = (ViewBag.PendingReturns as IEnumerable<SDMS.Models.HanhTrinhDonHang> ?? Enumerable.Empty<SDMS.Models.HanhTrinhDonHang>()).ToList();
+    var readyReturnIds = ViewBag.ReadyReturnIds as HashSet<string> ?? new HashSet<string>();
     var pendingInbound = Model.Where(m => m.TrangThaiDonHang == "Mới tạo").ToList();
     var defaultTab = pendingInbound.Count == 0 && pendingReturns.Count > 0 ? "returns" : "inbound";
 }
@@ -534,12 +535,12 @@
 
 <div class="wh-page-head">
     <div>
-        <h1>Nhập hàng / Hoàn kho</h1>
+        <h1>Tiếp nhận &amp; hàng hoàn</h1>
         <p>Tiếp nhận bưu gửi mới vào kho và xử lý hoàn nhập các đơn giao thất bại.</p>
     </div>
     <div class="wh-head-actions">
         <a asp-action="TaskReturns" class="sd-btn sd-btn-outline">
-            <i class="fas fa-clipboard-check" aria-hidden="true"></i> Kiểm đếm hoàn nhập ca
+            <i class="fas fa-clipboard-check" aria-hidden="true"></i> Nhận hàng trả từ Shipper
         </a>
         <button id="btn-open-scanner" type="button" class="btn-premium">
             <i class="fas fa-barcode" aria-hidden="true"></i> Quét mã đơn hàng
@@ -679,10 +680,11 @@
     <!-- Tab 2: Pending Returns -->
     <div id="panel-returns" class="wh-tab-pane @(defaultTab == "returns" ? "active" : "")" role="tabpanel" aria-labelledby="tab-btn-returns">
         <div class="wh-subbar">
-            <span>Đơn giao thất bại cần kiểm đếm và xác nhận vị trí lưu tại đúng kho đã xuất giao.</span>
-            <a asp-action="TaskReturns" style="color: var(--sd-primary); font-weight: 600; text-decoration: none;">
-                Đi tới kiểm đếm hoàn nhập ca &rarr;
-            </a>
+            <span>Đơn giao thất bại cần Shipper xác nhận giao lại trước khi Admin kiểm đếm.</span>
+            @if (readyReturnIds.Count > 0)
+            {
+                <a asp-action="TaskReturns" asp-route-status="pending" style="color: var(--sd-primary); font-weight: 600; text-decoration: none;">Xem @readyReturnIds.Count phiếu chờ kiểm đếm &rarr;</a>
+            }
         </div>
         <div class="wh-table-wrap">
             <table class="wh-table">
@@ -691,7 +693,7 @@
                         <th>Mã đơn</th>
                         <th>Thời gian thất bại</th>
                         <th>Lý do thất bại</th>
-                        <th class="wh-num">Trạng thái xử lý</th>
+                        <th class="wh-num">Bàn giao kho</th>
                     </tr>
                 </thead>
                 <tbody id="tbody-returns">
@@ -707,7 +709,14 @@
                             </td>
                             <td>@(string.IsNullOrWhiteSpace(journey.LyDoThatBai) ? "Chưa ghi nhận lý do" : journey.LyDoThatBai)</td>
                             <td class="wh-num">
-                                <span class="badge badge-warning">@journey.TrangThaiXuLyThatBai</span>
+                                @if (readyReturnIds.Contains(journey.MaHanhTrinh))
+                                {
+                                    <a asp-action="TaskReturns" asp-route-status="pending" asp-route-orderId="@journey.MaDonHang" class="sd-btn sd-btn-outline sd-btn-sm">Sẵn sàng kiểm đếm</a>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-warning">Chờ Shipper xác nhận giao lại</span>
+                                }
                             </td>
                         </tr>
                     }

@@ -42,7 +42,7 @@ Các thao tác mới dùng transaction, kiểm tra trạng thái, khóa nhân vi
 
 ## Giai đoạn 2: kiểm định, phí và ngoại lệ kho
 
-Admin tra mã tại **Kho & Giao hàng → Kiểm định, phí & tạm giữ**. Danh sách tách chờ tiếp nhận, tồn kho, tạm giữ/chờ trả, phí chờ xác nhận và hàng chờ bàn giao; xem lịch sử riêng theo mã đơn.
+Admin tra mã tại **Quản lý kho → Kiểm định & xử lý đơn**. Danh sách tách chờ tiếp nhận, tồn kho, tạm giữ/chờ trả, phí chờ xác nhận và hàng chờ bàn giao; xem lịch sử riêng theo mã đơn.
 
 Mỗi lần kiểm định lưu người, thời gian, số kiện, cân thực tế, bao bì, tình trạng, kết quả, phân loại, lưu ý, ghi chú và phiên bản. `KiemDinhHang` là lịch sử kiểm định, không phải bảng trách nhiệm giữ hàng mới. Một đơn có nhiều lần kiểm định; không ghi đè kết quả cũ.
 

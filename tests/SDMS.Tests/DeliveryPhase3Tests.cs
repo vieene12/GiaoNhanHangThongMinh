@@ -103,6 +103,14 @@ public class DeliveryPhase3Tests(ITestOutputHelper output)
             await db.SaveChangesAsync();return id;
         }
         async Task<string?> CheckIn(string id){await using var db=Open();return await OperationalTestFactory.Operations(db).CheckInAsync("P_"+id,id);}
+        async Task<(HashSet<string> Ready, List<TaskHandover> Pending)> WarehouseReturns(string orderId)
+        {
+            await using var db=Open();
+            var controller=As(new WarehouseController(db,new DeliveryHandoverService(db,new DeliveryShiftService(db)),OperationalTestFactory.Operations(db)),"ADMIN",RoleNames.Admin);
+            await controller.Index();
+            var pending=Assert.IsType<ViewResult>(await controller.TaskReturns("pending",orderId));
+            return ((HashSet<string>)controller.ViewBag.ReadyReturnIds,Assert.IsAssignableFrom<IEnumerable<TaskHandover>>(pending.Model).ToList());
+        }
         async Task<string?> Assign(string order,string id,bool back=false){await using var db=Open();return await OperationalTestFactory.Operations(db).AssignAsync(order,id,"R","ADMIN",back);}
         async Task<HanhTrinhDonHang> Journey(string order){await using var db=Open();return await db.HanhTrinhDonHangs.AsNoTracking().Where(h=>h.MaDonHang==order).OrderByDescending(h=>h.ThoiGianTiepNhan).FirstAsync();}
         async Task<string?> Receive(string journey,string employee,int count){await using var db=Open();return await new DeliveryHandoverService(db,new DeliveryShiftService(db)).ReceiveAsync(journey,employee,count);}
@@ -208,10 +216,13 @@ public class DeliveryPhase3Tests(ITestOutputHelper output)
             {
                 // A historical failed journey may lack pickup counts; receiving it now must not invent a past receipt.
                 await using var legacy = Open(); (await legacy.HanhTrinhDonHangs.FindAsync(h.MaHanhTrinh))!.SoKienThucNhan = null; await legacy.SaveChangesAsync();
+                var before=await WarehouseReturns(retry);Assert.DoesNotContain(h.MaHanhTrinh,before.Ready);Assert.Empty(before.Pending);
             }
             await using(var db=Open()){Assert.Equal(attempt,(await db.DonHangs.FindAsync(retry))!.SoLanGiaoKhach);Assert.NotNull(await OperationalTestFactory.Operations(db).CloseBatchAsync(h.MaDotGiaoHang!,"ADMIN"));Assert.Null(await OperationalTestFactory.Operations(db).RequestWarehouseReturnAsync(h.MaHanhTrinh,"RETRY","Failed delivery return"));}
+            if (attempt == 1) {var ready=await WarehouseReturns(retry);Assert.Contains(h.MaHanhTrinh,ready.Ready);Assert.Contains(ready.Pending,b=>b.MaHanhTrinhNguon==h.MaHanhTrinh);}
             string backId;await using(var db=Open()) backId=(await db.TaskHandovers.SingleAsync(t=>t.MaHanhTrinhNguon==h.MaHanhTrinh)).MaBanGiao;
             await using(var db=Open()) Assert.Null(await OperationalTestFactory.Operations(db).ReceiveWarehouseAsync(backId,"ADMIN",2,"Shelf","Counted after failure",false));
+            if (attempt == 1) {var received=await WarehouseReturns(retry);Assert.DoesNotContain(h.MaHanhTrinh,received.Ready);Assert.Empty(received.Pending);}
             if (attempt == 1) { await using var legacy = Open(); Assert.Null((await legacy.HanhTrinhDonHangs.FindAsync(h.MaHanhTrinh))!.SoKienThucNhan); }
             if (attempt == 1)
             {

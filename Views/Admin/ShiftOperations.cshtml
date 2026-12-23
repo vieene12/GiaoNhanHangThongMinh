@@ -1,11 +1,11 @@
 @model IEnumerable<SDMS.Models.PhanCongCa>
 @using SDMS.Models
 @using SDMS.Services
-@{ ViewData["Title"] = "Bàn giao, gia hạn và chốt ca"; }
+@{ ViewData["Title"] = "Quản lý & chốt ca"; }
 
 <div class="sd-page-header">
     <div>
-        <h1>Bàn giao, gia hạn và chốt ca</h1>
+        <h1>Quản lý &amp; chốt ca</h1>
         <p>Hiển thị tối đa 200 ca/biên bản gần nhất. Chốt ca chỉ ghi nhận COD còn giữ; chưa xác nhận đối soát hoặc thanh toán.</p>
     </div>
 </div>
@@ -28,7 +28,7 @@
 <nav class="warehouse-actions" aria-label="Điều hướng nhanh ca làm việc">
     <a asp-action="Shifts"><i class="fas fa-clock" aria-hidden="true"></i> Tạo và phân công ca</a>
     <a asp-action="DeliveryAssignments"><i class="fas fa-truck-loading" aria-hidden="true"></i> Phân công/đóng đợt</a>
-    <a asp-controller="Warehouse" asp-action="TaskReturns"><i class="fas fa-undo" aria-hidden="true"></i> Kiểm đếm hàng giao lại kho</a>
+    <a asp-controller="Warehouse" asp-action="TaskReturns"><i class="fas fa-undo" aria-hidden="true"></i> Nhận hàng trả từ Shipper</a>
 </nav>
 
 <div class="warehouse-table-wrap">

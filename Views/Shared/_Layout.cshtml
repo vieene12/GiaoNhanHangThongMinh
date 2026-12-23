@@ -1,3 +1,6 @@
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@inject SDMS.Data.ApplicationDbContext NavDb
 @{
     bool isStaffOrAdmin = User.Identity?.IsAuthenticated == true && (User.IsInRole("Admin") || User.IsInRole("Shipper"));
     string currentController = ViewContext.RouteData.Values["Controller"]?.ToString() ?? "";
@@ -5,12 +8,22 @@
 
     bool inCatalogGroup = currentController == "Admin" && new[] { "Staff", "Customers", "Warehouses", "Categories", "Routes", "Shifts" }.Contains(currentAction);
     bool inDispatchGroup = currentController == "Admin" && new[] { "WarehouseAssignments", "DeliveryAssignments", "WarehouseTransfers" }.Contains(currentAction);
-    bool inOpsGroup = currentController == "Warehouse" || currentController == "Shipper" || currentController == "ShipperAssistant" || currentController == "InterWarehouse" || (currentController == "Admin" && currentAction == "ShiftOperations");
+    bool inWarehouseGroup = currentController == "Warehouse" && currentAction != "TaskReturns" && currentAction != "DeliveryHandover";
+    bool inDeliveryGroup = (currentController == "Warehouse" && (currentAction == "TaskReturns" || currentAction == "DeliveryHandover")) || (currentController == "Admin" && currentAction == "ShiftOperations");
+    bool inShipperSupportGroup = currentController == "ShipperAssistant" || (currentController == "Shipper" && (currentAction == "DeliveryHistory" || currentAction == "Insights"));
+    bool inShipperTaskGroup = currentController == "InterWarehouse" || (currentController == "Shipper" && !inShipperSupportGroup);
     bool inSystemGroup = currentController == "DemandForecast" || currentController == "OperationsAnalytics" || currentController == "OperationsAssistant" || (currentController == "Admin" && new[] { "OrderReport", "AuditLogs" }.Contains(currentAction)) || (currentController == "Home" && currentAction == "Profile");
+    int pendingCustomerFees = User.IsInRole("Customer")
+        ? await NavDb.DonHangs.AsNoTracking().CountAsync(d => d.KhachHang!.UserId == User.FindFirstValue(ClaimTypes.NameIdentifier)
+            && d.TrangThaiXacNhanPhi == SDMS.Services.WarehouseRules.AwaitingApproval)
+        : 0;
 
     string currentGroupLabel = inCatalogGroup ? "Quản lý Danh mục"
         : inDispatchGroup ? "Điều phối & Vận hành"
-        : inOpsGroup ? "Nghiệp vụ Kho & Giao hàng"
+        : inWarehouseGroup ? "Quản lý kho"
+        : inDeliveryGroup ? "Bàn giao & ca Shipper"
+        : inShipperTaskGroup ? "Ca & nhiệm vụ"
+        : inShipperSupportGroup ? "Theo dõi & hỗ trợ"
         : inSystemGroup ? "Báo cáo & Hệ thống"
         : "Tổng quan";
 }
@@ -112,61 +125,58 @@
                     </div>
                 }
 
-                <!-- Nhóm 3: Nghiệp vụ Kho & Giao hàng -->
-                @if (User.IsInRole("Shipper") || User.IsInRole("Admin"))
+                @if (User.IsInRole("Admin"))
                 {
-                    <div class="sd-nav-group @(inOpsGroup || !User.IsInRole("Admin") ? "open" : "")" data-group="ops">
-                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inOpsGroup || !User.IsInRole("Admin") ? "true" : "false")" title="Kho &amp; Giao hàng">
+                    <div class="sd-nav-group @(inWarehouseGroup ? "open" : "")" data-group="warehouse">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inWarehouseGroup ? "true" : "false")" title="Quản lý kho">
                             <span class="sd-nav-group-left">
                                 <i class="fas fa-boxes-stacked" aria-hidden="true"></i>
-                                <span class="sd-nav-label">Kho &amp; Giao hàng</span>
+                                <span class="sd-nav-label">Quản lý kho</span>
                             </span>
                             <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
                         </button>
                         <div class="sd-nav-group-items">
-                            @if (User.IsInRole("Admin"))
-                            {
-                                <a class="sidebar-item @(currentController == "Admin" && currentAction == "ShiftOperations" ? "active" : "")" asp-controller="Admin" asp-action="ShiftOperations" title="Bàn giao &amp; chốt ca"><i class="fas fa-calendar-check" aria-hidden="true"></i><span class="sd-nav-label">Bàn giao chốt ca</span></a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "TaskReturns" ? "active" : "")" asp-controller="Warehouse" asp-action="TaskReturns" title="Kiểm đếm hoàn nhập ca"><i class="fas fa-undo" aria-hidden="true"></i><span class="sd-nav-label">Hoàn nhập ca</span></a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Operations" ? "active" : "")" asp-controller="Warehouse" asp-action="Operations" title="Kiểm định, phí và tạm giữ"><i class="fas fa-clipboard-list" aria-hidden="true"></i> <span class="sd-nav-label">Kiểm định &amp; phí</span></a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Index" ? "active" : "")" asp-controller="Warehouse" asp-action="Index" title="Nhập hàng / Hoàn kho">
-                                    <i class="fas fa-box-open" aria-hidden="true"></i> <span class="sd-nav-label">Nhập &amp; hoàn kho</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory" title="Tồn kho">
-                                    <i class="fas fa-boxes" aria-hidden="true"></i> <span class="sd-nav-label">Tồn kho</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers" title="Nhập xuất liên kho">
-                                    <i class="fas fa-dolly" aria-hidden="true"></i> <span class="sd-nav-label">Nhập xuất liên kho</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "DeliveryHandover" ? "active" : "")" asp-controller="Warehouse" asp-action="DeliveryHandover" title="Xuất và bàn giao giao khách">
-                                    <i class="fas fa-clipboard-check" aria-hidden="true"></i> <span class="sd-nav-label">Xuất giao khách</span>
-                                </a>
-                            }
-                            @if (User.IsInRole("Shipper"))
-                            {
-                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "Operations" ? "active" : "")" asp-controller="Shipper" asp-action="Operations" title="Điểm danh &amp; bàn giao"><i class="fas fa-calendar-check" aria-hidden="true"></i><span class="sd-nav-label">Điểm danh ca</span></a>
-                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Shipper" asp-action="WorkSchedule" title="Ca, đợt giao &amp; COD">
-                                    <i class="fas fa-calendar-alt" aria-hidden="true"></i> <span class="sd-nav-label">Lịch ca &amp; COD</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries" title="Đơn đang giao">
-                                    <i class="fas fa-shipping-fast" aria-hidden="true"></i> <span class="sd-nav-label">Đơn đang giao</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory" title="Lịch sử giao hàng">
-                                    <i class="fas fa-history" aria-hidden="true"></i> <span class="sd-nav-label">Lịch sử giao</span>
-                                </a>
-                            }
-                            @if (User.IsInRole("Shipper"))
-                            {
-                                <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho">
-                                    <i class="fas fa-exchange-alt" aria-hidden="true"></i> <span class="sd-nav-label">Lệnh chuyển kho</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "ShipperAssistant" && currentAction == "Index" ? "active" : "")" asp-controller="ShipperAssistant" asp-action="Index" title="Trợ lý AI Shipper">
-                                    <i class="fas fa-robot" aria-hidden="true"></i> <span class="sd-nav-label">Trợ lý AI</span>
-                                </a>
-                                <a class="sidebar-item @(currentController == "Shipper" && currentAction == "Insights" ? "active" : "")" asp-controller="Shipper" asp-action="Insights" title="Thống kê năng suất cá nhân">
-                                    <i class="fas fa-chart-line" aria-hidden="true"></i> <span class="sd-nav-label">Năng suất cá nhân</span>
-                                </a>
-                            }
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Index" ? "active" : "")" asp-controller="Warehouse" asp-action="Index" title="Tiếp nhận đơn mới và hàng giao thất bại hoàn về kho"><i class="fas fa-box-open" aria-hidden="true"></i><span class="sd-nav-label">Tiếp nhận &amp; hàng hoàn</span></a>
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Operations" ? "active" : "")" asp-controller="Warehouse" asp-action="Operations" title="Kiểm định, phí, tạm giữ và xử lý đơn tại kho"><i class="fas fa-clipboard-list" aria-hidden="true"></i><span class="sd-nav-label">Kiểm định &amp; xử lý đơn</span></a>
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Inventory" ? "active" : "")" asp-controller="Warehouse" asp-action="Inventory" title="Tồn kho"><i class="fas fa-boxes" aria-hidden="true"></i><span class="sd-nav-label">Tồn kho</span></a>
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "Transfers" ? "active" : "")" asp-controller="Warehouse" asp-action="Transfers" title="Nhập xuất liên kho"><i class="fas fa-dolly" aria-hidden="true"></i><span class="sd-nav-label">Nhập xuất liên kho</span></a>
+                        </div>
+                    </div>
+                    <div class="sd-nav-group @(inDeliveryGroup ? "open" : "")" data-group="delivery">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inDeliveryGroup ? "true" : "false")" title="Bàn giao &amp; ca Shipper">
+                            <span class="sd-nav-group-left"><i class="fas fa-truck-loading" aria-hidden="true"></i><span class="sd-nav-label">Bàn giao &amp; ca Shipper</span></span>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "DeliveryHandover" ? "active" : "")" asp-controller="Warehouse" asp-action="DeliveryHandover" title="Xuất kho giao Shipper"><i class="fas fa-clipboard-check" aria-hidden="true"></i><span class="sd-nav-label">Xuất kho giao Shipper</span></a>
+                            <a class="sidebar-item @(currentController == "Warehouse" && currentAction == "TaskReturns" ? "active" : "")" asp-controller="Warehouse" asp-action="TaskReturns" title="Kiểm đếm hàng Shipper trả lại kho"><i class="fas fa-undo" aria-hidden="true"></i><span class="sd-nav-label">Nhận hàng trả từ Shipper</span></a>
+                            <a class="sidebar-item @(currentController == "Admin" && currentAction == "ShiftOperations" ? "active" : "")" asp-controller="Admin" asp-action="ShiftOperations" title="Gia hạn, bàn giao và chốt ca"><i class="fas fa-calendar-check" aria-hidden="true"></i><span class="sd-nav-label">Quản lý &amp; chốt ca</span></a>
+                        </div>
+                    </div>
+                }
+                @if (User.IsInRole("Shipper"))
+                {
+                    <div class="sd-nav-group @(!inShipperSupportGroup ? "open" : "")" data-group="shipper-tasks">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(!inShipperSupportGroup ? "true" : "false")" title="Ca &amp; nhiệm vụ">
+                            <span class="sd-nav-group-left"><i class="fas fa-truck-fast" aria-hidden="true"></i><span class="sd-nav-label">Ca &amp; nhiệm vụ</span></span>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            <a class="sidebar-item @(currentController == "Shipper" && currentAction == "Operations" ? "active" : "")" asp-controller="Shipper" asp-action="Operations" title="Điểm danh &amp; bàn giao"><i class="fas fa-calendar-check" aria-hidden="true"></i><span class="sd-nav-label">Điểm danh ca</span></a>
+                            <a class="sidebar-item @(currentController == "Shipper" && currentAction == "WorkSchedule" ? "active" : "")" asp-controller="Shipper" asp-action="WorkSchedule" title="Ca, đợt giao &amp; COD"><i class="fas fa-calendar-alt" aria-hidden="true"></i><span class="sd-nav-label">Lịch ca &amp; COD</span></a>
+                            <a class="sidebar-item @(currentController == "Shipper" && currentAction == "MyDeliveries" ? "active" : "")" asp-controller="Shipper" asp-action="MyDeliveries" title="Đơn đang giao"><i class="fas fa-shipping-fast" aria-hidden="true"></i><span class="sd-nav-label">Đơn đang giao</span></a>
+                            <a class="sidebar-item @(currentController == "InterWarehouse" && currentAction == "Index" ? "active" : "")" asp-controller="InterWarehouse" asp-action="Index" title="Lệnh chuyển kho"><i class="fas fa-exchange-alt" aria-hidden="true"></i><span class="sd-nav-label">Lệnh chuyển kho</span></a>
+                        </div>
+                    </div>
+                    <div class="sd-nav-group @(inShipperSupportGroup ? "open" : "")" data-group="shipper-support">
+                        <button type="button" class="sd-nav-group-btn" aria-expanded="@(inShipperSupportGroup ? "true" : "false")" title="Theo dõi &amp; hỗ trợ">
+                            <span class="sd-nav-group-left"><i class="fas fa-chart-line" aria-hidden="true"></i><span class="sd-nav-label">Theo dõi &amp; hỗ trợ</span></span>
+                            <i class="fas fa-chevron-down sd-nav-chevron" aria-hidden="true"></i>
+                        </button>
+                        <div class="sd-nav-group-items">
+                            <a class="sidebar-item @(currentController == "Shipper" && currentAction == "DeliveryHistory" ? "active" : "")" asp-controller="Shipper" asp-action="DeliveryHistory" title="Lịch sử giao hàng"><i class="fas fa-history" aria-hidden="true"></i><span class="sd-nav-label">Lịch sử giao</span></a>
+                            <a class="sidebar-item @(currentController == "ShipperAssistant" && currentAction == "Index" ? "active" : "")" asp-controller="ShipperAssistant" asp-action="Index" title="Trợ lý AI Shipper"><i class="fas fa-robot" aria-hidden="true"></i><span class="sd-nav-label">Trợ lý AI</span></a>
+                            <a class="sidebar-item @(currentController == "Shipper" && currentAction == "Insights" ? "active" : "")" asp-controller="Shipper" asp-action="Insights" title="Thống kê năng suất cá nhân"><i class="fas fa-chart-line" aria-hidden="true"></i><span class="sd-nav-label">Năng suất cá nhân</span></a>
                         </div>
                     </div>
                 }
@@ -289,12 +299,21 @@
                 @if (User.IsInRole("Customer") || User.IsInRole("Admin"))
                 {
                     <a class="nav-item @(currentController == "Customer" && currentAction == "Orders" ? "active" : "")" asp-controller="Customer" asp-action="Orders">Quản lý đơn hàng</a>
-                    <a class="nav-item @(currentController == "Customer" && currentAction == "Fees" ? "active" : "")" asp-controller="Customer" asp-action="Fees">Duyệt cước phí</a>
                     @if (User.IsInRole("Customer"))
                     {
-                        <a class="nav-item @(currentController == "Cod" ? "active" : "")" asp-controller="Cod" asp-action="Index">Đối soát COD</a>
+                        <a class="nav-item @((currentController == "Customer" && (currentAction == "Finance" || currentAction == "Fees")) || currentController == "Cod" ? "active" : "")" asp-controller="Customer" asp-action="Finance">
+                            Cước phí &amp; COD
+                            @if (pendingCustomerFees > 0)
+                            {
+                                <span class="badge badge-warning">@pendingCustomerFees<span class="visually-hidden"> đơn chờ duyệt phí</span></span>
+                            }
+                        </a>
                         <a class="nav-item @(currentController == "Customer" && currentAction == "Insights" ? "active" : "")" asp-controller="Customer" asp-action="Insights">Báo cáo &amp; Tối ưu</a>
                         <a class="nav-item @(currentController == "CustomerAssistant" ? "active" : "")" asp-controller="CustomerAssistant" asp-action="Index">Trợ lý AI</a>
+                    }
+                    else
+                    {
+                        <a class="nav-item @(currentController == "Customer" && currentAction == "Fees" ? "active" : "")" asp-controller="Customer" asp-action="Fees">Duyệt cước phí</a>
                     }
                 }
             </nav>

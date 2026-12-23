@@ -3,7 +3,7 @@
 @using System.Text.Json
 @using System.Globalization
 @{
-    ViewData["Title"] = "Lịch sử kiểm định và chứng từ kho";
+    ViewData["Title"] = "Lịch sử chứng từ kho";
     var inspections = Model.ToList();
     var receipts = (ViewBag.Receipts as IEnumerable<NhapKho> ?? Enumerable.Empty<NhapKho>()).ToList();
     var exports = (ViewBag.Exports as IEnumerable<XuatKho> ?? Enumerable.Empty<XuatKho>()).ToList();
@@ -60,12 +60,12 @@
 
 <div class="sd-page-header">
     <div>
-        <h1>Lịch sử kiểm định và chứng từ kho</h1>
+        <h1>Lịch sử chứng từ kho</h1>
         <p>Mỗi danh sách hiển thị tối đa 200 bản ghi gần nhất. Nhập hoặc quét mã đơn để lọc chi tiết.</p>
     </div>
     <div class="sd-page-header-actions">
         <a asp-action="Operations" class="btn-secondary-premium">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i> Quay lại nghiệp vụ kho
+            <i class="fas fa-arrow-left" aria-hidden="true"></i> Kiểm định &amp; xử lý đơn
         </a>
     </div>
 </div>
