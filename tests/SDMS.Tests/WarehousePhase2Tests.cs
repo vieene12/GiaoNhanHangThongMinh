@@ -45,6 +45,8 @@ public class WarehousePhase2Tests(ITestOutputHelper output)
     [InlineData("TP. Hồ Chí Minh", "Hà Nội", 3, 35000)]
     [InlineData("TP. Hồ Chí Minh", "Đà Nẵng", 3, 33900)]
     [InlineData("Hà Nội", "Hải Phòng", 3, 32800)]
+    [InlineData("Hà Nội, Việt Nam", "TP. Hồ Chí Minh", 3, 35000)]
+    [InlineData("TP. Hồ Chí Minh", "Đà Nẵng, Việt Nam", 3, 33900)]
     [InlineData("", "", 1, 16800)]
     [InlineData("", "", 2, 30000)]
     [InlineData("", "", 100, 304400)]

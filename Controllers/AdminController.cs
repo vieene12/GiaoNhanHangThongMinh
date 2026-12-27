@@ -418,7 +418,8 @@ public class AdminController : Controller
         if (adminId == null) return Forbid();
 
         var result = await WarehouseTransferService.CreateAsync(
-            _context, _deliveryShiftService, adminId, maDonHang, maKhoDich, maShipperLienKho, ghiChu, DateTime.Now, userId);
+            _context, _deliveryShiftService, adminId, maDonHang, maKhoDich, maShipperLienKho, ghiChu, DateTime.Now, userId,
+            enforceDestinationCapacity: true);
         TempData[result.Succeeded ? "Success" : "Error"] = result.Message;
         return RedirectToAction(nameof(WarehouseTransfers));
     }

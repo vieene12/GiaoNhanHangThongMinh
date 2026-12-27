@@ -11,14 +11,6 @@ public static class ShippingFeeService
         if (string.IsNullOrEmpty(address)) return "";
         
         var parts = address.Split(',');
-        if (parts.Length > 0)
-        {
-            var lastPart = parts[^1].Trim();
-            if (!string.IsNullOrEmpty(lastPart))
-            {
-                return lastPart;
-            }
-        }
         
         var allProvinces = new[]
         {
@@ -33,6 +25,12 @@ public static class ShippingFeeService
             "Kiên Giang", "Hậu Giang", "Sóc Trăng", "Bạc Liêu", "Cà Mau", "Bình Phước"
         };
         
+        foreach (var part in parts.Reverse())
+        {
+            var province = allProvinces.FirstOrDefault(p => part.Trim().Equals(p, StringComparison.OrdinalIgnoreCase));
+            if (province != null) return province;
+        }
+
         foreach (var p in allProvinces)
         {
             if (address.Contains(p, System.StringComparison.OrdinalIgnoreCase))
