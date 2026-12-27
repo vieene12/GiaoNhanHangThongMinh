@@ -9,10 +9,44 @@
     .si-hero h1 { margin: 0 0 0.25rem; font-size: 1.4rem; display: flex; align-items: center; gap: 0.55rem; }
     .si-hero p { margin: 0; font-size: 0.9rem; color: var(--sd-ink-muted); }
     .si-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 1rem; }
-    .si-kpi { padding: 1.15rem 1.25rem; display: flex; flex-direction: column; gap: 0.3rem; }
-    .si-kpi-label { font-size: 0.82rem; color: var(--sd-ink-muted); font-weight: 600; }
-    .si-kpi-value { font-size: 1.55rem; font-weight: 800; color: var(--sd-ink); }
-    .si-kpi-sub { font-size: 0.8rem; color: var(--sd-ink-secondary); }
+    .si-kpi {
+        padding: 1.15rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        box-shadow: var(--sd-shadow-sm);
+    }
+    .si-kpi--success { background: #ECFDF5; border-color: #A7F3D0; }
+    .si-kpi--info { background: #F0F9FF; border-color: #BAE6FD; }
+    .si-kpi--warn { background: #FFFBEB; border-color: #FDE68A; }
+    .si-kpi-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 0.76rem;
+        color: var(--sd-ink-secondary);
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+    .si-kpi-label::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--sd-primary);
+        flex-shrink: 0;
+    }
+    .si-kpi--success .si-kpi-label::before { background: #059669; }
+    .si-kpi--info .si-kpi-label::before { background: #0284C7; }
+    .si-kpi--warn .si-kpi-label::before { background: #D97706; }
+    .si-kpi-value { font-size: 1.75rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.025em; color: #0B1F3A; }
+    .si-kpi--success .si-kpi-value { color: #065F46; }
+    .si-kpi--info .si-kpi-value { color: #075985; }
+    .si-kpi--warn .si-kpi-value { color: #92400E; }
+    .si-kpi-sub { font-size: 0.8rem; color: var(--sd-ink-muted); }
     .si-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     .si-table th, .si-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--sd-border); text-align: left; }
 </style>
@@ -34,24 +68,24 @@
     </div>
 
     <div class="si-grid">
-        <div class="glass si-kpi">
+        <div class="glass si-kpi si-kpi--success">
             <div class="si-kpi-label">Tỷ lệ thành công (7 ngày)</div>
-            <div class="si-kpi-value sd-mono">@Model.Last7DaysSuccessRate.ToString("N1")%</div>
+            <div class="si-kpi-value sd-mono">@Model.Last7DaysSuccessRate.ToString("N1")<span class="sd-kpi-unit">%</span></div>
             <div class="si-kpi-sub">@Model.Last7DaysDelivered thành công / @Model.Last7DaysTotal hoàn tất (@Model.Last7DaysFailed thất bại)</div>
         </div>
-        <div class="glass si-kpi">
+        <div class="glass si-kpi si-kpi--success">
             <div class="si-kpi-label">Tỷ lệ thành công (30 ngày)</div>
-            <div class="si-kpi-value sd-mono">@Model.Last30DaysSuccessRate.ToString("N1")%</div>
+            <div class="si-kpi-value sd-mono">@Model.Last30DaysSuccessRate.ToString("N1")<span class="sd-kpi-unit">%</span></div>
             <div class="si-kpi-sub">@Model.Last30DaysDelivered thành công / @Model.Last30DaysTotal hoàn tất (@Model.Last30DaysFailed thất bại)</div>
         </div>
-        <div class="glass si-kpi">
+        <div class="glass si-kpi si-kpi--info">
             <div class="si-kpi-label">Năng suất trung bình / ca (30 ngày)</div>
             <div class="si-kpi-value sd-mono">@Model.AvgDeliveredPerShift.ToString("N1")</div>
             <div class="si-kpi-sub">Trên @Model.Last30DaysShiftsWorked ca · TB @(Model.AvgDeliveryMinutes.HasValue ? $"{Model.AvgDeliveryMinutes.Value:N1} phút/đơn" : "chưa đủ dữ liệu")</div>
         </div>
-        <div class="glass si-kpi">
+        <div class="glass si-kpi @(Model.CodHeldAmount > 0 ? "si-kpi--warn" : "si-kpi--success")">
             <div class="si-kpi-label">Tiền COD đang giữ</div>
-            <div class="si-kpi-value sd-mono" style="color: @(Model.CodHeldAmount > 0 ? "var(--sd-warning)" : "var(--sd-success)");">@Model.CodHeldAmount.ToString("N0") đ</div>
+            <div class="si-kpi-value sd-mono">@Model.CodHeldAmount.ToString("N0")<span class="sd-kpi-unit">đ</span></div>
             <div class="si-kpi-sub">Đã thu 30 ngày: @Model.Last30DaysCodCollected.ToString("N0") đ</div>
         </div>
         <div class="glass si-kpi">

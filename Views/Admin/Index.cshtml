@@ -56,7 +56,7 @@
                 <span>Doanh thu cước vận chuyển</span>
                 <span class="sd-adm-v2-ico sd-ico-success" aria-hidden="true"><i class="fas fa-coins"></i></span>
             </div>
-            <div class="sd-adm-v2-kpi-val sd-mono">@string.Format("{0:N0} đ", Model.TotalRevenue)</div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.TotalRevenue.ToString("N0")<span class="sd-kpi-unit">đ</span></div>
             <div class="sd-adm-v2-kpi-foot">Tổng phí ship các đơn giao thành công</div>
         </div>
 
@@ -65,7 +65,7 @@
                 <span>Tỷ lệ giao thành công</span>
                 <span class="sd-adm-v2-ico sd-ico-primary" aria-hidden="true"><i class="fas fa-bullseye"></i></span>
             </div>
-            <div class="sd-adm-v2-kpi-val sd-mono">@Model.SuccessRate%</div>
+            <div class="sd-adm-v2-kpi-val sd-mono">@Model.SuccessRate<span class="sd-kpi-unit">%</span></div>
             <div class="sd-adm-v2-progress" aria-hidden="true">
                 <div style="width: @Math.Clamp(Model.SuccessRate, 0, 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%;"></div>
             </div>

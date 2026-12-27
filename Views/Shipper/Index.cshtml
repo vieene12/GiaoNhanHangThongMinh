@@ -33,13 +33,50 @@
         margin-bottom: 1.5rem;
     }
     .sd-shp-kpi-card {
-        border-top: 3px solid var(--sd-primary);
+        background: #EFF6FF;
+        border: 1px solid #BFDBFE;
+        transition: border-color var(--sd-transition), box-shadow var(--sd-transition);
+    }
+    .sd-shp-kpi-card:hover {
+        box-shadow: var(--sd-shadow-md);
+    }
+    .sd-shp-kpi-card .stat-label {
+        color: var(--sd-ink-secondary);
+    }
+    .sd-shp-kpi-card .stat-value {
+        font-size: 2.1rem;
+        font-weight: 800;
+        color: #0B1F3A;
+    }
+    .sd-shp-kpi-card .stat-card-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        border: none;
+        background: var(--sd-primary);
+        color: #FFFFFF;
     }
     .sd-shp-kpi-card.is-accent {
-        border-top-color: var(--sd-accent);
+        background: #F0F9FF;
+        border-color: #BAE6FD;
+    }
+    .sd-shp-kpi-card.is-accent .stat-value {
+        color: #075985;
+    }
+    .sd-shp-kpi-card.is-accent .stat-card-icon {
+        background: #0284C7;
+        color: #FFFFFF;
     }
     .sd-shp-kpi-card.is-success {
-        border-top-color: var(--sd-success);
+        background: #ECFDF5;
+        border-color: #A7F3D0;
+    }
+    .sd-shp-kpi-card.is-success .stat-value {
+        color: #065F46;
+    }
+    .sd-shp-kpi-card.is-success .stat-card-icon {
+        background: #059669;
+        color: #FFFFFF;
     }
     .sd-shp-kpi-note {
         color: var(--sd-ink-muted);
@@ -111,7 +148,7 @@
 
 <div class="sd-shp-kpi-grid">
     <div class="glass stat-card sd-shp-kpi-card">
-        <div class="stat-card-icon" style="color: var(--sd-primary); background: var(--sd-primary-soft); border-color: var(--sd-primary-border);">
+        <div class="stat-card-icon">
             <i class="fas fa-box"></i>
         </div>
         <span class="stat-label">Đơn hàng chờ lấy</span>
@@ -122,7 +159,7 @@
     </div>
 
     <div class="glass stat-card sd-shp-kpi-card is-accent">
-        <div class="stat-card-icon" style="color: var(--sd-accent); background: var(--sd-accent-soft); border-color: var(--sd-accent-border);">
+        <div class="stat-card-icon">
             <i class="fas fa-shipping-fast"></i>
         </div>
         <span class="stat-label">Đang đi giao</span>
@@ -133,7 +170,7 @@
     </div>
 
     <div class="glass stat-card sd-shp-kpi-card is-success">
-        <div class="stat-card-icon" style="color: var(--sd-success); background: var(--sd-success-soft); border-color: var(--sd-success-border);">
+        <div class="stat-card-icon">
             <i class="fas fa-check-circle"></i>
         </div>
         <span class="stat-label">Giao thành công hôm nay</span>

@@ -2755,23 +2755,30 @@ body.staff-layout .premium-table td button.glass {
 }
 
 .sd-adm-kpi {
-    background: var(--sd-surface);
-    border: 1px solid var(--sd-border);
-    border-top: 3px solid var(--kpi-accent, var(--sd-accent));
+    background: #EFF6FF;
+    background: color-mix(in srgb, var(--kpi-accent, var(--sd-primary)) 8%, #FFFFFF);
+    border: 1px solid #BFDBFE;
+    border-color: color-mix(in srgb, var(--kpi-accent, var(--sd-primary)) 26%, #FFFFFF);
     border-radius: var(--sd-radius-md);
     box-shadow: var(--sd-shadow-sm);
     padding: 1.25rem 1.35rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.6rem;
+    gap: 0.65rem;
+    transition: transform 0.16s ease, box-shadow var(--sd-transition), border-color var(--sd-transition);
+}
+
+.sd-adm-kpi:hover {
+    border-color: color-mix(in srgb, var(--kpi-accent, var(--sd-primary)) 45%, #FFFFFF);
+    box-shadow: var(--sd-shadow-md);
 }
 
 .sd-adm-kpi-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.6rem;
 }
 
 .sd-adm-kpi-label {
@@ -2779,13 +2786,15 @@ body.staff-layout .premium-table td button.glass {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--sd-ink-muted);
+    color: var(--sd-ink-secondary);
 }
 
 .sd-adm-kpi-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: var(--sd-radius-sm);
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--kpi-accent, var(--sd-primary)) !important;
+    color: #FFFFFF !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -2794,16 +2803,17 @@ body.staff-layout .premium-table td button.glass {
 }
 
 .sd-adm-kpi-val {
-    font-size: clamp(1.45rem, 2.1vw, 1.85rem);
-    font-weight: 700;
+    font-size: clamp(1.65rem, 2.2vw, 2rem);
+    font-weight: 800;
     color: var(--sd-ink);
-    line-height: 1.15;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
     font-family: var(--sd-font-mono);
     font-variant-numeric: tabular-nums;
 }
 
 .sd-adm-kpi-sub {
-    font-size: 0.825rem;
+    font-size: 0.82rem;
     font-weight: 500;
     color: var(--sd-ink-muted);
     display: flex;
@@ -4919,32 +4929,72 @@ details.sd-details[open] summary,
 }
 
 .sd-cod-kpi {
-    background: var(--sd-surface);
-    border: 1px solid var(--sd-border);
-    border-left: 3px solid var(--sd-primary);
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
     border-radius: var(--sd-radius-md);
-    padding: 0.9rem 1.05rem;
+    padding: 1.05rem 1.2rem;
+    transition: border-color var(--sd-transition), box-shadow var(--sd-transition);
 }
 
-.sd-cod-kpi-accent { border-left-color: #0284C7; }
-.sd-cod-kpi-success { border-left-color: #059669; }
-.sd-cod-kpi-warn { border-left-color: #D97706; }
+.sd-cod-kpi:hover {
+    box-shadow: var(--sd-shadow-sm);
+}
+
+.sd-cod-kpi-accent {
+    background: #F0F9FF;
+    border-color: #BAE6FD;
+}
+
+.sd-cod-kpi-success {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+}
+
+.sd-cod-kpi-warn {
+    background: #FFFBEB;
+    border-color: #FDE68A;
+}
 
 .sd-cod-kpi-label {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--sd-ink-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--sd-ink-secondary);
 }
+
+.sd-cod-kpi-label::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--sd-primary);
+    flex-shrink: 0;
+}
+
+.sd-cod-kpi-accent .sd-cod-kpi-label::before { background: #0284C7; }
+.sd-cod-kpi-success .sd-cod-kpi-label::before { background: #059669; }
+.sd-cod-kpi-warn .sd-cod-kpi-label::before { background: #D97706; }
 
 .sd-cod-kpi-val {
-    font-size: 1.25rem;
+    font-size: clamp(1.45rem, 1.9vw, 1.75rem);
     font-weight: 800;
     color: var(--sd-ink);
-    margin: 0.2rem 0;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin: 0.35rem 0 0.25rem;
 }
 
+.sd-cod-kpi-accent .sd-cod-kpi-val { color: #075985; }
+.sd-cod-kpi-success .sd-cod-kpi-val { color: #065F46; }
+.sd-cod-kpi-warn .sd-cod-kpi-val { color: #92400E; }
+
 .sd-cod-kpi-sub {
-    font-size: 0.76rem;
+    font-size: 0.78rem;
     color: var(--sd-ink-muted);
 }
 
@@ -6033,29 +6083,29 @@ body:not(.staff-layout) {
 }
 
 .sd-adm-v2-kpi {
-    background: var(--sd-surface);
-    border: 1px solid var(--sd-border);
-    border-top: 3px solid var(--sd-primary);
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
     border-radius: var(--sd-radius-md);
-    padding: 1.1rem 1.2rem;
+    padding: 1.2rem 1.3rem;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.6rem;
     text-decoration: none;
     color: var(--sd-ink);
     box-shadow: var(--sd-shadow-sm);
     transition: transform 0.16s ease, box-shadow var(--sd-transition), border-color var(--sd-transition);
 }
 
-.sd-adm-v2-kpi--success { border-top-color: #059669; }
-.sd-adm-v2-kpi--primary { border-top-color: var(--sd-primary); }
-.sd-adm-v2-kpi--info { border-top-color: #0284C7; }
-.sd-adm-v2-kpi--warn { border-top-color: #D97706; }
+.sd-adm-v2-kpi--success { background: #ECFDF5; border-color: #A7F3D0; }
+.sd-adm-v2-kpi--primary { background: #EFF6FF; border-color: #BFDBFE; }
+.sd-adm-v2-kpi--info { background: #F0F9FF; border-color: #BAE6FD; }
+.sd-adm-v2-kpi--warn { background: #FFFBEB; border-color: #FDE68A; }
 
 .sd-adm-v2-kpi-link:hover {
     transform: translateY(-2px);
     box-shadow: var(--sd-shadow-md);
+    border-color: #F59E0B;
     color: var(--sd-ink);
 }
 
@@ -6063,47 +6113,62 @@ body:not(.staff-layout) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.5rem;
-    font-size: 0.78rem;
+    gap: 0.6rem;
+    font-size: 0.76rem;
     font-weight: 700;
-    color: var(--sd-ink-muted);
+    color: var(--sd-ink-secondary);
     text-transform: uppercase;
     letter-spacing: 0.03em;
 }
 
 .sd-adm-v2-ico {
-    width: 34px;
-    height: 34px;
-    border-radius: 9px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.9rem;
+    font-size: 1rem;
+    color: #FFFFFF;
     flex-shrink: 0;
 }
 
-.sd-ico-success { background: #DCFCE7; color: #059669; }
-.sd-ico-primary { background: var(--sd-primary-soft); color: var(--sd-primary); }
-.sd-ico-info { background: #E0F2FE; color: #0284C7; }
-.sd-ico-warn { background: #FEF3C7; color: #D97706; }
+.sd-ico-success { background: #059669; color: #FFFFFF; }
+.sd-ico-primary { background: var(--sd-primary); color: #FFFFFF; }
+.sd-ico-info { background: #0284C7; color: #FFFFFF; }
+.sd-ico-warn { background: #D97706; color: #FFFFFF; }
 
 .sd-adm-v2-kpi-val {
-    font-size: 1.55rem;
+    font-size: clamp(1.7rem, 2.2vw, 2.05rem);
     font-weight: 800;
     color: var(--sd-ink);
-    line-height: 1.15;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+}
+
+.sd-adm-v2-kpi--success .sd-adm-v2-kpi-val { color: #065F46; }
+.sd-adm-v2-kpi--primary .sd-adm-v2-kpi-val { color: #0B1F3A; }
+.sd-adm-v2-kpi--info .sd-adm-v2-kpi-val { color: #075985; }
+.sd-adm-v2-kpi--warn .sd-adm-v2-kpi-val { color: #92400E; }
+
+.sd-kpi-unit {
+    font-size: 0.62em;
+    font-weight: 700;
+    opacity: 0.72;
+    margin-left: 0.16em;
 }
 
 .sd-adm-v2-kpi-foot {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: var(--sd-ink-muted);
 }
 
 .sd-adm-v2-progress {
     width: 100%;
-    height: 6px;
+    height: 7px;
     border-radius: 999px;
-    background: var(--sd-surface-muted);
+    background: #DBEAFE;
     overflow: hidden;
 }
 
@@ -6279,8 +6344,9 @@ body:not(.staff-layout) {
 /* =====================================================
    OPERATIONS ANALYTICS REDESIGN (FLAT, VISUAL)
    ===================================================== */
-.sd-adm-v2-kpi--danger { border-top-color: #DC2626; }
-.sd-ico-danger { background: #FEE2E2; color: #DC2626; }
+.sd-adm-v2-kpi--danger { background: #FEF2F2; border-color: #FECACA; }
+.sd-adm-v2-kpi--danger .sd-adm-v2-kpi-val { color: #991B1B; }
+.sd-ico-danger { background: #DC2626; color: #FFFFFF; }
 
 .sd-oa-filter-card {
     padding: 0.95rem 1.2rem;
