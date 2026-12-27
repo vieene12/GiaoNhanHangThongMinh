@@ -1,43 +1,13 @@
 @{
     ViewData["Title"] = "Báo cáo Thống kê Đơn hàng";
     var byStatus = ViewBag.ByStatus as List<dynamic> ?? new List<dynamic>();
+    var statusGroups = ViewBag.StatusGroups as IReadOnlyList<SDMS.Models.DashboardStatusGroup> ?? Array.Empty<SDMS.Models.DashboardStatusGroup>();
     var byMonth = ViewBag.ByMonth as List<dynamic> ?? new List<dynamic>();
     var byShipper = ViewBag.ByShipper as List<dynamic> ?? new List<dynamic>();
     var codPayments = ViewBag.CodPayments as IEnumerable<SDMS.Models.ThanhToan> ?? Enumerable.Empty<SDMS.Models.ThanhToan>();
 
-    // Bảng màu riêng biệt cho toàn bộ 20 trạng thái đơn hàng (không trùng lặp)
-    var statusColors = new Dictionary<string, string>
-    {
-        {"Giao hàng thành công",     "#059669"}, // Emerald
-        {"Đã hoàn thành",            "#10B981"}, // Green
-        {"Đã nhập kho",              "#0284C7"}, // Sky Blue
-        {"Mới tạo",                  "#0F4C5C"}, // Deep Teal
-        {"Đã phân công",             "#7C3AED"}, // Violet
-        {"Chờ Shipper nhận hàng",    "#4F46E5"}, // Indigo
-        {"Chờ xuất phát giao khách", "#2563EB"}, // Royal Blue
-        {"Đang giao hàng",           "#D97706"}, // Amber
-        {"Đang giao",                "#F59E0B"}, // Bright Amber
-        {"Chờ chuyển kho",           "#0891B2"}, // Cyan
-        {"Đang chuyển kho",          "#0D9488"}, // Teal
-        {"Sự cố chuyển kho",         "#E11D48"}, // Rose
-        {"Tạm giữ tại kho",          "#CA8A04"}, // Gold
-        {"Giao hàng thất bại",       "#DC2626"}, // Red
-        {"Chờ hoàn người gửi",       "#EA580C"}, // Orange
-        {"Đang hoàn người gửi",      "#C2410C"}, // Burnt Orange
-        {"Hoàn người gửi thất bại",  "#991B1B"}, // Dark Crimson
-        {"Đã hoàn người gửi",        "#9333EA"}, // Purple
-        {"Chờ trả người gửi tại kho","#DB2777"}, // Pink
-        {"Đã trả người gửi tại kho", "#65A30D"}, // Lime
-        {"Từ chối tiếp nhận",        "#475569"}, // Slate
-        {"Đã hoàn kho",              "#1D4ED8"}, // Cobalt
-    };
-    var fallbackPalette = new[] { "#14B8A6", "#A855F7", "#F43F5E", "#84CC16", "#3B82F6", "#F97316", "#EC4899", "#06B6D4" };
-    string GetColor(string s)
-    {
-        if (statusColors.TryGetValue(s, out var c)) return c;
-        var hash = Math.Abs(StringComparer.Ordinal.GetHashCode(s ?? ""));
-        return fallbackPalette[hash % fallbackPalette.Length];
-    }
+    // Dùng chung 4 nhóm màu ngữ nghĩa với trang Tổng quan Admin
+    string GetColor(string s) => SDMS.Controllers.AdminController.GetStatusGroupColor(s);
     var totalStatusCount = byStatus.Sum(x => (int)x.SoLuong);
 }
 
@@ -384,17 +354,14 @@
                 <div class="rpt-doughnut-box">
                     <canvas id="statusChart"></canvas>
                 </div>
-                <div class="rpt-status-legend" aria-label="Chú thích màu theo trạng thái">
-                    @foreach (var row in byStatus)
+                <div class="rpt-status-legend" aria-label="Chú thích màu theo nhóm trạng thái">
+                    @foreach (var g in statusGroups)
                     {
-                        string stName = (string)row.TrangThai;
-                        int stCount = (int)row.SoLuong;
-                        string color = GetColor(stName);
-                        double share = totalStatusCount > 0 ? (double)stCount / totalStatusCount * 100 : 0;
-                        <div class="rpt-legend-item" title="@stName: @stCount đơn (@share.ToString("0.0")%)">
-                            <span class="rpt-legend-dot" style="background: @color;"></span>
-                            <span class="rpt-legend-name">@stName</span>
-                            <span class="rpt-legend-val sd-mono">@stCount (@share.ToString("0.0")%)</span>
+                        double share = totalStatusCount > 0 ? (double)g.Count / totalStatusCount * 100 : 0;
+                        <div class="rpt-legend-item" title="@g.Label: @g.Count đơn (@share.ToString("0.0")%)">
+                            <span class="rpt-legend-dot" style="background: @g.Color;"></span>
+                            <span class="rpt-legend-name">@g.Label</span>
+                            <span class="rpt-legend-val sd-mono">@g.Count (@share.ToString("0.0")%)</span>
                         </div>
                     }
                 </div>
@@ -545,10 +512,10 @@
     ));
 
     const byStatusData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
-        byStatus.Select(x => new {
-            label = (string)x.TrangThai,
-            value = (int)x.SoLuong,
-            color = GetColor((string)x.TrangThai)
+        statusGroups.Select(g => new {
+            label = g.Label,
+            value = g.Count,
+            color = g.Color
         }).ToList()
     ));
 

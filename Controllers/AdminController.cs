@@ -96,25 +96,8 @@ public class AdminController : Controller
             })
             .ToList();
 
-        // 4 semantic status groups for Doughnut chart
-        var succeededGroup = CountOf(OrderStateMachine.GiaoThanhCong, "Đã hoàn thành");
-        var inTransitGroup = CountOf(
-            OrderStateMachine.DangGiaoHang, "Đang giao",
-            OrderStateMachine.DaPhanCong,
-            "Chờ Shipper nhận hàng",
-            "Chờ xuất phát giao khách",
-            OrderStateMachine.ChoChuyenKho,
-            OrderStateMachine.DangChuyenKho);
-        var warehouseGroup = CountOf(OrderStateMachine.MoiTao, OrderStateMachine.DaNhapKho, WarehouseRules.Held);
-        var returnIssueGroup = Math.Max(0, totalOrders - succeededGroup - inTransitGroup - warehouseGroup);
-
-        var statusGroups = new List<DashboardStatusGroup>
-        {
-            new("Giao thành công", succeededGroup, "#059669"),
-            new("Đang xử lý tại kho", warehouseGroup, "#0284C7"),
-            new("Đang điều phối & giao", inTransitGroup, "#D97706"),
-            new("Hoàn hàng & sự cố", returnIssueGroup, "#DC2626"),
-        };
+        // 4 semantic status groups for Doughnut chart (shared with OrderReport)
+        var statusGroups = BuildStatusGroups(statusCounts.Select(s => (s.Status, s.Count)));
 
         var recentLogs = await _context.NhatKyHeThongs
             .Include(l => l.NhanVien)
@@ -140,6 +123,57 @@ public class AdminController : Controller
         };
 
         return View(stats);
+    }
+
+    private static readonly HashSet<string> SucceededStatuses = new(StringComparer.Ordinal)
+    {
+        OrderStateMachine.GiaoThanhCong, "Đã hoàn thành"
+    };
+
+    private static readonly HashSet<string> WarehouseStatuses = new(StringComparer.Ordinal)
+    {
+        OrderStateMachine.MoiTao, OrderStateMachine.DaNhapKho, WarehouseRules.Held
+    };
+
+    private static readonly HashSet<string> InTransitStatuses = new(StringComparer.Ordinal)
+    {
+        OrderStateMachine.DangGiaoHang, "Đang giao",
+        OrderStateMachine.DaPhanCong,
+        OrderStateMachine.ChoShipperNhan,
+        OrderStateMachine.ChoXuatPhat,
+        OrderStateMachine.ChoChuyenKho,
+        OrderStateMachine.DangChuyenKho
+    };
+
+    private static List<DashboardStatusGroup> BuildStatusGroups(IEnumerable<(string Status, int Count)> statusCounts)
+    {
+        int succeeded = 0, warehouse = 0, inTransit = 0, returnIssue = 0;
+        foreach (var (status, count) in statusCounts)
+        {
+            if (SucceededStatuses.Contains(status)) succeeded += count;
+            else if (WarehouseStatuses.Contains(status)) warehouse += count;
+            else if (InTransitStatuses.Contains(status)) inTransit += count;
+            else returnIssue += count;
+        }
+
+        return
+        [
+            new("Giao thành công", succeeded, "#059669"),
+            new("Đang xử lý tại kho", warehouse, "#0284C7"),
+            new("Đang điều phối & giao", inTransit, "#D97706"),
+            new("Hoàn hàng & sự cố", returnIssue, "#DC2626"),
+        ];
+    }
+
+    internal static string GetStatusGroupColor(string? status)
+    {
+        if (status != null)
+        {
+            if (SucceededStatuses.Contains(status)) return "#059669";
+            if (WarehouseStatuses.Contains(status)) return "#0284C7";
+            if (InTransitStatuses.Contains(status)) return "#D97706";
+        }
+        return "#DC2626";
     }
 
     private async Task<double> GetDeliverySuccessRate()
@@ -1257,6 +1291,7 @@ public class AdminController : Controller
         var codBalances = (await new CodLedgerService(_context).Accounts().AsNoTracking().ToListAsync()).Select(CodLedgerService.Balance).ToList();
         ViewBag.ReturnFees = await _context.DonHangs.Where(d=>d.TrangThaiDonHang==DeliveryTaskKind.Returned).SumAsync(d=>d.PhiHoanNguoiGui??0);
         ViewBag.ByStatus = byStatus.Select(x => new { x.TrangThai, x.SoLuong, x.TongPhi }).ToList<dynamic>();
+        ViewBag.StatusGroups = BuildStatusGroups(byStatus.Select(x => (x.TrangThai, x.SoLuong)));
         ViewBag.ByMonth = byMonth.Select(x => new { x.Year, x.Month, x.SoLuong, x.TongPhi }).ToList<dynamic>();
         ViewBag.ByShipper = byShipper.Select(x => new { x.TenNhanVien, x.TongDon, x.ThanhCong, x.ThatBai }).ToList<dynamic>();
         ViewBag.TongDonHang = tongDonHang;
